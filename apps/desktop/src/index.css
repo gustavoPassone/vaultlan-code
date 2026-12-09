@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #0B0D10;
+  --bg-surface: #12151B;
+  --bg-surface-hover: #181C24;
+  --bg-surface-active: #1E232E;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text-primary: #F3F5F8;
+  --text-secondary: #9AA4B2;
+  --text-muted: #646E7D;
+  --accent-primary: #10B981;
+  --accent-primary-hover: #059669;
+  --accent-subtle: rgba(16, 185, 129, 0.12);
+  --status-warning: #D97706;
+  --status-danger: #DC2626;
+  --status-info: #2563EB;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-container: 16px;
+  --tracking-heading: -0.025em;
+  --press-duration: 100ms;
+  --enter-duration: 200ms;
+  --exit-duration: 140ms;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #F9FAFB;
+  --bg-surface: #FFFFFF;
+  --bg-surface-hover: #F3F4F6;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.15);
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-vault-emerald: var(--accent-primary);
+}
+
+body {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font: 0.875rem/1.5 var(--font-sans);
+}
+
+::selection {
+  background-color: var(--accent-subtle);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary-hover);
+  outline-offset: 2px;
+}
+
+.app-shell {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+}
+
+.sidebar {
+  padding: 1.5rem 0.875rem;
+  border-inline-end: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.wordmark, h1 {
+  font-family: var(--font-display);
+  font-weight: 750;
+  letter-spacing: var(--tracking-heading);
+}
+
+.wordmark {
+  padding-inline: 0.75rem;
+  margin-bottom: 1.75rem;
+  font-size: 1.125rem;
+}
+
+.wordmark svg, .nav-button[aria-current="page"] svg {
+  color: var(--accent-primary);
+}
+
+.nav-button {
+  position: relative;
+  isolation: isolate;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.nav-button > svg {
+  flex: none;
+}
+
+.nav-button[aria-current="page"] {
+  color: var(--text-primary);
+}
+
+.nav-selection {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent-subtle);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .nav-button:not([aria-current="page"]):hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-primary);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .nav-button:not(:focus-visible) {
+    transition: transform var(--press-duration) ease-out;
+  }
+
+  .nav-button:active:not(:focus-visible) {
+    transform: scale(0.97);
+  }
+}
+
+.workspace {
+  padding: clamp(1.5rem, 5.5vw, 4rem);
+}
+
+h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.section-description, .tray-status {
+  max-width: 48ch;
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.settings-field {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-top: 2rem;
+  font-weight: 600;
+}
+
+.select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.select-wrap select {
+  min-height: 2.75rem;
+  padding: 0.5rem 2.25rem 0.5rem 0.75rem;
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.select-wrap svg {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+code, kbd, samp, pre {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

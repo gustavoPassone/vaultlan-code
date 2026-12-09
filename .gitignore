@@ -1,0 +1,53 @@
+# Node and frontend build output
+**/node_modules/
+**/.next/
+**/.open-next/
+**/.wrangler/
+**/.cloudflare/
+**/out/
+**/dist/
+**/coverage/
+**/*.tsbuildinfo
+**/next-env.d.ts
+**/.turbo/
+**/.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local credentials and environment overrides
+.env*
+.dev.vars*
+!.env.example
+!.dev.vars.example
+*.jks
+*.keystore
+
+# Rust and Tauri
+**/target/
+**/src-tauri/gen/
+**/.tauri/
+
+# Android and Gradle
+**/.gradle/
+**/.kotlin/
+**/build/
+**/captures/
+**/.externalNativeBuild/
+**/.cxx/
+**/local.properties
+hs_err_pid*.log
+replay_pid*.log
+*.apk
+*.aab
+
+# Editors, operating systems and local design previews
+.idea/
+.vscode/
+.vs/
+*.iml
+*.swp
+.DS_Store
+Thumbs.db
+.impeccable/

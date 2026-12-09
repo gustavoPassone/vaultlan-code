@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VaultLAN</string>
+    <string name="connection">Conexión</string>
+    <string name="connection_description">Conecta tu teléfono y tu PC a la misma red Wi-Fi para preparar la vinculación.</string>
+    <string name="shortcuts">Atajos</string>
+    <string name="shortcuts_description">Los atajos del PC aparecen aquí tras la vinculación.</string>
+    <string name="guides">Docs y blog</string>
+    <string name="guides_heading">Documentación y blog</string>
+    <string name="guides_description">Aquí encontrarás las guías y novedades de VaultLAN.</string>
+    <string name="settings">Ajustes</string>
+    <string name="settings_description">Aquí encontrarás las preferencias de la app y de la conexión.</string>
+</resources>

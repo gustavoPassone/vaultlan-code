@@ -1,0 +1,15 @@
+{
+  "Home": {
+    "brand": "VaultLAN",
+    "metaTitle": "VaultLAN | Connect over your local network",
+    "heading": "Your phone and PC, connected locally.",
+    "description": "VaultLAN links your Windows PC and Android phone over your local network.",
+    "languages": "Language",
+    "languageNames": {
+      "en": "English",
+      "pt": "Português",
+      "es": "Español"
+    },
+    "darkMode": "Dark mode"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "brand": "VaultLAN",
+  "navigation": "Navegación principal",
+  "language": "Idioma",
+  "languageNames": {
+    "en": "English",
+    "pt-BR": "Português (Brasil)",
+    "es": "Español"
+  },
+  "tray": {
+    "open": "Abrir VaultLAN",
+    "exit": "Salir",
+    "error": "No se pudo cambiar el idioma del menú de la bandeja."
+  },
+  "sections": {
+    "pairing": {
+      "title": "Vinculación",
+      "description": "Vincula tu teléfono Android a este PC a través de tu red local."
+    },
+    "dashboard": {
+      "title": "Panel",
+      "description": "El estado de tus dispositivos aparece aquí tras la vinculación."
+    },
+    "notifications": {
+      "title": "Notificaciones y 2FA",
+      "description": "Las notificaciones y los códigos de verificación aparecen aquí tras la vinculación."
+    },
+    "docs": {
+      "title": "Documentación",
+      "description": "Para empezar, conecta el teléfono y el PC a la misma red Wi-Fi."
+    },
+    "news": {
+      "title": "Novedades y blog",
+      "description": "Los artículos recientes de VaultLAN aparecerán aquí."
+    },
+    "settings": {
+      "title": "Configuración",
+      "description": "Elige el idioma de la aplicación y del menú de la bandeja."
+    }
+  }
+}

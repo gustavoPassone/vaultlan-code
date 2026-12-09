@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VaultLAN</string>
+    <string name="connection">Connection</string>
+    <string name="connection_description">Connect your phone and PC to the same Wi-Fi network to get ready for pairing.</string>
+    <string name="shortcuts">Shortcuts</string>
+    <string name="shortcuts_description">PC shortcuts appear here after pairing.</string>
+    <string name="guides">Docs &amp; Blog</string>
+    <string name="guides_heading">Docs &amp; Blog</string>
+    <string name="guides_description">Guides and VaultLAN news will appear here.</string>
+    <string name="settings">Settings</string>
+    <string name="settings_description">App and connection preferences will appear here.</string>
+</resources>

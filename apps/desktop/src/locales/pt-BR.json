@@ -1,0 +1,41 @@
+{
+  "brand": "VaultLAN",
+  "navigation": "Navegação principal",
+  "language": "Idioma",
+  "languageNames": {
+    "en": "English",
+    "pt-BR": "Português (Brasil)",
+    "es": "Español"
+  },
+  "tray": {
+    "open": "Abrir VaultLAN",
+    "exit": "Sair",
+    "error": "Não foi possível mudar o idioma do menu da bandeja."
+  },
+  "sections": {
+    "pairing": {
+      "title": "Pareamento",
+      "description": "Pareie seu celular Android com este PC pela rede local."
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "description": "O estado dos dispositivos aparece aqui após o pareamento."
+    },
+    "notifications": {
+      "title": "Notificações e 2FA",
+      "description": "As notificações e os códigos de verificação do celular aparecem aqui após o pareamento."
+    },
+    "docs": {
+      "title": "Documentação",
+      "description": "Para começar, mantenha o celular e o PC na mesma rede Wi-Fi."
+    },
+    "news": {
+      "title": "Novidades e blog",
+      "description": "Os artigos recentes do VaultLAN aparecerão aqui."
+    },
+    "settings": {
+      "title": "Configurações",
+      "description": "Escolha o idioma do aplicativo e do menu da bandeja."
+    }
+  }
+}
