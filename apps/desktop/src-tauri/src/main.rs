@@ -1,8 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod lan;
 mod tray;
 
-use std::process::ExitCode;
+use std::{process::ExitCode, sync::Arc};
+
+use lan::commands;
 
 use tauri::{Manager, WindowEvent};
 
@@ -15,9 +18,26 @@ fn run() -> tauri::Result<()> {
                 eprintln!("{error}");
             }
         }))
-        .invoke_handler(tauri::generate_handler![tray::set_tray_locale])
+        .invoke_handler(tauri::generate_handler![
+            tray::set_tray_locale,
+            commands::get_pairing_payload,
+            commands::confirm_pairing,
+            commands::get_connection_state,
+            commands::send_encrypted_ping,
+            commands::list_trusted_devices,
+            commands::revoke_device,
+            commands::disconnect_current,
+            commands::get_session_policy,
+            commands::set_session_policy,
+        ])
         .setup(|app| {
             app.manage(tray::install(app.handle())?);
+            let resume_signal = Arc::new(tokio::sync::Notify::new());
+            #[cfg(windows)]
+            lan::resume::install(app.handle(), resume_signal.clone());
+            let lan = Arc::new(lan::server::Lan::new(app.handle().clone(), resume_signal));
+            app.manage(lan.clone());
+            tauri::async_runtime::spawn(lan.run());
             Ok(())
         })
         .on_window_event(|window, event| {

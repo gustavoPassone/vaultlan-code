@@ -1,3 +1,5 @@
+use std::sync::Mutex;
+
 use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Manager, State,
@@ -11,7 +13,7 @@ use crate::MAIN_WINDOW;
 const OPEN: &str = "open";
 const EXIT: &str = "exit";
 
-#[derive(Deserialize)]
+#[derive(Clone, Copy, Deserialize)]
 pub enum Locale {
     #[serde(rename = "en")]
     English,
@@ -30,6 +32,8 @@ struct Translations {
 struct TrayLabels {
     open: String,
     exit: String,
+    connected: String,
+    disconnected: String,
 }
 
 impl Locale {
@@ -65,6 +69,35 @@ pub enum LocaleError {
 pub struct TrayMenu {
     open: MenuItem<tauri::Wry>,
     exit: MenuItem<tauri::Wry>,
+    status: MenuItem<tauri::Wry>,
+    display: Mutex<(Locale, Option<String>)>,
+}
+
+impl TrayMenu {
+    pub fn set_peer(&self, peer: Option<&str>) {
+        let Ok(mut display) = self.display.lock() else {
+            return;
+        };
+        if display.1.as_deref() == peer {
+            return;
+        }
+        display.1 = peer.map(str::to_owned);
+        let locale = display.0;
+        drop(display);
+        let _ = self.update_status(locale, peer);
+    }
+
+    fn update_status(&self, locale: Locale, peer: Option<&str>) -> Result<(), LocaleError> {
+        let labels = locale
+            .labels()
+            .map_err(|_| LocaleError::InvalidTrayCatalog)?;
+        let text = peer.map_or(labels.disconnected, |name| {
+            labels.connected.replace("{{name}}", name)
+        });
+        self.status
+            .set_text(text)
+            .map_err(|_| LocaleError::TrayMenuUpdateFailed)
+    }
 }
 
 pub fn open_window(app: &AppHandle) -> Result<(), TrayError> {
@@ -81,7 +114,8 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
     let labels = Locale::English.labels()?;
     let open = MenuItem::with_id(app, OPEN, labels.open, true, None::<&str>)?;
     let exit = MenuItem::with_id(app, EXIT, labels.exit, true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &exit])?;
+    let status = MenuItem::with_id(app, "lan-status", labels.disconnected, false, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&status, &open, &exit])?;
     let icon = app.default_window_icon().ok_or(TrayError::MissingIcon)?;
 
     TrayIconBuilder::with_id("vaultlan")
@@ -99,7 +133,12 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
         })
         .build(app)?;
 
-    Ok(TrayMenu { open, exit })
+    Ok(TrayMenu {
+        open,
+        exit,
+        status,
+        display: Mutex::new((Locale::English, None)),
+    })
 }
 
 #[tauri::command]
@@ -110,5 +149,14 @@ pub fn set_tray_locale(locale: Locale, menu: State<'_, TrayMenu>) -> Result<(), 
     menu.open
         .set_text(labels.open)
         .and_then(|()| menu.exit.set_text(labels.exit))
-        .map_err(|_| LocaleError::TrayMenuUpdateFailed)
+        .map_err(|_| LocaleError::TrayMenuUpdateFailed)?;
+    let peer = {
+        let mut display = menu
+            .display
+            .lock()
+            .map_err(|_| LocaleError::TrayMenuUpdateFailed)?;
+        display.0 = locale;
+        display.1.clone()
+    };
+    menu.update_status(locale, peer.as_deref())
 }

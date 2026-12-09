@@ -1,0 +1,143 @@
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+use uuid::{Uuid, Version};
+
+pub const MAX_MESSAGE: usize = 16 * 1024;
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+pub struct Envelope {
+    pub id: Uuid,
+    pub ts: u64,
+    #[serde(flatten)]
+    pub message: Message,
+}
+
+impl Envelope {
+    pub fn new(message: Message) -> Self {
+        Self {
+            id: Uuid::new_v4(),
+            ts: now_ms(),
+            message,
+        }
+    }
+
+    pub fn parse(input: &str) -> Option<Self> {
+        let message: Self = serde_json::from_str(input).ok()?;
+        (input.len() <= MAX_MESSAGE && is_v4(message.id)).then_some(message)
+    }
+}
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(tag = "type", content = "payload", rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum Message {
+    PairRequest(PairRequest),
+    PairChallenge(PairChallenge),
+    PairConfirm {
+        #[serde(rename = "sessionId")]
+        session_id: Option<Uuid>,
+    },
+    PairReject {
+        #[serde(rename = "sessionId")]
+        session_id: Option<Uuid>,
+        reason: Reject,
+    },
+    Ping {
+        #[serde(rename = "sentAt")]
+        sent_at: u64,
+    },
+    Pong {
+        #[serde(rename = "pingId")]
+        ping_id: Uuid,
+        #[serde(rename = "sentAt")]
+        sent_at: u64,
+    },
+    DeviceStatus(DeviceStatus),
+}
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PairRequest {
+    pub device_id: Uuid,
+    pub device_name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pin: Option<String>,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PairChallenge {
+    pub session_id: Uuid,
+    pub desktop_id: Uuid,
+    pub desktop_name: String,
+    pub expires_at: u64,
+    pub nonce: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Reject {
+    Declined,
+    Expired,
+    Invalid,
+    Busy,
+    PairRequired,
+    Revoked,
+    Disconnected,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceStatus {
+    pub battery_level: u8,
+    pub is_charging: bool,
+    pub device_name: String,
+    pub free_storage_bytes: u64,
+}
+
+pub fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .ok()
+        .and_then(|duration| u64::try_from(duration.as_millis()).ok())
+        .unwrap_or_default()
+}
+
+pub fn is_v4(id: Uuid) -> bool {
+    id.get_version() == Some(Version::Random)
+}
+
+pub fn clean_name(name: &str) -> Option<String> {
+    let name = name.trim();
+    (!name.is_empty() && name.chars().count() <= 96 && !name.chars().any(char::is_control))
+        .then(|| name.to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    #[test]
+    fn shared_device_status_envelope() -> Result<(), Box<dyn std::error::Error>> {
+        let json = r#"{"id":"b983e81d-ef97-433b-a2c5-5870c8967cbe","ts":1765210000123,"type":"DEVICE_STATUS","payload":{"batteryLevel":84,"isCharging":false,"deviceName":"Galaxy S24","freeStorageBytes":42000000000}}"#;
+        let envelope = Envelope::parse(json).ok_or("invalid envelope")?;
+        assert_eq!(
+            envelope.message,
+            Message::DeviceStatus(DeviceStatus {
+                battery_level: 84,
+                is_charging: false,
+                device_name: "Galaxy S24".into(),
+                free_storage_bytes: 42_000_000_000,
+            })
+        );
+        assert_eq!(
+            serde_json::to_value(envelope)?,
+            serde_json::from_str::<Value>(json)?
+        );
+        assert!(Envelope::parse(&json.replace("DEVICE_STATUS", "UNKNOWN")).is_none());
+        Ok(())
+    }
+}

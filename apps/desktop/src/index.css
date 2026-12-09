@@ -187,6 +187,333 @@ h1 {
   pointer-events: none;
 }
 
+.sidebar {
+  position: sticky;
+  inset-block-start: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.lan-indicator, .lan-secure {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lan-indicator {
+  margin-top: auto;
+  padding: 0.75rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.lan-indicator svg {
+  flex: none;
+}
+
+.lan-indicator[data-connected="true"] svg, .lan-secure {
+  color: var(--accent-primary);
+}
+
+.lan-area {
+  width: min(100%, 55rem);
+  margin-top: 1.5rem;
+}
+
+.lan-toolbar, .lan-expiry-label, .lan-detail, .lan-peer-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.lan-toolbar p, .lan-dialog p, .lan-empty, .lan-message, .lan-caption, .lan-manual p {
+  color: var(--text-secondary);
+}
+
+.lan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.lan-button, .lan-icon-button, .lan-policy select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.lan-button:not(:disabled), .lan-icon-button, .lan-policy select:not(:disabled) {
+  cursor: pointer;
+}
+
+.lan-button:disabled, .lan-policy select:disabled {
+  opacity: 0.55;
+}
+
+.lan-button.primary {
+  background: var(--accent-primary);
+  color: var(--bg-canvas);
+  border-color: transparent;
+}
+
+.lan-button.danger {
+  border-color: var(--status-danger);
+}
+
+.lan-icon-button {
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0.375rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lan-button:not(.primary, :disabled):hover, .lan-icon-button:hover {
+    background: var(--bg-surface-hover);
+  }
+}
+
+.lan-code-layout {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.lan-code {
+  width: min(100%, 14rem);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.lan-qr {
+  padding: 0.75rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: #fff;
+}
+
+.lan-qr svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.lan-expiry {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.lan-countdown {
+  height: 4px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-active);
+}
+
+.lan-countdown div {
+  height: 100%;
+  transform-origin: left;
+  background: var(--accent-primary);
+}
+
+.lan-manual, .lan-card, .lan-empty {
+  padding: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--bg-surface);
+}
+
+.lan-manual summary {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 650;
+}
+
+.lan-manual[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.lan-manual p, .lan-manual dl, .lan-message {
+  margin-top: 0.75rem;
+}
+
+.lan-detail + .lan-detail {
+  margin-top: 0.5rem;
+}
+
+.lan-detail dd {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.lan-value, .lan-sas {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.lan-sas {
+  display: block;
+  margin-top: 0.75rem;
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  letter-spacing: 0.025em;
+}
+
+.lan-dialog {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: 90vh;
+  overflow: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-container);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
+
+.lan-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.lan-dialog h2, .lan-card h2, .lan-security h2 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.lan-dialog p, .lan-secure {
+  margin-top: 0.5rem;
+}
+
+.lan-metrics {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+
+.lan-metrics dt, .lan-peer-list p, .lan-policy {
+  color: var(--text-secondary);
+}
+
+.lan-metrics dd {
+  margin-top: 0.25rem;
+  font-size: 1.125rem;
+}
+
+.lan-metrics dd[data-warning="true"] {
+  color: var(--status-warning);
+}
+
+.lan-empty {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.lan-empty svg {
+  flex: none;
+}
+
+.lan-policy {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-block: 0.75rem 1.25rem;
+}
+
+.lan-policy select {
+  max-width: 100%;
+}
+
+.lan-security h3 {
+  margin-bottom: 0.5rem;
+  font-weight: 650;
+}
+
+.lan-peer-list li {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.lan-peer-list strong {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lan-dialog[open] {
+    animation: lan-dialog-in 180ms var(--ease-enter);
+  }
+
+  .lan-countdown div {
+    transition: transform 200ms linear;
+  }
+
+  @media (pointer: fine) {
+    .lan-button:not(:focus-visible), .lan-icon-button:not(:focus-visible) {
+      transition: transform 140ms var(--ease-enter);
+    }
+
+    .lan-button:active:not(:focus-visible, :disabled), .lan-icon-button:active:not(:focus-visible) {
+      transform: scale(0.97);
+      transition-duration: 100ms;
+    }
+
+    .lan-refresh {
+      transition: transform 180ms var(--ease-enter);
+    }
+
+    .lan-button:active:not(:focus-visible, :disabled) .lan-refresh {
+      transform: rotate(40deg);
+    }
+  }
+}
+
+@media (max-height: 500px) {
+  .workspace {
+    padding-block: 1.25rem;
+  }
+
+  .lan-area {
+    margin-top: 1rem;
+  }
+
+  .lan-code-layout {
+    margin-top: 0.75rem;
+  }
+
+  .lan-code {
+    width: min(100%, 13rem);
+  }
+
+}
+
+@keyframes lan-dialog-in {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
 code, kbd, samp, pre {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

@@ -33,9 +33,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vaultlan.app.R
+import com.vaultlan.app.ui.connection.ConnectionScreen
+import com.vaultlan.app.ui.connection.ConnectionViewModel
 
 @Composable
-fun VaultLanApp(viewModel: MainViewModel = viewModel()) {
+fun VaultLanApp(viewModel: MainViewModel = viewModel(), connection: ConnectionViewModel = viewModel()) {
     val selected by viewModel.destination.collectAsStateWithLifecycle()
     BackHandler(enabled = selected != Destination.Connection) {
         viewModel.navigate(Destination.Connection)
@@ -57,7 +59,7 @@ fun VaultLanApp(viewModel: MainViewModel = viewModel()) {
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-            DestinationContent(selected)
+            if (selected == Destination.Connection) ConnectionScreen(connection) else DestinationContent(selected)
         }
     }
 }
