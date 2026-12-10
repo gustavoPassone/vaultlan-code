@@ -619,3 +619,47 @@ code, kbd, samp, pre {
 .exchange-toggle input {
   accent-color: var(--accent-primary);
 }
+
+.phase3-panel { display: grid; gap: 0.75rem; }
+
+.phase3-drop {
+  display: flex;
+  align-items: flex-start;
+  padding: 1rem;
+  gap: 0.75rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-panel);
+}
+
+.phase3-drop p { color: var(--text-secondary); margin: 0 0 0.5rem; }
+.phase3-drop[data-hover="true"] { border-color: var(--accent-primary); background: var(--accent-subtle); }
+
+.phase3-files {
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+}
+
+.phase3-file {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.phase3-file-heading { display: flex; justify-content: space-between; gap: 0.5rem 1rem; flex-wrap: wrap; }
+.phase3-file-heading strong, .phase3-path { overflow-wrap: anywhere; }
+.phase3-progress { background: var(--bg-surface-active); height: 4px; border-radius: 4px; overflow: hidden; }
+.phase3-progress span { display: block; height: 100%; background: var(--accent-primary); transform-origin: left; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .phase3-drop { transition: transform 150ms var(--ease-enter); }
+  .phase3-drop[data-hover="true"] {
+    transform: scale(1.01);
+    transition-duration: 180ms;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phase3-progress span { transition: transform 180ms var(--ease-enter); }
+}

@@ -192,6 +192,8 @@ mod tests {
 pub struct Lan {
     pub(crate) app: AppHandle,
     pub exchange: Exchange,
+    pub transfers: super::transfer::Transfers,
+    pub controls: super::controls::Controls,
     resume: Arc<Notify>,
     inner: Mutex<Inner>,
 }
@@ -231,6 +233,8 @@ impl Lan {
     pub fn new(app: AppHandle, resume: Arc<Notify>) -> Self {
         Self {
             exchange: Exchange::new(app.clone()),
+            transfers: super::transfer::Transfers::new(app.clone()),
+            controls: super::controls::Controls::new(app.clone()),
             app,
             resume,
             inner: Mutex::default(),
@@ -253,6 +257,8 @@ impl Lan {
         self.exchange
             .load(directory.join("exchange_preferences.json"))
             .await;
+        self.transfers.load().await;
+        self.controls.load().await;
         let path = directory.join("trusted_peers.json");
         let trust = storage::read_trust(&path).await?;
         let identity = storage::load_identity(directory).await?;
@@ -647,6 +653,8 @@ impl Lan {
         });
         self.exchange.set_connection(Some(connection)).await;
         self.publish(&state);
+        drop(state);
+        self.controls.connected(connection).await;
         Ok(())
     }
 
@@ -692,6 +700,31 @@ impl Lan {
         }
     }
 
+    pub async fn transfer_peer(&self, fingerprint: Option<&str>) -> CommandResult<(Uuid, String)> {
+        let state = self.inner.lock().await;
+        let active = state
+            .active
+            .as_ref()
+            .filter(|active| active.close.borrow().is_none())
+            .ok_or(CommandError::NotConnected)?;
+        let peer = &active.peer.cert_fingerprint_sha256;
+        if fingerprint.is_some_and(|value| value != peer)
+            || !state.trust.devices.iter().any(|record| {
+                record.cert_fingerprint_sha256 == *peer && record.device_id == active.peer.device_id
+            })
+        {
+            return Err(CommandError::NotConnected);
+        }
+        if !active
+            .device_status
+            .as_ref()
+            .is_some_and(|status| status.features.contains(&Feature::Transfer))
+        {
+            return Err(CommandError::FeatureUnavailable);
+        }
+        Ok((active.connection, peer.clone()))
+    }
+
     async fn device_status(&self, connection: Uuid, status: DeviceStatus) {
         if status.battery_level > 100 || protocol::clean_name(&status.device_name).is_none() {
             return;
@@ -702,8 +735,15 @@ impl Lan {
             .as_mut()
             .filter(|active| active.connection == connection)
         {
+            let resumed =
+                active.device_status.is_none() && status.features.contains(&Feature::Transfer);
+            let fingerprint = active.peer.cert_fingerprint_sha256.clone();
             active.device_status = Some(status);
             self.publish(&state);
+            drop(state);
+            if resumed {
+                self.transfers.resumed(self, connection, &fingerprint).await;
+            }
         }
     }
 
@@ -720,7 +760,7 @@ impl Lan {
         }
     }
 
-    async fn ended(&self, connection: Uuid) {
+    async fn ended(&self, connection: Uuid, unexpected: bool) {
         let mut state = self.inner.lock().await;
         if state
             .active
@@ -742,5 +782,8 @@ impl Lan {
             }
         }
         self.publish(&state);
+        drop(state);
+        self.controls.disconnected(connection, unexpected).await;
+        self.transfers.disconnected(connection, !unexpected).await;
     }
 }

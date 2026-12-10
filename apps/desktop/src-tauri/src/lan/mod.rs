@@ -1,4 +1,5 @@
 pub mod commands;
+pub mod controls;
 pub mod crypto;
 pub mod discovery;
 pub mod exchange;
@@ -7,6 +8,7 @@ pub mod protocol;
 pub mod resume;
 pub mod server;
 mod storage;
+pub mod transfer;
 
 use serde::Serialize;
 
@@ -24,6 +26,7 @@ pub enum CommandError {
     InvalidLink,
     ClipboardUnavailable,
     InvalidAction,
+    TransferFailed,
 }
 
 pub type CommandResult<T> = Result<T, CommandError>;

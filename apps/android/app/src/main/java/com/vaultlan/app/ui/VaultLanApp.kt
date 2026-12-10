@@ -61,6 +61,7 @@ fun VaultLanApp(viewModel: MainViewModel = viewModel(), connection: ConnectionVi
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
             when (selected) {
                 Destination.Connection -> ConnectionScreen(connection)
+                Destination.Shortcuts -> RemoteShortcuts(connection)
                 Destination.Settings -> {
                     DestinationContent(selected)
                     ExchangeSettings()

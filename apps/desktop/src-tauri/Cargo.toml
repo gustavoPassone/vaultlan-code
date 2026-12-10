@@ -14,6 +14,12 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+hyper-tungstenite = "0.19"
+http-body-util = "0.1"
+tokio-util = { version = "0.7", features = ["rt"] }
 arboard = { version = "3.6", default-features = false }
 thiserror = "2"
 base64 = "0.22"
@@ -37,7 +43,8 @@ uuid = { version = "1", features = ["serde", "v4"] }
 x509-parser = { version = "0.18", features = ["verify"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Memory", "Win32_System_DataExchange", "Win32_Security_Cryptography", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Memory", "Win32_System_DataExchange", "Win32_Security_Cryptography", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Storage_FileSystem", "Win32_System_Shutdown", "Win32_UI_Input_KeyboardAndMouse"] }
+windows = { version = "0.62", features = ["Media_Control", "Foundation", "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_WinRT"] }
 
 [profile.dev]
 debug = "line-tables-only"

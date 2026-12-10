@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod input;
 mod lan;
+mod media;
 mod tray;
 
 use std::{process::ExitCode, sync::Arc};
@@ -20,6 +22,7 @@ fn run() -> tauri::Result<()> {
         }))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             tray::set_tray_locale,
             commands::get_pairing_payload,
@@ -39,6 +42,18 @@ fn run() -> tauri::Result<()> {
             commands::clear_notification_history,
             commands::set_app_muted,
             commands::act_on_notification,
+            commands::transfer_list,
+            commands::transfer_pick,
+            commands::transfer_send,
+            commands::transfer_cancel,
+            commands::transfer_folder,
+            commands::transfer_choose_folder,
+            commands::transfer_open_folder,
+            commands::transfer_reveal,
+            commands::controls_state,
+            commands::auto_lock_preferences,
+            commands::remote_input_permission,
+            commands::toggle_phone_ring,
         ])
         .setup(|app| {
             app.manage(tray::install(app.handle())?);
@@ -48,6 +63,15 @@ fn run() -> tauri::Result<()> {
             let lan = Arc::new(lan::server::Lan::new(app.handle().clone(), resume_signal));
             app.manage(lan.clone());
             tauri::async_runtime::spawn(lan.clone().watch_exchange());
+            tauri::async_runtime::spawn(lan::controls::monitor_media(lan.clone()));
+            let cleanup = lan.clone();
+            tauri::async_runtime::spawn(async move {
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(5));
+                loop {
+                    interval.tick().await;
+                    cleanup.transfers.reap().await;
+                }
+            });
             tauri::async_runtime::spawn(lan.run());
             Ok(())
         })

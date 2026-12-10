@@ -64,6 +64,13 @@ internal class TlsSocket(identity: Identity, private val network: LocalNetwork, 
         return client.newWebSocket(request, listener)
     }
 
+    fun transfer(address: Inet4Address, port: Int, id: java.util.UUID, request: Request.Builder): okhttp3.Call {
+        require(network.contains(address) && port in 1..65535 && id.version() == 4)
+        val url = okhttp3.HttpUrl.Builder().scheme("https").host(checkNotNull(address.hostAddress))
+            .port(port).addPathSegment("transfer").addPathSegment(id.toString()).build()
+        return client.newCall(request.url(url).build())
+    }
+
     fun fingerprint(): ByteArray = pins.fingerprint()
 
     fun dispose() {

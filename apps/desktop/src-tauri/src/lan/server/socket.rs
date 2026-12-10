@@ -1,4 +1,6 @@
-use std::{sync::Arc, time::Duration};
+use hyper::{body::Incoming, server::conn::http1, service::service_fn};
+use hyper_util::rt::{TokioIo, TokioTimer};
+use std::{convert::Infallible, sync::Arc, time::Duration};
 
 use futures_util::{SinkExt, StreamExt};
 use rustls::ServerConfig;
@@ -7,12 +9,11 @@ use tokio::{
     sync::{mpsc, oneshot, watch},
     time::{Instant, MissedTickBehavior, interval_at, sleep_until, timeout, timeout_at},
 };
-use tokio_rustls::{TlsAcceptor, server::TlsStream};
+use tokio_rustls::TlsAcceptor;
 use tokio_tungstenite::{
-    WebSocketStream, accept_hdr_async_with_config,
+    WebSocketStream,
     tungstenite::{
         Message as Frame,
-        handshake::server::{Request, Response},
         http::{StatusCode, header::ORIGIN},
         protocol::WebSocketConfig,
     },
@@ -24,7 +25,7 @@ use super::{
     protocol::{self, Envelope, MAX_MESSAGE, Message, Reject},
 };
 
-type Socket = WebSocketStream<TlsStream<TcpStream>>;
+type Socket = WebSocketStream<TokioIo<hyper::upgrade::Upgraded>>;
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(8);
 const SEND_TIMEOUT: Duration = Duration::from_secs(3);
 const HEARTBEAT: Duration = Duration::from_secs(15);
@@ -45,27 +46,56 @@ pub async fn serve(lan: Arc<Lan>, tls: Arc<ServerConfig>, socket: TcpStream) {
         return;
     };
     let fingerprint = crypto::fingerprint(certificate.as_ref());
-    let config = WebSocketConfig::default()
-        .max_message_size(Some(MAX_MESSAGE))
-        .max_frame_size(Some(MAX_MESSAGE))
-        .max_write_buffer_size(MAX_MESSAGE * 16);
-    let validate = |request: &Request, response: Response| {
-        if request.uri() == "/ws/v1" && !request.headers().contains_key(ORIGIN) {
-            Ok(response)
-        } else {
-            let mut invalid = tokio_tungstenite::tungstenite::http::Response::new(None);
-            *invalid.status_mut() = StatusCode::NOT_FOUND;
-            Err(invalid)
+    let upgrade = Arc::new(tokio::sync::Mutex::new(None));
+    let pending = upgrade.clone();
+    let service_lan = lan.clone();
+    let service = service_fn(move |request: hyper::Request<Incoming>| {
+        let pending = pending.clone();
+        let lan = service_lan.clone();
+        async move {
+            let result = if request.uri() == "/ws/v1"
+                && request.method() == hyper::Method::GET
+                && !request.headers().contains_key(ORIGIN)
+                && hyper_tungstenite::is_upgrade_request(&request)
+            {
+                let config = WebSocketConfig::default()
+                    .max_message_size(Some(MAX_MESSAGE))
+                    .max_frame_size(Some(MAX_MESSAGE))
+                    .max_write_buffer_size(MAX_MESSAGE * 16);
+                match hyper_tungstenite::upgrade(request, Some(config)) {
+                    Ok((response, socket)) => {
+                        *pending.lock().await = Some(socket);
+                        response
+                    }
+                    Err(_) => super::super::transfer::status(StatusCode::BAD_REQUEST),
+                }
+            } else if request.uri().path().starts_with("/transfer/")
+                && !request.headers().contains_key(ORIGIN)
+            {
+                lan.transfers.http(lan.clone(), &fingerprint, request).await
+            } else {
+                super::super::transfer::status(StatusCode::NOT_FOUND)
+            };
+            Ok::<_, Infallible>(result)
         }
-    };
-    let Ok(Ok(mut socket)) = timeout(
-        HANDSHAKE_TIMEOUT,
-        accept_hdr_async_with_config(tls_stream, validate, Some(config)),
-    )
-    .await
-    else {
+    });
+    let _ = http1::Builder::new()
+        .timer(TokioTimer::new())
+        .header_read_timeout(HANDSHAKE_TIMEOUT)
+        .max_buf_size(16 * 1024)
+        .serve_connection(TokioIo::new(tls_stream), service)
+        .with_upgrades()
+        .await;
+    let Some(upgraded) = upgrade.lock().await.take() else {
         return;
     };
+    let Ok(Ok(socket)) = timeout(HANDSHAKE_TIMEOUT, upgraded).await else {
+        return;
+    };
+    websocket(lan, fingerprint, socket).await;
+}
+
+async fn websocket(lan: Arc<Lan>, fingerprint: [u8; 32], mut socket: Socket) {
     let Ok(Ok(Envelope {
         message: Message::PairRequest(request),
         ..
@@ -122,6 +152,7 @@ pub async fn serve(lan: Arc<Lan>, tls: Arc<ServerConfig>, socket: TcpStream) {
         reject(&mut socket, id, reason).await;
         return;
     }
+    let mut unexpected = false;
     if write(
         &mut socket,
         Message::PairConfirm {
@@ -132,9 +163,9 @@ pub async fn serve(lan: Arc<Lan>, tls: Arc<ServerConfig>, socket: TcpStream) {
     .await
     .is_ok()
     {
-        connected(&mut socket, &lan, connection, ping_rx, send_rx, close_rx).await;
+        unexpected = connected(&mut socket, &lan, connection, ping_rx, send_rx, close_rx).await;
     }
-    lan.ended(connection).await;
+    lan.ended(connection, unexpected).await;
     let _ = timeout(SEND_TIMEOUT, socket.close(None)).await;
 }
 
@@ -150,6 +181,7 @@ async fn receive(socket: &mut Socket) -> Result<Envelope, Reject> {
                 }
             }
             Some(Ok(Frame::Binary(_) | Frame::Frame(_))) => return Err(Reject::Invalid),
+            Some(Ok(Frame::Close(_))) => return Err(Reject::Declined),
             _ => return Err(Reject::Disconnected),
         }
     }
@@ -203,7 +235,7 @@ async fn connected(
     mut ping: mpsc::Receiver<()>,
     mut outbound: mpsc::Receiver<Message>,
     mut close: watch::Receiver<Option<Reject>>,
-) {
+) -> bool {
     let mut interval = interval_at(Instant::now(), HEARTBEAT);
     interval.set_missed_tick_behavior(MissedTickBehavior::Skip);
     let mut awaiting: Option<(Uuid, u64, Instant)> = None;
@@ -219,11 +251,15 @@ async fn connected(
                 if let Some(reason) = reason {
                     reject(socket, None, reason).await;
                 }
-                break;
+                return false;
             }
             _ = sleep_until(deadline), if awaiting.is_some() => break,
             frame = receive(socket) => {
-                let Ok(frame) = frame else { break };
+                let frame = match frame {
+                    Ok(frame) => frame,
+                    Err(Reject::Disconnected) => break,
+                    Err(_) => return false,
+                };
                 match frame.message {
                     Message::Ping { sent_at } => {
                         if write(socket, Message::Pong { ping_id: frame.id, sent_at }).await.is_err() {
@@ -255,7 +291,28 @@ async fn connected(
                             lan.exchange.receive_link(url);
                         }
                     }
-                    Message::PairReject { .. } => break,
+                    Message::PairReject { .. } => return false,
+                    Message::MediaCommand(command) => {
+                        if lan.feature_session(protocol::Feature::Media).await == Ok(connection) {
+                            crate::media::command(command).await;
+                        }
+                    }
+                    Message::InputEvent(event) => {
+                        if lan.feature_session(protocol::Feature::Input).await == Ok(connection) {
+                            lan.controls.input_event(connection, event).await;
+                        }
+                    }
+                    Message::RingDevice { active } => {
+                        if lan.feature_session(protocol::Feature::Ring).await == Ok(connection) {
+                            lan.controls.ring_ack(connection, active).await;
+                        }
+                    }
+                    message @ (Message::FileOffer(_) | Message::FileAccept(_) | Message::FileProgress(_) |
+                        Message::FileComplete(_) | Message::FileCancel(_) | Message::FileReject(_)) => {
+                        if let Ok((session, peer)) = lan.transfer_peer(None).await && session == connection {
+                            lan.transfers.incoming(lan, session, peer, message).await;
+                        }
+                    }
                     _ => break,
                 }
             }
@@ -278,6 +335,7 @@ async fn connected(
             }
         }
     }
+    true
 }
 
 async fn start_ping(socket: &mut Socket) -> Option<(Uuid, u64, Instant)> {

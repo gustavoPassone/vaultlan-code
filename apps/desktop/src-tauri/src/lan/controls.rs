@@ -1,0 +1,316 @@
+use std::{sync::Arc, time::Duration};
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_notification::NotificationExt;
+use tokio::{
+    sync::Mutex,
+    time::{Instant, sleep},
+};
+use tokio_util::sync::CancellationToken;
+use uuid::Uuid;
+
+use super::{
+    CommandError, CommandResult,
+    protocol::{Feature, InputEvent, Message},
+    server::Lan,
+    storage,
+};
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(default, rename_all = "camelCase")]
+struct Settings {
+    auto_lock: bool,
+    grace: u64,
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            auto_lock: false,
+            grace: 60,
+        }
+    }
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ControlsView {
+    auto_lock: bool,
+    grace: u64,
+    input: bool,
+    ringing: bool,
+}
+
+#[derive(Default)]
+struct State {
+    settings: Settings,
+    session: Option<Uuid>,
+    input: bool,
+    ringing: bool,
+    lock_timer: Option<CancellationToken>,
+    ring_timer: Option<CancellationToken>,
+    input_window: Option<(Instant, u16)>,
+}
+
+impl State {
+    fn view(&self) -> ControlsView {
+        ControlsView {
+            auto_lock: self.settings.auto_lock,
+            grace: self.settings.grace,
+            input: self.input,
+            ringing: self.ringing,
+        }
+    }
+    fn limit_input(&mut self) -> bool {
+        let now = Instant::now();
+        let (start, count) = self.input_window.get_or_insert((now, 0));
+        if now.duration_since(*start) >= Duration::from_secs(1) {
+            *start = now;
+            *count = 0;
+        }
+        if *count >= 150 {
+            return false;
+        }
+        *count += 1;
+        true
+    }
+}
+
+pub struct Controls {
+    app: AppHandle,
+    state: Arc<Mutex<State>>,
+}
+
+impl Controls {
+    pub fn new(app: AppHandle) -> Self {
+        Self {
+            app,
+            state: Arc::new(Mutex::default()),
+        }
+    }
+
+    fn changed(&self, state: &State) {
+        let _ = self.app.emit("lan:controls", state.view());
+        if let Some(tray) = self.app.try_state::<crate::tray::TrayMenu>() {
+            tray.set_ringing(state.ringing);
+        }
+    }
+
+    fn path(&self) -> CommandResult<std::path::PathBuf> {
+        self.app
+            .path()
+            .app_data_dir()
+            .map(|p| p.join("controls.json"))
+            .map_err(|_| CommandError::StorageFailed)
+    }
+
+    pub async fn load(&self) {
+        if let Ok(path) = self.path()
+            && let Ok(data) = tokio::fs::read(path).await
+            && let Ok(settings) = serde_json::from_slice::<Settings>(&data)
+            && valid_grace(settings.grace)
+        {
+            self.state.lock().await.settings = settings;
+        }
+    }
+
+    pub async fn view(&self) -> ControlsView {
+        self.state.lock().await.view()
+    }
+
+    pub async fn settings(&self, auto_lock: bool, grace: u64) -> CommandResult<()> {
+        if !valid_grace(grace) {
+            return Err(CommandError::InvalidAction);
+        }
+        let mut state = self.state.lock().await;
+        let next = Settings { auto_lock, grace };
+        storage::write_json(&self.path()?, &next)
+            .await
+            .map_err(|_| CommandError::StorageFailed)?;
+        state.settings = next;
+        if let Some(timer) = state.lock_timer.take() {
+            timer.cancel();
+        }
+        self.changed(&state);
+        Ok(())
+    }
+
+    pub async fn connected(&self, session: Uuid) {
+        let mut state = self.state.lock().await;
+        state.session = Some(session);
+        state.input = false;
+        state.input_window = None;
+        state.ringing = false;
+        if let Some(timer) = state.lock_timer.take() {
+            timer.cancel();
+        }
+        if let Some(timer) = state.ring_timer.take() {
+            timer.cancel();
+        }
+        self.changed(&state);
+    }
+
+    pub async fn disconnected(&self, session: Uuid, unexpected: bool) {
+        let mut state = self.state.lock().await;
+        if state.session != Some(session) {
+            return;
+        }
+        state.session = None;
+        state.input = false;
+        state.input_window = None;
+        state.ringing = false;
+        if let Some(timer) = state.ring_timer.take() {
+            timer.cancel();
+        }
+        self.changed(&state);
+        if !unexpected || !state.settings.auto_lock {
+            return;
+        }
+        let timer = CancellationToken::new();
+        if let Some(old) = state.lock_timer.replace(timer.clone()) {
+            old.cancel();
+        }
+        let grace = state.settings.grace;
+        let app = self.app.clone();
+        let inner = self.state.clone();
+        tokio::spawn(async move {
+            if !wait(&timer, grace - 15).await {
+                return;
+            }
+            if let Some(text) = app
+                .try_state::<crate::tray::TrayMenu>()
+                .and_then(|tray| tray.lock_warning())
+            {
+                let notify = app.clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    let _ = notify
+                        .notification()
+                        .builder()
+                        .title(notify.package_info().name.clone())
+                        .body(text)
+                        .show();
+                });
+            }
+            if !wait(&timer, 15).await {
+                return;
+            }
+            let mut state = inner.lock().await;
+            if timer.is_cancelled() || state.session.is_some() || !state.settings.auto_lock {
+                return;
+            }
+            state.lock_timer = None;
+            crate::input::lock();
+        });
+    }
+
+    pub async fn input_permission(&self, lan: &Lan, enabled: bool) -> CommandResult<()> {
+        let session = lan.feature_session(Feature::Input).await?;
+        {
+            let mut state = self.state.lock().await;
+            if state.session != Some(session) {
+                return Err(CommandError::SessionEnded);
+            }
+            state.input = enabled;
+            self.changed(&state);
+        }
+        lan.send_feature(session, Message::InputState { enabled })
+            .await
+    }
+
+    pub async fn input_event(&self, session: Uuid, event: InputEvent) {
+        let mut state = self.state.lock().await;
+        if state.session == Some(session) && state.input && state.limit_input() {
+            crate::input::apply(event).await;
+        }
+    }
+
+    pub async fn toggle_ring(&self, lan: &Lan) -> CommandResult<()> {
+        let session = lan.feature_session(Feature::Ring).await?;
+        let mut state = self.state.lock().await;
+        if state.session != Some(session) {
+            return Err(CommandError::SessionEnded);
+        }
+        let active = !state.ringing;
+        lan.send_feature(session, Message::RingDevice { active })
+            .await?;
+        self.ring_status(&mut state, active);
+        Ok(())
+    }
+
+    fn ring_status(&self, state: &mut State, active: bool) {
+        state.ringing = active;
+        if let Some(old) = state.ring_timer.take() {
+            old.cancel();
+        }
+        if active {
+            let timer = CancellationToken::new();
+            state.ring_timer = Some(timer.clone());
+            let inner = self.state.clone();
+            let app = self.app.clone();
+            tokio::spawn(async move {
+                if !wait(&timer, 46).await {
+                    return;
+                }
+                let mut state = inner.lock().await;
+                if timer.is_cancelled() {
+                    return;
+                }
+                state.ringing = false;
+                state.ring_timer = None;
+                let _ = app.emit("lan:controls", state.view());
+                if let Some(tray) = app.try_state::<crate::tray::TrayMenu>() {
+                    tray.set_ringing(false);
+                }
+            });
+        }
+        self.changed(state);
+    }
+
+    pub async fn ring_ack(&self, session: Uuid, active: bool) {
+        let mut state = self.state.lock().await;
+        if state.session == Some(session) {
+            self.ring_status(&mut state, active);
+        }
+    }
+}
+
+fn valid_grace(value: u64) -> bool {
+    matches!(value, 30 | 60 | 180 | 300)
+}
+
+async fn wait(timer: &CancellationToken, seconds: u64) -> bool {
+    tokio::select! {
+        biased;
+        _ = timer.cancelled() => false,
+        _ = sleep(Duration::from_secs(seconds)) => true,
+    }
+}
+
+pub async fn monitor_media(lan: Arc<Lan>) {
+    let mut interval = tokio::time::interval(Duration::from_millis(500));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let mut sent = None;
+    loop {
+        interval.tick().await;
+        let Ok(session) = lan.feature_session(Feature::Media).await else {
+            sent = None;
+            continue;
+        };
+        let Some(media) = crate::media::snapshot().await else {
+            continue;
+        };
+        if sent
+            .as_ref()
+            .is_some_and(|(owner, value)| *owner == session && *value == media)
+        {
+            continue;
+        }
+        if lan
+            .send_feature(session, Message::MediaState(media.clone()))
+            .await
+            .is_ok()
+        {
+            sent = Some((session, media));
+        }
+    }
+}

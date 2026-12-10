@@ -30,7 +30,7 @@ export interface Snapshot {
     isCharging: boolean;
     deviceName: string;
     freeStorageBytes: number;
-    features?: Array<"notifications" | "clipboard" | "links">;
+    features?: Array<"notifications" | "clipboard" | "links" | "transfer" | "media" | "input" | "ring">;
   } | null;
   latencyMs: number | null;
 }
@@ -95,6 +95,7 @@ export function errorKey(error: unknown) {
     case "INVALID_LINK": return "exchange.invalidLink";
     case "CLIPBOARD_UNAVAILABLE": return "exchange.invalidClipboard";
     case "INVALID_ACTION": return "exchange.invalidAction";
+    case "TRANSFER_FAILED": return "phase3.failed";
     default: return "lan.unavailable";
   }
 }

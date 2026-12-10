@@ -11,6 +11,8 @@ import com.vaultlan.app.security.PairingCrypto
 import com.vaultlan.app.security.Stored
 import com.vaultlan.app.security.TrustedComputer
 import com.vaultlan.app.security.VaultStorage
+import com.vaultlan.app.transfer.FileTransferManager
+import com.vaultlan.app.transfer.TransferConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -41,6 +43,10 @@ data class LanView(
     val confirmation: SasConfirmation? = null,
     val networkApproval: NetworkApproval? = null,
     val peers: List<TrustedComputer> = emptyList(),
+    val media: PcMedia? = null,
+    val inputEnabled: Boolean = false,
+    val ringing: Boolean = false,
+    val features: Set<String> = emptySet(),
 )
 
 private data class Target(
@@ -54,6 +60,7 @@ private class Attempt(val target: Target, val network: LocalNetwork, val transpo
     var confirmation: SasConfirmation? = null
     var desktopId: UUID? = null
     var connected = false
+    var transfer: TransferConnection? = null
     val exchangeId: UUID = UUID.randomUUID()
     var features: Set<String> = emptySet()
     var deadline = SystemClock.elapsedRealtime() + 10_000
@@ -64,6 +71,8 @@ private class Attempt(val target: Target, val network: LocalNetwork, val transpo
 
 internal class LanEngine(private val context: Context, private val scope: CoroutineScope) {
     private val events = Channel<() -> Unit>(64)
+    val transfers = FileTransferManager(context, scope)
+    private val alarm = PhoneAlarm(context, scope) { enqueue { ring(false) } }
     private val state = MutableStateFlow(LanView())
     val view: StateFlow<LanView> = state
     private val networks = NetworkSignatureProvider(context)
@@ -83,12 +92,24 @@ internal class LanEngine(private val context: Context, private val scope: Corout
     @Volatile private var exchange: Pair<UUID, Set<String>>? = null
     val session get() = exchange?.first
 
+    fun stopAlarm() { enqueue { ring(false) } }
+
+    private fun ring(active: Boolean) {
+        val playing = alarm.set(active)
+        state.value = state.value.copy(ringing = playing)
+        offer(MessageType.RING_DEVICE, JSONObject().put("active", playing))
+    }
+
     fun offer(type: MessageType, payload: JSONObject): Boolean {
         val session = exchange ?: return false
         val feature = when (type) {
             MessageType.NOTIFICATION_POST -> "notifications"
             MessageType.CLIPBOARD_SYNC -> "clipboard"
             MessageType.OPEN_URL -> "links"
+            MessageType.MEDIA_COMMAND -> "media"
+            MessageType.INPUT_EVENT -> "input"
+            MessageType.RING_DEVICE -> "ring"
+            in ExchangePort.fileTypes -> "transfer"
             else -> return false
         }
         if (feature !in session.second) return false
@@ -96,6 +117,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
         if (text.toByteArray(Charsets.UTF_8).size > MAX_MESSAGE) return false
         return enqueue {
             val connection = active?.takeIf { it.connected && it.exchangeId == session.first } ?: return@enqueue
+            if (type == MessageType.INPUT_EVENT && !state.value.inputEnabled) return@enqueue
             if (checkNetwork(connection) && !connection.socket.send(text)) lost(connection)
         }
     }
@@ -340,7 +362,10 @@ internal class LanEngine(private val context: Context, private val scope: Corout
                         "pair_required" -> LanIssue.PAIR_REQUIRED
                         else -> LanIssue.INVALID
                     }
-                    if (issue == LanIssue.BUSY && connection.target.saved) lost(connection) else halt(issue)
+                    if (issue == LanIssue.BUSY && connection.target.saved) lost(connection) else {
+                        if (connection.connected) transfers.disconnected(explicit = true)
+                        halt(issue)
+                    }
                 }
                 !connection.connected && frame.type == MessageType.PAIR_CHALLENGE -> challenge(connection, payload)
                 !connection.connected && frame.type == MessageType.PAIR_CONFIRM -> finish(connection, payload)
@@ -363,6 +388,14 @@ internal class LanEngine(private val context: Context, private val scope: Corout
                     ExchangePort.deliver(connection.exchangeId) { AndroidClipboard.receive(context, payload) }
                 connection.connected && frame.type == MessageType.OPEN_URL && "links" in connection.features ->
                     ExchangePort.deliver(connection.exchangeId) { IncomingLinks.deliver(context, payload.optString("url")) }
+                connection.connected && frame.type in ExchangePort.fileTypes ->
+                    connection.transfer?.let { transfers.handle(it, frame.type, payload) }
+                connection.connected && frame.type == MessageType.MEDIA_STATE && "media" in connection.features ->
+                    state.value = state.value.copy(media = PcMedia.parse(payload))
+                connection.connected && frame.type == MessageType.INPUT_STATE && "input" in connection.features ->
+                    state.value = state.value.copy(inputEnabled = payload.optBoolean("enabled"))
+                connection.connected && frame.type == MessageType.RING_DEVICE && "ring" in connection.features ->
+                    ring(payload.optBoolean("active"))
                 else -> halt(LanIssue.INVALID)
             }
         } catch (_: org.json.JSONException) {
@@ -418,8 +451,16 @@ internal class LanEngine(private val context: Context, private val scope: Corout
         connection.nextPing = now()
         resetScan()
         retry = 1_000
-        state.value = LanView(LanPhase.CONNECTED, name = name, peers = stored.peers)
-        if (!sendStatus(connection)) lost(connection)
+        state.value = LanView(LanPhase.CONNECTED, name = name, peers = stored.peers, features = connection.features)
+        if (!sendStatus(connection)) {
+            lost(connection)
+        } else if ("transfer" in connection.features) {
+            val peer = TransferConnection(connection.exchangeId, PairingCrypto.hex(connection.transport.fingerprint()),
+                http = { id, request -> connection.transport.transfer(connection.target.ips[connection.index], connection.target.port, id, request) },
+                send = { type, data -> session == connection.exchangeId && offer(type, data) })
+            connection.transfer = peer
+            transfers.connected(peer)
+        }
     }
 
     private fun tick() {
@@ -476,6 +517,8 @@ internal class LanEngine(private val context: Context, private val scope: Corout
 
     private fun close() {
         exchange = null
+        if (active?.connected == true) transfers.disconnected(explicit = false)
+        alarm.set(false)
         active?.let {
             it.socket.cancel()
             it.transport.dispose()
@@ -492,6 +535,8 @@ internal class LanEngine(private val context: Context, private val scope: Corout
     private fun end(connection: Attempt, reason: String) {
         val id = connection.confirmation?.sessionId?.toString() ?: JSONObject.NULL
         send(connection, MessageType.PAIR_REJECT, JSONObject().put("sessionId", id).put("reason", reason))
+        if (connection.connected) transfers.disconnected(explicit = true)
+        alarm.set(false)
         if (connection.socket.close(1000, null)) {
             exchange = null
             active = null

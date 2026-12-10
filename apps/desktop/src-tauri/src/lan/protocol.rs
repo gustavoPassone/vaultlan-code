@@ -61,6 +61,21 @@ pub enum Message {
     OpenUrl {
         url: String,
     },
+    FileOffer(FileOffer),
+    FileAccept(FileAccept),
+    FileReject(FileReject),
+    FileProgress(FileProgress),
+    FileComplete(FileId),
+    FileCancel(FileId),
+    MediaState(MediaState),
+    MediaCommand(MediaCommand),
+    RingDevice {
+        active: bool,
+    },
+    InputEvent(InputEvent),
+    InputState {
+        enabled: bool,
+    },
 }
 
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
@@ -113,11 +128,135 @@ pub enum Feature {
     Notifications,
     Clipboard,
     Links,
+    Transfer,
+    Media,
+    Input,
+    Ring,
     #[serde(other)]
     Unknown,
 }
 
-pub const FEATURES: [Feature; 3] = [Feature::Notifications, Feature::Clipboard, Feature::Links];
+pub const FEATURES: [Feature; 7] = [
+    Feature::Notifications,
+    Feature::Clipboard,
+    Feature::Links,
+    Feature::Transfer,
+    Feature::Media,
+    Feature::Input,
+    Feature::Ring,
+];
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileOffer {
+    pub transfer_id: Uuid,
+    pub file_name: String,
+    pub size_bytes: u64,
+    pub sha256: String,
+    pub chunk_size: u64,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileAccept {
+    pub transfer_id: Uuid,
+    pub resume_offset: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub transfer_path: Option<String>,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileId {
+    pub transfer_id: Uuid,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileProgress {
+    pub transfer_id: Uuid,
+    pub bytes_transferred: u64,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum FileFailure {
+    InsufficientStorage,
+    Invalid,
+    Busy,
+    IoError,
+    Integrity,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileReject {
+    pub transfer_id: Uuid,
+    pub reason: FileFailure,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaState {
+    pub title: String,
+    pub artist: String,
+    pub is_playing: bool,
+    pub volume_percent: u8,
+    pub is_muted: bool,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(tag = "command", rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum MediaCommand {
+    PlayPause,
+    Next,
+    Prev,
+    VolumeSet {
+        #[serde(rename = "volumePercent")]
+        volume_percent: u8,
+    },
+    MuteToggle,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum InputEvent {
+    MouseMove {
+        dx: i32,
+        dy: i32,
+    },
+    MouseClick {
+        button: Button,
+    },
+    Scroll {
+        dy: i32,
+    },
+    KeyText {
+        text: String,
+    },
+    Macro {
+        #[serde(rename = "macroId")]
+        macro_id: Macro,
+    },
+}
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum Button {
+    Left,
+    Right,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum Macro {
+    LockPc,
+    SlideNext,
+    SlidePrev,
+    MuteMic,
+    Screenshot,
+    OpenCalc,
+}
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

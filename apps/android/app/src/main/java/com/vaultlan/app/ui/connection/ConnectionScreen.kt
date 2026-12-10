@@ -156,6 +156,7 @@ fun ConnectionScreen(model: ConnectionViewModel) {
             }) { Text(stringResource(R.string.lan_scan)) }
             OutlinedButton(onClick = { localIssue = null; manual = true }) { Text(stringResource(R.string.lan_manual)) }
         }
+        com.vaultlan.app.ui.PhaseThreeConnection(model, state)
         PermissionChecklist()
         if (state.peers.isNotEmpty()) {
             Text(stringResource(R.string.lan_saved), style = MaterialTheme.typography.titleLarge)

@@ -110,3 +110,116 @@ pub async fn act_on_notification(
 ) -> CommandResult<()> {
     lan.exchange.action(&lan, id, action, reply).await
 }
+
+#[tauri::command]
+pub async fn transfer_list(
+    lan: State<'_, Arc<Lan>>,
+) -> CommandResult<Vec<super::transfer::TransferView>> {
+    Ok(lan.transfers.list().await)
+}
+
+#[tauri::command]
+pub async fn transfer_pick(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    pick_file(&lan).await
+}
+
+pub async fn pick_file(lan: &Lan) -> CommandResult<()> {
+    use tauri_plugin_dialog::DialogExt;
+    let app = lan.app.clone();
+    let picked = tokio::task::spawn_blocking(move || app.dialog().file().blocking_pick_file())
+        .await
+        .map_err(|_| super::CommandError::TransferFailed)?;
+    if let Some(file) = picked {
+        let path = file
+            .into_path()
+            .map_err(|_| super::CommandError::TransferFailed)?;
+        lan.transfers.send(lan, path).await?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn transfer_send(
+    lan: State<'_, Arc<Lan>>,
+    path: std::path::PathBuf,
+) -> CommandResult<()> {
+    lan.transfers.send(&lan, path).await
+}
+
+#[tauri::command]
+pub async fn transfer_cancel(lan: State<'_, Arc<Lan>>, id: Uuid) -> CommandResult<()> {
+    lan.transfers.cancel(&lan, id).await
+}
+
+#[tauri::command]
+pub async fn transfer_folder(lan: State<'_, Arc<Lan>>) -> CommandResult<std::path::PathBuf> {
+    lan.transfers.directory().await
+}
+
+#[tauri::command]
+pub async fn transfer_choose_folder(lan: State<'_, Arc<Lan>>) -> CommandResult<std::path::PathBuf> {
+    use tauri_plugin_dialog::DialogExt;
+    let app = lan.app.clone();
+    let picked = tokio::task::spawn_blocking(move || app.dialog().file().blocking_pick_folder())
+        .await
+        .map_err(|_| super::CommandError::TransferFailed)?;
+    if let Some(folder) = picked {
+        lan.transfers
+            .set_directory(
+                folder
+                    .into_path()
+                    .map_err(|_| super::CommandError::TransferFailed)?,
+            )
+            .await?;
+    }
+    lan.transfers.directory().await
+}
+
+#[tauri::command]
+pub async fn transfer_open_folder(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let directory = lan.transfers.directory().await?;
+    tokio::fs::create_dir_all(&directory)
+        .await
+        .map_err(|_| super::CommandError::TransferFailed)?;
+    lan.app
+        .opener()
+        .open_path(directory.to_string_lossy(), None::<&str>)
+        .map_err(|_| super::CommandError::TransferFailed)
+}
+
+#[tauri::command]
+pub async fn transfer_reveal(lan: State<'_, Arc<Lan>>, id: Uuid) -> CommandResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let file = lan.transfers.published_path(id).await?;
+    lan.app
+        .opener()
+        .reveal_item_in_dir(file)
+        .map_err(|_| super::CommandError::TransferFailed)
+}
+
+#[tauri::command]
+pub async fn controls_state(
+    lan: State<'_, Arc<Lan>>,
+) -> CommandResult<super::controls::ControlsView> {
+    Ok(lan.controls.view().await)
+}
+
+#[tauri::command]
+pub async fn auto_lock_preferences(
+    lan: State<'_, Arc<Lan>>,
+    enabled: bool,
+    grace: u64,
+) -> CommandResult<()> {
+    lan.controls.settings(enabled, grace).await
+}
+
+#[tauri::command]
+pub async fn remote_input_permission(lan: State<'_, Arc<Lan>>, enabled: bool) -> CommandResult<()> {
+    lan.controls.input_permission(&lan, enabled).await
+}
+
+#[tauri::command]
+pub async fn toggle_phone_ring(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    lan.controls.toggle_ring(&lan).await
+}

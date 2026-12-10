@@ -28,6 +28,9 @@ class VaultLanForegroundService : Service() {
 
     inner class LocalBinder : Binder() {
         val state get() = engine.view
+        internal val transfers get() = engine.transfers.view
+        internal fun cancelTransfer(id: UUID) = engine.transfers.cancel(id)
+        internal fun stopAlarm() = engine.stopAlarm()
         fun scan(text: String) = engine.scan(text)
         fun manual(ip: String, port: String, pin: String) = engine.manual(ip, port, pin)
         fun confirm(id: UUID, accept: Boolean) = engine.confirm(id, accept)
@@ -51,22 +54,25 @@ class VaultLanForegroundService : Service() {
         ExchangePort.attach(engine)
         scope.launch {
             engine.view.map { view ->
-                when (view.phase) {
+                if (view.ringing) getString(R.string.phase3_ring_title) to true else when (view.phase) {
                     LanPhase.CONNECTED -> getString(R.string.lan_connected_to, view.name.orEmpty())
                     LanPhase.AWAITING_NETWORK_TRUST -> getString(R.string.lan_network_waiting)
                     LanPhase.OFFLINE -> getString(R.string.lan_offline)
                     LanPhase.ERROR -> getString(R.string.lan_issue_unavailable)
                     else -> getString(R.string.lan_searching)
-                }
-            }.distinctUntilChanged().collect { message ->
-                runCatching { manager.notify(NOTIFICATION, notification(message)) }
+                } to false
+            }.distinctUntilChanged().collect { (message, ringing) ->
+                runCatching { manager.notify(NOTIFICATION, notification(message, ringing)) }
             }
         }
     }
 
     override fun onBind(intent: Intent?): Binder = binder
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == STOP_ALARM && ::engine.isInitialized) engine.stopAlarm()
+        return START_STICKY
+    }
 
     override fun onDestroy() {
         if (::engine.isInitialized) {
@@ -77,7 +83,7 @@ class VaultLanForegroundService : Service() {
         super.onDestroy()
     }
 
-    private fun notification(message: String): Notification {
+    private fun notification(message: String, ringing: Boolean = false): Notification {
         val launch = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -90,11 +96,19 @@ class VaultLanForegroundService : Service() {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
+            .apply {
+                if (ringing) {
+                    val intent = Intent(this@VaultLanForegroundService, VaultLanForegroundService::class.java).setAction(STOP_ALARM)
+                    val stop = PendingIntent.getService(this@VaultLanForegroundService, 1, intent, PendingIntent.FLAG_IMMUTABLE)
+                    addAction(R.drawable.ic_link, getString(R.string.phase3_ring_stop), stop)
+                }
+            }
             .build()
     }
 
     private companion object {
         const val CHANNEL = "vaultlan-connection"
         const val NOTIFICATION = 1101
+        const val STOP_ALARM = "com.vaultlan.app.stop_alarm"
     }
 }

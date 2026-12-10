@@ -14,6 +14,8 @@ const OPEN: &str = "open";
 const EXIT: &str = "exit";
 const FOCUS: &str = "focus";
 const CLIPBOARD: &str = "clipboard";
+const RING: &str = "ring";
+const PICK: &str = "pick-file";
 
 #[derive(Clone, Copy, Deserialize)]
 pub enum Locale {
@@ -41,6 +43,10 @@ struct TrayLabels {
     resume: String,
     send_clipboard: String,
     native_summary: String,
+    ring: String,
+    stop_ring: String,
+    pick_file: String,
+    lock_warning: String,
 }
 
 impl Locale {
@@ -79,6 +85,9 @@ pub struct TrayMenu {
     status: MenuItem<tauri::Wry>,
     focus: MenuItem<tauri::Wry>,
     clipboard: MenuItem<tauri::Wry>,
+    ring: MenuItem<tauri::Wry>,
+    pick: MenuItem<tauri::Wry>,
+    ringing: Mutex<bool>,
     display: Mutex<(Locale, Option<String>)>,
     exchange: Mutex<(bool, bool)>,
 }
@@ -126,6 +135,45 @@ impl TrayMenu {
             .set_text(if paused { labels.resume } else { labels.pause })
             .and_then(|()| self.clipboard.set_text(labels.send_clipboard))
             .and_then(|()| self.clipboard.set_enabled(connected))
+            .and_then(|()| self.pick.set_enabled(connected))
+            .and_then(|()| self.ring.set_enabled(connected))
+            .map_err(|_| LocaleError::TrayMenuUpdateFailed)
+    }
+
+    pub fn lock_warning(&self) -> Option<String> {
+        Some(self.display.lock().ok()?.0.labels().ok()?.lock_warning)
+    }
+
+    pub fn set_ringing(&self, active: bool) {
+        if let Ok(mut ringing) = self.ringing.lock()
+            && *ringing != active
+        {
+            *ringing = active;
+            drop(ringing);
+            let _ = self.controls_labels();
+        }
+    }
+
+    fn controls_labels(&self) -> Result<(), LocaleError> {
+        let locale = self
+            .display
+            .lock()
+            .map_err(|_| LocaleError::TrayMenuUpdateFailed)?
+            .0;
+        let catalog = locale
+            .labels()
+            .map_err(|_| LocaleError::InvalidTrayCatalog)?;
+        let ringing = *self
+            .ringing
+            .lock()
+            .map_err(|_| LocaleError::TrayMenuUpdateFailed)?;
+        self.ring
+            .set_text(if ringing {
+                catalog.stop_ring
+            } else {
+                catalog.ring
+            })
+            .and_then(|()| self.pick.set_text(catalog.pick_file))
             .map_err(|_| LocaleError::TrayMenuUpdateFailed)
     }
 
@@ -170,7 +218,12 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
     let status = MenuItem::with_id(app, "lan-status", labels.disconnected, false, None::<&str>)?;
     let focus = MenuItem::with_id(app, FOCUS, labels.pause, true, None::<&str>)?;
     let clipboard = MenuItem::with_id(app, CLIPBOARD, labels.send_clipboard, false, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&status, &open, &focus, &clipboard, &exit])?;
+    let ring = MenuItem::with_id(app, RING, labels.ring, false, None::<&str>)?;
+    let pick = MenuItem::with_id(app, PICK, labels.pick_file, false, None::<&str>)?;
+    let menu = Menu::with_items(
+        app,
+        &[&status, &open, &focus, &clipboard, &pick, &ring, &exit],
+    )?;
     let icon = app.default_window_icon().ok_or(TrayError::MissingIcon)?;
 
     TrayIconBuilder::with_id("vaultlan")
@@ -198,6 +251,22 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
                     });
                 }
             }
+            RING | PICK => {
+                if let Some(lan) = app.try_state::<Arc<crate::lan::server::Lan>>() {
+                    let lan = lan.inner().clone();
+                    let ring = event.id().as_ref() == RING;
+                    tauri::async_runtime::spawn(async move {
+                        let result = if ring {
+                            lan.controls.toggle_ring(&lan).await
+                        } else {
+                            crate::lan::commands::pick_file(&lan).await
+                        };
+                        if result.is_err() {
+                            let _ = open_window(&lan.app);
+                        }
+                    });
+                }
+            }
             EXIT => app.exit(0),
             _ => {}
         })
@@ -209,6 +278,9 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
         status,
         focus,
         clipboard,
+        ring,
+        pick,
+        ringing: Mutex::default(),
         display: Mutex::new((Locale::English, None)),
         exchange: Mutex::default(),
     })
@@ -232,5 +304,6 @@ pub fn set_tray_locale(locale: Locale, menu: State<'_, TrayMenu>) -> Result<(), 
         display.1.clone()
     };
     menu.update_status(locale, peer.as_deref())?;
-    menu.update_exchange()
+    menu.update_exchange()?;
+    menu.controls_labels()
 }

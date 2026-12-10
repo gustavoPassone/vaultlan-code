@@ -9,6 +9,7 @@ import { languageKey, languages } from "./i18n";
 import { useLan, type Grant } from "./lan/api";
 import { ConnectionIndicator, Dashboard, PairingPrompt, PairingScreen, SecuritySettings } from "./lan/Screens";
 import { ExchangeDashboard, ExchangeSettings, NotificationHistory, useExchange } from "./lan/ExchangeScreens";
+import { DesktopRemote, DesktopTransfers, DesktopTransferSettings } from "./lan/PhaseThree";
 
 const sections = [
   { id: "pairing", Icon: Link2 },
@@ -96,6 +97,8 @@ export function App() {
         {section === "dashboard" && <>
           <Dashboard snapshot={snapshot} />
           <ExchangeDashboard exchange={exchange} snapshot={snapshot} />
+          <DesktopTransfers snapshot={snapshot} />
+          <DesktopRemote snapshot={snapshot} />
         </>}
         {section === "notifications" && <NotificationHistory exchange={exchange} connected={phase === "connected"} />}
         {section === "settings" && (
@@ -122,6 +125,7 @@ export function App() {
         {section === "settings" && <>
           <ExchangeSettings exchange={exchange} />
           <SecuritySettings snapshot={snapshot} />
+          <DesktopTransferSettings />
         </>}
         {trayError && <p className="tray-status" role="status">{t("tray.error")}</p>}
       </main>

@@ -23,6 +23,8 @@ import java.util.UUID
 class ConnectionViewModel(private val app: Application) : AndroidViewModel(app) {
     private val current = MutableStateFlow(LanView())
     val state = current.asStateFlow()
+    private val transferRows = MutableStateFlow<List<com.vaultlan.app.transfer.TransferRow>>(emptyList())
+    internal val transfers = transferRows.asStateFlow()
     private var service: VaultLanForegroundService.LocalBinder? = null
     private var subscription: Job? = null
     private var bound = false
@@ -33,7 +35,10 @@ class ConnectionViewModel(private val app: Application) : AndroidViewModel(app) 
             val remote = binder as VaultLanForegroundService.LocalBinder
             service = remote
             subscription?.cancel()
-            subscription = viewModelScope.launch { remote.state.collect { current.value = it } }
+            subscription = viewModelScope.launch {
+                launch { remote.state.collect { current.value = it } }
+                remote.transfers.collect { transferRows.value = it }
+            }
         }
 
         override fun onServiceDisconnected(name: ComponentName) {
@@ -65,6 +70,8 @@ class ConnectionViewModel(private val app: Application) : AndroidViewModel(app) 
     fun select(id: UUID) { service?.select(id) }
     fun revoke(id: UUID) { service?.revoke(id) }
     fun disconnect() { service?.disconnect() }
+    internal fun cancelTransfer(id: UUID) { service?.cancelTransfer(id) }
+    internal fun stopAlarm() { service?.stopAlarm() }
     fun setApproval(approval: NetworkApproval) { request = approval }
     fun cancelApproval() { request = null }
     fun authResult(accepted: Boolean) {

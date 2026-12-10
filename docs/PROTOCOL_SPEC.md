@@ -80,7 +80,7 @@ JSON
 - `PAIR_REJECT` (both directions): `{ "sessionId": "uuid-v4 or null", "reason": "declined" }`. Reasons are `declined`, `expired`, `invalid`, `busy`, `pair_required`, `revoked` and `disconnected`. A rejection ends the attempt or current session. After an explicit disconnect or revocation, stop automatic retries for that peer until user action.
 - `PING`: `{ "sentAt": 1765210000123 }`. `PONG`: `{ "pingId": "original envelope id", "sentAt": 1765210000123 }`. Echo the timestamp and ID, and measure elapsed milliseconds on the sender's monotonic clock. Both directions use the same structure.
 - Before authorization, process pairing messages only. After authorization, synchronize `DEVICE_STATUS` and answer heartbeat messages. Require text frames on `/ws/v1` and limit each JSON envelope to 16 KiB.
-- The Desktop final `PAIR_CONFIRM` and the Android `DEVICE_STATUS` may include `"features": ["notifications", "clipboard", "links"]` in their payloads. A feature requires support from both peers. An absent list indicates a pairing and heartbeat-only peer. Ignore unknown feature names.
+- The Desktop final `PAIR_CONFIRM` and the Android `DEVICE_STATUS` may advertise `notifications`, `clipboard`, `links`, `transfer`, `media`, `input` and `ring` in `features`. A feature requires support from both peers. An absent list indicates a pairing and heartbeat-only peer. Ignore unknown feature names.
 
 ### Standardized `MESSAGE_TYPE` Definitions
 
@@ -105,13 +105,19 @@ JSON
 8. `MEDIA_COMMAND` (Android -> Desktop)
    - Payload: `{ "command": "PLAY_PAUSE | NEXT | PREV | VOLUME_SET | MUTE_TOGGLE", "volumePercent": 70 }`
 9. `INPUT_EVENT` (Android -> Desktop — Trackpad, Keyboard & Macros)
-   - Payload: `{ "kind": "MOUSE_MOVE | MOUSE_CLICK | SCROLL | KEY_TEXT | MACRO", "dx": 12, "dy": -4, "button": "LEFT | RIGHT", "text": "", "macroId": "LOCK_PC | SLIDE_NEXT | SLIDE_PREV | MUTE_MIC | SCREENSHOT" }`
-10. `RING_DEVICE` (Desktop -> Android — Find My Phone)
+   - Payload: `{ "kind": "MOUSE_MOVE | MOUSE_CLICK | SCROLL | KEY_TEXT | MACRO", "dx": 12, "dy": -4, "button": "LEFT | RIGHT", "text": "", "macroId": "LOCK_PC | SLIDE_NEXT | SLIDE_PREV | MUTE_MIC | SCREENSHOT | OPEN_CALC" }`
+   - Desktop must enable input locally for the current connection. Reset permission on disconnect. Macros use fixed actions and accept no arguments. `SCROLL` uses signed wheel ticks in `dy`. Keyboard text is bounded, with line feed and backspace as the only controls. `INPUT_STATE` (Desktop -> Android) is `{ "enabled": false }`.
+10. `RING_DEVICE` (Bidirectional — Find My Phone)
     - Payload: `{ "active": true }`
-11. `FILE_OFFER` **/** `FILE_ACCEPT` **/** `FILE_REJECT` (Bidirectional — Pre-Flight Disk Space Check)
+   - Desktop requests start or stop. Android returns the actual state, including after an on-device stop, timeout or playback error. Playback ends within 45 seconds, upon explicit stop or when the active connection ends.
+11. File Transfer (Bidirectional over the Desktop mTLS port)
     - `FILE_OFFER`: `{ "transferId": "uuid", "fileName": "video.mp4", "sizeBytes": 1073741824, "sha256": "hex", "chunkSize": 1048576 }`
-    - Receiver validates free disk space (`freeSpace > sizeBytes * 1.05`). If insufficient, responds `FILE_REJECT` with `reason: "INSUFFICIENT_STORAGE"`.
-    - If accepted, receiver responds `FILE_ACCEPT` with `{ "transferId": "uuid", "resumeOffset": 0, "uploadUrl": "https://<ip>:<port>/transfer/<transferId>" }` (using the same mTLS certificate pinning and HTTP `Content-Range` chunked streaming with SHA-256 verification and cleanup of partial files on cancel).
+    - Receiver checks real free space (`freeSpace > sizeBytes * 1.05` for a fresh transfer, counting already written bytes for a resume). `FILE_REJECT` carries `{ "transferId": "uuid", "reason": "INSUFFICIENT_STORAGE | INVALID | BUSY | IO_ERROR | INTEGRITY" }`.
+    - Android to Desktop: Desktop sends `FILE_ACCEPT` with `{ "transferId": "uuid", "resumeOffset": 0, "transferPath": "/transfer/<transferId>" }`. Android sends HTTPS `PUT` with `Content-Range: bytes <start>-<end>/<total>`. Each successful response is `204` with the next offset in `VaultLAN-Offset`.
+    - Desktop to Android: Android sends `FILE_ACCEPT` with `transferId` and `resumeOffset`. Android sends HTTPS `GET` with `Range: bytes=<start>-<end>` to the same relative path. Desktop returns `206` with exact `Content-Range` and body length. Requests use the same pinned OkHttp mTLS client and address as `/ws/v1`. Android does not open a server.
+    - Accept only sequential chunks of at most 1 MiB, with inclusive end and a final short chunk. Both HTTPS methods require the authorized WebSocket peer's certificate, active session and accepted transfer ID. A zero-byte file has no HTTP chunks. Verify the complete SHA-256 before publishing a receiver's temporary `<transferId>.part` file under a sanitized collision-free name.
+    - `FILE_PROGRESS` carries `{ "transferId": "uuid", "bytesTransferred": 1048576 }`. `FILE_COMPLETE` carries `{ "transferId": "uuid" }` and is sent by the receiver after verification and publication. `FILE_CANCEL` carries `{ "transferId": "uuid" }` and stops I/O and removes staging data. Failed integrity checks remove staging data and return `FILE_REJECT`.
+    - After an unexpected disconnect, a sender may repeat the same offer after the same peer authenticates again. A receiver responds with its committed offset and retains staging data for up to ten minutes. Reuse requires matching offer metadata and peer identity. Explicit disconnect or revocation cancels the transfer.
 
 ---
 
