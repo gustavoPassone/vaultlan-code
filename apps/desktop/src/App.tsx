@@ -1,15 +1,20 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
-  BellRing, BookOpen, ChevronDown, LayoutDashboard, Link2, Newspaper, Settings2, Shield,
+  BellRing, BookOpen, LayoutDashboard, Link2, Newspaper, Settings2, Shield,
 } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { languageKey, languages } from "./i18n";
+import { useBlog, type FeedLocale } from "./blog";
+import { ProductSettings, useTheme } from "./ProductSettings";
 import { useLan, type Grant } from "./lan/api";
 import { ConnectionIndicator, Dashboard, PairingPrompt, PairingScreen, SecuritySettings } from "./lan/Screens";
 import { ExchangeDashboard, ExchangeSettings, NotificationHistory, useExchange } from "./lan/ExchangeScreens";
 import { DesktopRemote, DesktopTransfers, DesktopTransferSettings } from "./lan/PhaseThree";
+
+const Documentation = lazy(() => import("./editorial").then(({ Documentation }) => ({ default: Documentation })));
+const BlogPage = lazy(() => import("./editorial").then(({ BlogPage }) => ({ default: BlogPage })));
+const BlogDashboard = lazy(() => import("./editorial").then(({ BlogDashboard }) => ({ default: BlogDashboard })));
 
 const sections = [
   { id: "pairing", Icon: Link2 },
@@ -36,7 +41,10 @@ export function App() {
     if (sessionId || phase === "connected" || pairingResult || !hasLan) setGrant(undefined);
   }, [sessionId, phase, pairingResult, hasLan]);
   const reduceMotion = useReducedMotion();
-  const locale = i18n.resolvedLanguage ?? "en";
+  const activeLocale = i18n.resolvedLanguage;
+  const locale: FeedLocale = activeLocale === "pt-BR" || activeLocale === "es" ? activeLocale : "en";
+  const blog = useBlog(locale, section === "news");
+  const [theme, changeTheme] = useTheme();
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -85,6 +93,12 @@ export function App() {
               )}
               <Icon size={19} strokeWidth={1.75} aria-hidden="true" />
               <span>{t(`sections.${id}.title`)}</span>
+              {id === "news" && <AnimatePresence initial={false}>
+                {blog.unread && <motion.span className="nav-unread" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : .15 }}>
+                  <span className="sr-only">{t("phase4.unread")}</span>
+                </motion.span>}
+              </AnimatePresence>}
             </button>
           ))}
         </nav>
@@ -92,37 +106,22 @@ export function App() {
       </aside>
       <main className="workspace" aria-labelledby="section-heading">
         <h1 id="section-heading">{title}</h1>
-        {section !== "dashboard" && section !== "pairing" && <p className="section-description">{t(`sections.${section}.description`)}</p>}
+        {section === "notifications" && <p className="section-description">{t("sections.notifications.description")}</p>}
         {section === "pairing" && <PairingScreen snapshot={snapshot} grant={grant} onGrant={setGrant} />}
         {section === "dashboard" && <>
           <Dashboard snapshot={snapshot} />
           <ExchangeDashboard exchange={exchange} snapshot={snapshot} />
           <DesktopTransfers snapshot={snapshot} />
           <DesktopRemote snapshot={snapshot} />
+          <Suspense fallback={null}><BlogDashboard blog={blog} open={() => { setPointerNavigation(false); setSection("news"); }} /></Suspense>
         </>}
         {section === "notifications" && <NotificationHistory exchange={exchange} connected={phase === "connected"} />}
-        {section === "settings" && (
-          <div className="settings-field">
-            <label htmlFor="language">{t("language")}</label>
-            <div className="select-wrap">
-              <select
-                id="language"
-                value={locale}
-                onChange={(event) => {
-                  const nextLocale = event.currentTarget.value;
-                  localStorage.setItem(languageKey, nextLocale);
-                  void i18n.changeLanguage(nextLocale);
-                }}
-              >
-                {languages.map((code) => (
-                  <option key={code} value={code} lang={code}>{t(`languageNames.${code}`)}</option>
-                ))}
-              </select>
-              <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
-            </div>
-          </div>
-        )}
+        <Suspense fallback={null}>
+          {section === "docs" && <Documentation locale={locale} />}
+          {section === "news" && <BlogPage locale={locale} blog={blog} />}
+        </Suspense>
         {section === "settings" && <>
+          <ProductSettings locale={locale} theme={theme} onTheme={changeTheme} blog={blog} />
           <ExchangeSettings exchange={exchange} />
           <SecuritySettings snapshot={snapshot} />
           <DesktopTransferSettings />

@@ -26,12 +26,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.vaultlan.app.ui.theme.VaultOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.vaultlan.app.ui.theme.VaultTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,6 +71,7 @@ import com.vaultlan.app.transfer.TransferRow
 import com.vaultlan.app.transfer.TransferRules
 import com.vaultlan.app.transfer.TransferStage
 import com.vaultlan.app.transfer.TransferStorage
+import com.vaultlan.app.ui.theme.TechnicalFont
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
@@ -158,7 +159,8 @@ private fun TransferCards(rows: List<TransferRow>, cancel: (java.util.UUID) -> U
                         val progress = stringResource(R.string.phase3_amount, current, size)
                         Text(if (row.bytesPerSecond > 0) stringResource(R.string.phase3_speed, progress,
                             Formatter.formatShortFileSize(context, row.bytesPerSecond)) else progress,
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = TechnicalFont, fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (row.stage in listOf(TransferStage.PREPARING, TransferStage.WAITING, TransferStage.ACTIVE, TransferStage.PAUSED)) {
                         TextButton(onClick = { cancel(row.id) }) { Text(stringResource(R.string.lan_cancel)) }

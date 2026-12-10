@@ -219,9 +219,8 @@ export function DesktopTransferSettings() {
     return () => { alive = false; };
   }, []);
   return <>
-    <section className="lan-area lan-security phase3-panel" aria-label={t("phase3.general")}>
-      <h2>{t("phase3.general")}</h2>
-      <h3>{t("phase3.receiveFolder")}</h3>
+    <section className="lan-area lan-security phase3-panel" aria-label={t("phase3.receiveFolder")}>
+      <h2>{t("phase3.receiveFolder")}</h2>
       {folder && <p className="lan-value phase3-path">{folder}</p>}
       <div className="exchange-actions">
         <button className="lan-button" type="button" disabled={!folder || working} onClick={() => void run("transfer_open_folder")}>

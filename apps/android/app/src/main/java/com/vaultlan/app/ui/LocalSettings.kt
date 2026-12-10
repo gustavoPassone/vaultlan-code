@@ -21,12 +21,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.vaultlan.app.ui.theme.VaultOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.vaultlan.app.ui.theme.VaultTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +46,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.vaultlan.app.R
 import com.vaultlan.app.network.ExchangePreferences
+import com.vaultlan.app.ui.theme.readableAccent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -115,7 +116,7 @@ private fun PermissionRow(label: Int, granted: Boolean, action: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(label), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         if (granted) {
-            Text(stringResource(R.string.permission_ready), color = MaterialTheme.colorScheme.primary,
+            Text(stringResource(R.string.permission_ready), color = readableAccent(),
                 style = MaterialTheme.typography.labelMedium)
         } else {
             TextButton(onClick = action) { Text(stringResource(R.string.permission_enable)) }
@@ -199,7 +200,7 @@ private fun AppFilter(preferences: ExchangePreferences, close: () -> Unit) {
 }
 
 @Composable
-private fun ToggleRow(label: String, on: Boolean, change: (Boolean) -> Unit) {
+internal fun ToggleRow(label: String, on: Boolean, change: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(on, role = Role.Switch, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically,

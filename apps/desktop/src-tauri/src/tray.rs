@@ -1,4 +1,7 @@
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, Ordering},
+};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -16,8 +19,9 @@ const FOCUS: &str = "focus";
 const CLIPBOARD: &str = "clipboard";
 const RING: &str = "ring";
 const PICK: &str = "pick-file";
+const ARTICLE: &str = "blog-article";
 
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 pub enum Locale {
     #[serde(rename = "en")]
     English,
@@ -47,9 +51,18 @@ struct TrayLabels {
     stop_ring: String,
     pick_file: String,
     lock_warning: String,
+    blog_notice: String,
 }
 
 impl Locale {
+    pub fn language(self) -> &'static str {
+        match self {
+            Self::English => "en",
+            Self::Portuguese => "pt",
+            Self::Spanish => "es",
+        }
+    }
+
     fn labels(self) -> serde_json::Result<TrayLabels> {
         let catalog = match self {
             Self::English => include_str!("../../src/locales/en.json"),
@@ -87,12 +100,45 @@ pub struct TrayMenu {
     clipboard: MenuItem<tauri::Wry>,
     ring: MenuItem<tauri::Wry>,
     pick: MenuItem<tauri::Wry>,
+    article: MenuItem<tauri::Wry>,
+    menu: Menu<tauri::Wry>,
+    article_visible: AtomicBool,
     ringing: Mutex<bool>,
     display: Mutex<(Locale, Option<String>)>,
     exchange: Mutex<(bool, bool)>,
 }
 
 impl TrayMenu {
+    pub fn locale(&self) -> Option<Locale> {
+        self.display.lock().ok().map(|display| display.0)
+    }
+
+    pub fn blog_notice(&self) -> Option<String> {
+        Some(self.locale()?.labels().ok()?.blog_notice)
+    }
+
+    pub fn set_article(&self, locale: Locale, title: Option<&str>) {
+        if self.locale() != Some(locale) {
+            return;
+        }
+        if let Some(title) = title {
+            let mut label: String = title.chars().filter(|c| !c.is_control()).take(42).collect();
+            if title.chars().count() > 42 {
+                label.push('…');
+            }
+            let _ = self.article.set_text(label.replace('&', "&&"));
+            if !self.article_visible.swap(true, Ordering::AcqRel)
+                && self.menu.insert(&self.article, 6).is_err()
+            {
+                self.article_visible.store(false, Ordering::Release);
+            }
+        } else if self.article_visible.swap(false, Ordering::AcqRel)
+            && self.menu.remove(&self.article).is_err()
+        {
+            self.article_visible.store(true, Ordering::Release);
+        }
+    }
+
     pub fn set_peer(&self, peer: Option<&str>) {
         let Ok(mut display) = self.display.lock() else {
             return;
@@ -220,6 +266,7 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
     let clipboard = MenuItem::with_id(app, CLIPBOARD, labels.send_clipboard, false, None::<&str>)?;
     let ring = MenuItem::with_id(app, RING, labels.ring, false, None::<&str>)?;
     let pick = MenuItem::with_id(app, PICK, labels.pick_file, false, None::<&str>)?;
+    let article = MenuItem::with_id(app, ARTICLE, labels.blog_notice, true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[&status, &open, &focus, &clipboard, &pick, &ring, &exit],
@@ -267,6 +314,16 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
                     });
                 }
             }
+            ARTICLE => {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Some(locale) = app.try_state::<TrayMenu>().and_then(|menu| menu.locale())
+                        && let Some(blog) = app.try_state::<crate::blog::Blog>()
+                    {
+                        let _ = blog.open_latest(locale).await;
+                    }
+                });
+            }
             EXIT => app.exit(0),
             _ => {}
         })
@@ -280,6 +337,9 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
         clipboard,
         ring,
         pick,
+        article,
+        menu,
+        article_visible: AtomicBool::new(false),
         ringing: Mutex::default(),
         display: Mutex::new((Locale::English, None)),
         exchange: Mutex::default(),
@@ -287,7 +347,11 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
 }
 
 #[tauri::command]
-pub fn set_tray_locale(locale: Locale, menu: State<'_, TrayMenu>) -> Result<(), LocaleError> {
+pub async fn set_tray_locale(
+    locale: Locale,
+    menu: State<'_, TrayMenu>,
+    blog: State<'_, crate::blog::Blog>,
+) -> Result<(), LocaleError> {
     let labels = locale
         .labels()
         .map_err(|_| LocaleError::InvalidTrayCatalog)?;
@@ -305,5 +369,7 @@ pub fn set_tray_locale(locale: Locale, menu: State<'_, TrayMenu>) -> Result<(), 
     };
     menu.update_status(locale, peer.as_deref())?;
     menu.update_exchange()?;
-    menu.controls_labels()
+    menu.controls_labels()?;
+    blog.sync_tray().await;
+    Ok(())
 }

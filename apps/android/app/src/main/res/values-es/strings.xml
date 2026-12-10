@@ -129,4 +129,88 @@
     <string name="phase3_keyboard">Teclado</string>
     <string name="phase3_type">Escribir en el PC</string>
     <string name="phase3_confirm_files">¿Enviar los archivos seleccionados al PC?</string>
+    <string name="phase4_search">Buscar en las guías</string>
+    <string name="phase4_guides_empty">No se encontraron guías. Prueba un término más corto.</string>
+    <string name="phase4_guide_link">Ver el tutorial completo en vaultlan.com/docs</string>
+    <string name="phase4_docs_tab">Cómo usar</string>
+    <string name="phase4_blog_tab">Blog y consejos</string>
+    <string name="phase4_all">Todos</string>
+    <string name="phase4_productivity">Productividad</string>
+    <string name="phase4_security">Seguridad</string>
+    <string name="phase4_platforms">Windows y Android</string>
+    <string name="phase4_updates">Actualizaciones</string>
+    <string name="phase4_other">Artículos</string>
+    <string name="phase4_refresh">Actualizar</string>
+    <string name="phase4_retry">Volver a intentar</string>
+    <string name="phase4_offline">Modo sin conexión</string>
+    <string name="phase4_offline_empty">Los artículos no están disponibles en este momento. Vuelve a intentarlo o visita VaultLAN en el navegador.</string>
+    <string name="phase4_empty">Los artículos nuevos aparecerán aquí cuando se publiquen.</string>
+    <string name="phase4_filtered_empty">Todavía no hay artículos en esta categoría.</string>
+    <string name="phase4_visit">Visitar vaultlan.com</string>
+    <string name="phase4_read">Leer el artículo completo</string>
+    <string name="phase4_newsletter">Boletín gratuito</string>
+    <string name="phase4_newsletter_copy">Recibe nuevos artículos y consejos prácticos por correo.</string>
+    <string name="phase4_subscribe">Visitar el boletín</string>
+    <string name="phase4_latest">Lo último del blog de VaultLAN</string>
+    <string name="phase4_view_all">Ver todos</string>
+    <string name="phase4_unread">Hay artículos nuevos</string>
+    <string name="phase4_notify">Avisarme discretamente cuando se publiquen nuevos artículos</string>
+    <string name="phase4_notice">Novedades del blog de VaultLAN</string>
+    <string name="phase4_general">General</string>
+    <string name="phase4_theme">Tema</string>
+    <string name="phase4_system">Sistema</string>
+    <string name="phase4_light">Claro</string>
+    <string name="phase4_dark">Oscuro</string>
+    <string name="phase4_autostart">Iniciar con Windows</string>
+    <string name="phase4_setting_error">No se pudo cambiar el ajuste. Vuelve a intentarlo.</string>
+    <string name="phase4_link_error">No se pudo abrir el navegador.</string>
+    <string name="phase4_refresh_error">No se pudo actualizar el feed.</string>
+    <string name="guide_getting_started_title">Primeros pasos y vinculación</string>
+    <string-array name="guide_getting_started_steps">
+        <item>En el PC, abre Vinculación y genera un código. En el teléfono, abre Conexión, toca Escanear el código QR del PC y permite el uso de la cámara cuando Android lo solicite.</item>
+        <item>Para conectarte sin cámara, elige Vincular sin cámara. Escribe la dirección IP, el puerto y el PIN que aparecen en el PC en sus campos correspondientes.</item>
+        <item>Compara el código de confirmación de seis dígitos en ambos dispositivos. Confirma en ambos solo si es idéntico. Si el código de vinculación caduca, genera otro en el PC.</item>
+    </string-array>
+    <string name="guide_notifications_title">Notificaciones y códigos de verificación</string>
+    <string-array name="guide_notifications_steps">
+        <item>En Ajustes del teléfono, abre la lista de permisos y concede el acceso a las notificaciones. Usa el filtro de aplicaciones para elegir cuáles pueden enviar avisos al PC.</item>
+        <item>En el PC, abre Notificaciones y 2FA. Usa Responder en los avisos compatibles, Descartar para quitar un aviso o Silenciar esta aplicación para dejar de recibir sus avisos en el PC.</item>
+        <item>Consulta los códigos de verificación en el teléfono. VaultLAN los mantiene allí y conserva el contenido del portapapeles de Windows. Cuando necesites un código, cópialo desde el mensaje original.</item>
+    </string-array>
+    <string name="guide_clipboard_and_links_title">Portapapeles y enlaces rápidos</string>
+    <string-array name="guide_clipboard_and_links_steps">
+        <item>Copia un texto y elige Enviar texto copiado en el teléfono o Enviar portapapeles al teléfono en el PC. Pégalo en el otro dispositivo. Para el envío automático, activa la sincronización en ambos dispositivos y mantén abierta la aplicación del teléfono.</item>
+        <item>En Android, comparte un enlace, elige VaultLAN y confirma Enviar. Se abrirá en el navegador del PC. Para enviarlo en sentido contrario, usa el campo de enlaces del panel del PC.</item>
+        <item>El teléfono omite los elementos que Android marca como sensibles, como las contraseñas copiadas desde un gestor.</item>
+    </string-array>
+    <string name="guide_file_transfer_title">Transferencia de archivos sin cables</string>
+    <string-array name="guide_file_transfer_steps">
+        <item>Arrastra un archivo a Transferencias en el panel del PC o elige Seleccionar archivo. En el teléfono, toca Enviar foto o archivo al PC. También puedes compartir fotos o archivos PDF desde otra aplicación y elegir VaultLAN.</item>
+        <item>Encuentra los archivos recibidos en Downloads/VaultLAN. Puedes cambiar la carpeta del PC en General. En teléfonos antiguos, permite guardar en Descargas cuando Android lo pida.</item>
+        <item>Si falla el Wi-Fi, conecta los mismos dispositivos en un plazo de diez minutos para reanudar el envío. Cancela la transferencia si ya no necesitas el archivo.</item>
+    </string-array>
+    <string name="guide_media_and_remote_title">Multimedia, panel táctil y atajos</string>
+    <string-array name="guide_media_and_remote_steps">
+        <item>Usa la tarjeta Multimedia del PC en el teléfono para cambiar de pista, pausar la reproducción, ajustar el volumen o silenciar el PC.</item>
+        <item>Habilita el control remoto en el panel del PC y abre el panel táctil en el teléfono. Arrastra con un dedo para mover el cursor, toca para hacer clic, toca con dos dedos para el clic derecho y arrastra con dos dedos para desplazarte. Abre Teclado para escribir en el PC.</item>
+        <item>Abre Atajos y usa Diapositiva anterior y Diapositiva siguiente durante una presentación.</item>
+    </string-array>
+    <string name="guide_privacy_and_security_title">Privacidad y bloqueo automático</string>
+    <string-array name="guide_privacy_and_security_steps">
+        <item>VaultLAN establece una conexión directa y cifrada en la red local. Puedes vincular dispositivos sin una cuenta. Para quitar un teléfono antiguo, revoca su acceso en Seguridad en el PC. También puedes revocar un PC guardado desde el teléfono.</item>
+        <item>Al entrar en una red Wi-Fi nueva, el teléfono pide tu huella o el código de desbloqueo de pantalla antes de confiar en ella.</item>
+        <item>Activa el bloqueo por proximidad en los ajustes del PC y elige el tiempo de espera. Windows avisa antes de bloquearse tras una caída inesperada. Usa Encontrar teléfono en el panel para reproducir una alarma que puedes detener desde ambos dispositivos.</item>
+    </string-array>
+    <string name="guide_troubleshooting_title">Solución de problemas frecuentes</string>
+    <string-array name="guide_troubleshooting_steps">
+        <item>Conecta los dos dispositivos a la misma red Wi-Fi. Si usas la red de invitados, prueba con la principal. Revisa que el Firewall de Windows permita VaultLAN en tu red privada. Si el teléfono salta a 4G o 5G, pausa los datos móviles durante la prueba.</item>
+        <item>Si la aplicación se desconecta en segundo plano, revisa los ajustes de batería de VaultLAN. En Samsung, busca las aplicaciones suspendidas. En Xiaomi o Motorola, permite que VaultLAN funcione en segundo plano en los ajustes de batería.</item>
+        <item>Las redes de oficinas y hoteles pueden aislar los dispositivos. Consulta con el administrador si está permitida la comunicación entre dispositivos o usa una red privada que controles.</item>
+    </string-array>
+    <string name="phase4_language">Idioma</string>
+    <string name="phase4_language_pt">Português (BR)</string>
+    <string name="phase4_language_en">English</string>
+    <string name="phase4_language_es">Español</string>
+    <string name="phase4_expand">Expandir guía</string>
+    <string name="phase4_collapse">Contraer guía</string>
 </resources>

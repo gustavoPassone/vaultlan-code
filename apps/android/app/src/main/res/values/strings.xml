@@ -129,4 +129,88 @@
     <string name="phase3_keyboard">Keyboard</string>
     <string name="phase3_type">Type on the PC</string>
     <string name="phase3_confirm_files">Send the selected files to your PC?</string>
+    <string name="phase4_search">Search guides</string>
+    <string name="phase4_guides_empty">No guides match your search. Try a shorter term.</string>
+    <string name="phase4_guide_link">Read the full tutorial on vaultlan.com/docs</string>
+    <string name="phase4_docs_tab">How to use</string>
+    <string name="phase4_blog_tab">Blog and tips</string>
+    <string name="phase4_all">All</string>
+    <string name="phase4_productivity">Productivity</string>
+    <string name="phase4_security">Security</string>
+    <string name="phase4_platforms">Windows and Android</string>
+    <string name="phase4_updates">Updates</string>
+    <string name="phase4_other">Articles</string>
+    <string name="phase4_refresh">Refresh</string>
+    <string name="phase4_retry">Try again</string>
+    <string name="phase4_offline">Offline mode</string>
+    <string name="phase4_offline_empty">Articles are temporarily unavailable. Try again or visit VaultLAN in your browser.</string>
+    <string name="phase4_empty">New articles will appear here when published.</string>
+    <string name="phase4_filtered_empty">There are no articles in this category yet.</string>
+    <string name="phase4_visit">Visit vaultlan.com</string>
+    <string name="phase4_read">Read the full article</string>
+    <string name="phase4_newsletter">Free newsletter</string>
+    <string name="phase4_newsletter_copy">Get new articles and practical tips in your inbox.</string>
+    <string name="phase4_subscribe">Visit the newsletter</string>
+    <string name="phase4_latest">Latest from the VaultLAN blog</string>
+    <string name="phase4_view_all">View all</string>
+    <string name="phase4_unread">New articles available</string>
+    <string name="phase4_notify">Let me know when new articles are published</string>
+    <string name="phase4_notice">New from the VaultLAN blog</string>
+    <string name="phase4_general">General</string>
+    <string name="phase4_theme">Theme</string>
+    <string name="phase4_system">System</string>
+    <string name="phase4_light">Light</string>
+    <string name="phase4_dark">Dark</string>
+    <string name="phase4_autostart">Start with Windows</string>
+    <string name="phase4_setting_error">Couldn’t update the setting. Try again.</string>
+    <string name="phase4_link_error">Couldn’t open your browser.</string>
+    <string name="phase4_refresh_error">Couldn’t update the feed.</string>
+    <string name="guide_getting_started_title">Getting started and pairing</string>
+    <string-array name="guide_getting_started_steps">
+        <item>On the PC, open Pairing and generate a code. On your phone, open Connection, tap Scan PC QR code, and allow camera access when Android asks.</item>
+        <item>Without a camera, choose Pair without camera. Enter the IP address, port and PIN shown on the PC in their separate fields.</item>
+        <item>Both devices show a six-digit confirmation code. Compare the codes and confirm on both screens only if they match. Generate a new pairing code if the old one expires.</item>
+    </string-array>
+    <string name="guide_notifications_title">Notifications and verification codes</string>
+    <string-array name="guide_notifications_steps">
+        <item>In the phone’s Settings tab, open the permissions checklist and grant notification access. Use App filter to choose which apps can send alerts to the PC.</item>
+        <item>Open Notifications and 2FA on the PC. Use Reply on alerts that support it, Dismiss to remove an alert, or Mute this app to silence its alerts on the PC.</item>
+        <item>Read verification codes on your phone. VaultLAN keeps them there and leaves your Windows clipboard as it is. Copy a code yourself from the original message when you need it.</item>
+    </string-array>
+    <string name="guide_clipboard_and_links_title">Clipboard and quick links</string>
+    <string-array name="guide_clipboard_and_links_steps">
+        <item>Copy text and choose Send copied text on your phone or Send clipboard to phone on the PC. Paste it on the other device. To send automatically, enable clipboard sync in Settings on both devices and keep the phone app open.</item>
+        <item>On Android, share a link, choose VaultLAN and confirm Send. It opens in your PC’s browser. Use the quick link field on the PC dashboard to send a link the other way.</item>
+        <item>The phone skips clipboard entries that Android marks as sensitive, such as passwords copied from a password manager.</item>
+    </string-array>
+    <string name="guide_file_transfer_title">Wireless file transfer</string>
+    <string-array name="guide_file_transfer_steps">
+        <item>Drag a file onto Transfers in the PC dashboard, or choose Select file. On your phone, choose Send photo or file to PC. You can also share photos and PDFs from another app and choose VaultLAN.</item>
+        <item>Find received files in Downloads/VaultLAN. You can change the PC folder in General settings. On older phones, allow saving to Downloads when prompted.</item>
+        <item>If Wi-Fi drops, reconnect the same devices within ten minutes to continue from where the transfer paused. Cancel a transfer if you no longer need it.</item>
+    </string-array>
+    <string name="guide_media_and_remote_title">Media, trackpad and shortcuts</string>
+    <string-array name="guide_media_and_remote_steps">
+        <item>Use the PC media card on the phone to change tracks, pause playback, adjust the volume or mute the PC.</item>
+        <item>Enable remote control in the PC dashboard and open Remote trackpad on the phone. Drag with one finger to move, tap to click, tap with two fingers to right-click and drag with two fingers to scroll. Open Keyboard to type on the PC.</item>
+        <item>Open Shortcuts and use Previous slide and Next slide during a presentation.</item>
+    </string-array>
+    <string name="guide_privacy_and_security_title">Privacy and automatic lock</string>
+    <string-array name="guide_privacy_and_security_steps">
+        <item>VaultLAN connects directly over your local network with encryption. Pairing works without an account. To remove an old phone, revoke it under Security on the PC. You can also revoke a saved PC on your phone.</item>
+        <item>When you join a new Wi-Fi network, the phone asks for your fingerprint or screen-lock code before trusting that network.</item>
+        <item>Enable proximity lock in PC settings and choose a delay. The PC warns you before locking after an unexpected disconnect. Use Find phone on the dashboard to play an alarm you can stop on either device.</item>
+    </string-array>
+    <string name="guide_troubleshooting_title">Troubleshooting</string>
+    <string-array name="guide_troubleshooting_steps">
+        <item>Connect both devices to the same Wi-Fi. If you’re using a guest network, try your main network. Check that Windows Firewall allows VaultLAN on your private network. If the phone keeps switching to mobile data, pause it briefly while checking the connection.</item>
+        <item>If the app disconnects in the background, check the battery settings for VaultLAN. On Samsung, look for Sleeping apps. On Xiaomi or Motorola, allow background activity for VaultLAN using the battery settings.</item>
+        <item>Office and hotel networks may keep devices apart. Ask the network administrator whether device-to-device access is allowed, or use a private network you control.</item>
+    </string-array>
+    <string name="phase4_language">Language</string>
+    <string name="phase4_language_pt">Português (BR)</string>
+    <string name="phase4_language_en">English</string>
+    <string name="phase4_language_es">Español</string>
+    <string name="phase4_expand">Expand guide</string>
+    <string name="phase4_collapse">Collapse guide</string>
 </resources>

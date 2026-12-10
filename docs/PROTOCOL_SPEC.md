@@ -143,4 +143,6 @@ JSON
     ]
   }
   ```
-- Apps cache this JSON locally for offline viewing and compare `latestPostId` against local storage to display a subtle unread indicator dot on the News/Blog tab.
+- Apps make at most one automatic GET in any 24-hour period across languages, including failed attempts. A manual refresh may make a new GET. Requests carry no device identifiers, credentials or cookies and do not follow redirects.
+- Cache the last valid response and the last seen post ID separately for each language. A failed refresh preserves the cached feed. An empty feed may return `latestPostId: null` with `posts: []`. Article clicks open HTTPS URLs on `vaultlan.com` in the system browser. Clients use local artwork and do not fetch `coverUrl` in the app.
+- Compare `latestPostId` against the saved post ID to show the unread indicator. Mark the latest displayed post as read when its blog tab is open. Publication notifications are a local opt-in.

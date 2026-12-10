@@ -129,4 +129,88 @@
     <string name="phase3_keyboard">Teclado</string>
     <string name="phase3_type">Digitar no PC</string>
     <string name="phase3_confirm_files">Enviar os arquivos selecionados ao PC?</string>
+    <string name="phase4_search">Buscar nos guias</string>
+    <string name="phase4_guides_empty">Nenhum guia encontrado. Tente um termo mais curto.</string>
+    <string name="phase4_guide_link">Ver tutorial completo em vaultlan.com/docs</string>
+    <string name="phase4_docs_tab">Como usar</string>
+    <string name="phase4_blog_tab">Blog e dicas</string>
+    <string name="phase4_all">Todos</string>
+    <string name="phase4_productivity">Produtividade</string>
+    <string name="phase4_security">Segurança</string>
+    <string name="phase4_platforms">Windows e Android</string>
+    <string name="phase4_updates">Atualizações</string>
+    <string name="phase4_other">Artigos</string>
+    <string name="phase4_refresh">Atualizar</string>
+    <string name="phase4_retry">Tentar novamente</string>
+    <string name="phase4_offline">Modo offline</string>
+    <string name="phase4_offline_empty">Os artigos estão indisponíveis no momento. Tente novamente ou visite o VaultLAN no navegador.</string>
+    <string name="phase4_empty">Os novos artigos aparecerão aqui quando forem publicados.</string>
+    <string name="phase4_filtered_empty">Ainda não há artigos nesta categoria.</string>
+    <string name="phase4_visit">Visitar vaultlan.com</string>
+    <string name="phase4_read">Ler artigo completo</string>
+    <string name="phase4_newsletter">Newsletter gratuita</string>
+    <string name="phase4_newsletter_copy">Receba novos artigos e dicas práticas por e-mail.</string>
+    <string name="phase4_subscribe">Visitar a newsletter</string>
+    <string name="phase4_latest">Últimas do blog VaultLAN</string>
+    <string name="phase4_view_all">Ver todos</string>
+    <string name="phase4_unread">Novos artigos disponíveis</string>
+    <string name="phase4_notify">Avisar discretamente quando novos artigos forem publicados</string>
+    <string name="phase4_notice">Novidades do blog VaultLAN</string>
+    <string name="phase4_general">Geral</string>
+    <string name="phase4_theme">Tema</string>
+    <string name="phase4_system">Sistema</string>
+    <string name="phase4_light">Claro</string>
+    <string name="phase4_dark">Escuro</string>
+    <string name="phase4_autostart">Iniciar junto com o Windows</string>
+    <string name="phase4_setting_error">Não foi possível alterar a configuração. Tente novamente.</string>
+    <string name="phase4_link_error">Não foi possível abrir o navegador.</string>
+    <string name="phase4_refresh_error">Não foi possível atualizar o feed.</string>
+    <string name="guide_getting_started_title">Primeiros passos e pareamento</string>
+    <string-array name="guide_getting_started_steps">
+        <item>No PC, abra Pareamento e gere um código. No celular, abra Conexão, toque em Escanear QR Code do PC e permita o uso da câmera quando o Android pedir.</item>
+        <item>Para conectar sem câmera, escolha Parear sem câmera. Digite em campos separados o endereço IP, a porta e o PIN mostrados no PC.</item>
+        <item>Compare o código de confirmação de seis dígitos nos dois aparelhos. Confirme nos dois apenas se os códigos forem iguais. Se o código de pareamento expirar, gere outro no PC.</item>
+    </string-array>
+    <string name="guide_notifications_title">Notificações e códigos de verificação</string>
+    <string-array name="guide_notifications_steps">
+        <item>Na aba Ajustes do celular, abra o checklist de permissões e conceda o acesso às notificações. Use Filtro de apps para escolher quais aplicativos enviam avisos ao PC.</item>
+        <item>No PC, abra Notificações e 2FA. Use Responder nas mensagens compatíveis, Dispensar para remover um aviso ou Silenciar este app para parar de receber seus avisos no PC.</item>
+        <item>Leia os códigos de verificação no celular. O VaultLAN mantém os códigos lá e preserva o que já está no Ctrl+C do Windows. Quando precisar, copie o código na mensagem original.</item>
+    </string-array>
+    <string name="guide_clipboard_and_links_title">Área de transferência e links rápidos</string>
+    <string-array name="guide_clipboard_and_links_steps">
+        <item>Copie um texto e escolha Enviar texto copiado no celular ou Enviar área de transferência para o celular no PC. Depois, cole no outro aparelho. Para sincronizar automaticamente, ative a opção nos dois aparelhos e mantenha o app aberto no celular.</item>
+        <item>No Android, compartilhe um link, escolha VaultLAN e confirme Enviar. O link abre no navegador do PC. Para enviar no sentido contrário, use o campo de link no Dashboard do PC.</item>
+        <item>O celular ignora itens que o Android marca como sensíveis, como senhas copiadas de um gerenciador.</item>
+    </string-array>
+    <string name="guide_file_transfer_title">Transferência de arquivos sem cabos</string>
+    <string-array name="guide_file_transfer_steps">
+        <item>Arraste um arquivo para Transferências no Dashboard do PC ou escolha Selecionar arquivo. No celular, toque em Enviar foto ou arquivo ao PC. Você também pode compartilhar fotos e PDFs de outro app e escolher VaultLAN.</item>
+        <item>Encontre os arquivos recebidos em Downloads/VaultLAN. Você pode mudar a pasta no PC em Geral. Em celulares mais antigos, permita salvar em Downloads quando o Android pedir.</item>
+        <item>Se o Wi-Fi cair, reconecte os mesmos aparelhos em até dez minutos para retomar de onde parou. Cancele a transferência se não precisar mais do arquivo.</item>
+    </string-array>
+    <string name="guide_media_and_remote_title">Controle de mídia, trackpad e atalhos</string>
+    <string-array name="guide_media_and_remote_steps">
+        <item>Use o cartão Mídia do PC no celular para trocar de faixa, pausar, ajustar o volume ou silenciar o PC.</item>
+        <item>Permita o controle remoto no Dashboard do PC e abra Trackpad remoto no celular. Arraste um dedo para mover, toque para clicar, toque com dois dedos para o clique direito e arraste com dois dedos para rolar. Abra Teclado para digitar no PC.</item>
+        <item>Abra Atalhos e use Slide anterior e Próximo slide durante uma apresentação.</item>
+    </string-array>
+    <string name="guide_privacy_and_security_title">Privacidade e bloqueio automático</string>
+    <string-array name="guide_privacy_and_security_steps">
+        <item>O VaultLAN usa uma conexão direta e criptografada pela rede local. O pareamento funciona sem conta. Para remover um celular antigo, revogue o acesso em Segurança no PC. Você também pode revogar um PC salvo pelo celular.</item>
+        <item>Em uma rede Wi-Fi nova, o celular pede sua biometria ou o código de desbloqueio da tela antes de confiar na rede.</item>
+        <item>Ative o bloqueio por proximidade nos ajustes do PC e escolha o tempo de espera. O Windows avisa antes de bloquear após uma queda inesperada. Use Encontrar celular no Dashboard para tocar um alarme que pode ser parado nos dois aparelhos.</item>
+    </string-array>
+    <string name="guide_troubleshooting_title">Solução de problemas comuns</string>
+    <string-array name="guide_troubleshooting_steps">
+        <item>Conecte os dois aparelhos ao mesmo Wi-Fi. Se estiver na rede de visitantes, teste a rede principal. Verifique se o Firewall do Windows permite o VaultLAN na sua rede privada. Se o celular ficar alternando para 4G ou 5G, pause os dados móveis durante o teste.</item>
+        <item>Se a conexão cair em segundo plano, confira os ajustes de bateria do VaultLAN. Em um Samsung, procure os aplicativos em suspensão. Em Xiaomi ou Motorola, permita que o VaultLAN funcione em segundo plano nos ajustes de bateria.</item>
+        <item>Redes de empresas e hotéis podem isolar os aparelhos. Confirme com o administrador se a comunicação entre aparelhos é permitida ou use uma rede privada sob seu controle.</item>
+    </string-array>
+    <string name="phase4_language">Idioma</string>
+    <string name="phase4_language_pt">Português (BR)</string>
+    <string name="phase4_language_en">English</string>
+    <string name="phase4_language_es">Español</string>
+    <string name="phase4_expand">Expandir guia</string>
+    <string name="phase4_collapse">Recolher guia</string>
 </resources>

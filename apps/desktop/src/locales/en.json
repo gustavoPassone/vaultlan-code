@@ -1,4 +1,101 @@
 {
+  "phase4": {
+    "search": "Search guides",
+    "guidesEmpty": "No guides match your search. Try a shorter term.",
+    "guideLink": "Read the full tutorial on vaultlan.com/docs",
+    "docsTab": "How to use",
+    "blogTab": "Blog and tips",
+    "all": "All",
+    "categories": "Filter by category",
+    "productivity": "Productivity",
+    "security": "Security",
+    "platforms": "Windows and Android",
+    "updates": "Updates",
+    "other": "Articles",
+    "refresh": "Refresh",
+    "retry": "Try again",
+    "offline": "Offline mode",
+    "offlineEmpty": "Articles are temporarily unavailable. Try again or visit VaultLAN in your browser.",
+    "empty": "New articles will appear here when published.",
+    "filteredEmpty": "There are no articles in this category yet.",
+    "visit": "Visit vaultlan.com",
+    "read": "Read the full article",
+    "newsletter": "Free newsletter",
+    "newsletterCopy": "Get new articles and practical tips in your inbox.",
+    "subscribe": "Visit the newsletter",
+    "latest": "Latest from the VaultLAN blog",
+    "viewAll": "View all",
+    "unread": "New articles available",
+    "notify": "Let me know when new articles are published",
+    "notice": "New from the VaultLAN blog",
+    "general": "General",
+    "theme": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "autostart": "Start with Windows",
+    "settingError": "Couldn’t update the setting. Try again.",
+    "linkError": "Couldn’t open your browser.",
+    "refreshError": "Couldn’t update the feed.",
+    "guides": {
+      "getting-started": {
+        "title": "Getting started and pairing",
+        "steps": [
+          "On the PC, open Pairing and generate a code. On your phone, open Connection, tap Scan PC QR code, and allow camera access when Android asks.",
+          "Without a camera, choose Pair without camera. Enter the IP address, port and PIN shown on the PC in their separate fields.",
+          "Both devices show a six-digit confirmation code. Compare the codes and confirm on both screens only if they match. Generate a new pairing code if the old one expires."
+        ]
+      },
+      "notifications": {
+        "title": "Notifications and verification codes",
+        "steps": [
+          "In the phone’s Settings tab, open the permissions checklist and grant notification access. Use App filter to choose which apps can send alerts to the PC.",
+          "Open Notifications and 2FA on the PC. Use Reply on alerts that support it, Dismiss to remove an alert, or Mute this app to silence its alerts on the PC.",
+          "Read verification codes on your phone. VaultLAN keeps them there and leaves your Windows clipboard as it is. Copy a code yourself from the original message when you need it."
+        ]
+      },
+      "clipboard-and-links": {
+        "title": "Clipboard and quick links",
+        "steps": [
+          "Copy text and choose Send copied text on your phone or Send clipboard to phone on the PC. Paste it on the other device. To send automatically, enable clipboard sync in Settings on both devices and keep the phone app open.",
+          "On Android, share a link, choose VaultLAN and confirm Send. It opens in your PC’s browser. Use the quick link field on the PC dashboard to send a link the other way.",
+          "The phone skips clipboard entries that Android marks as sensitive, such as passwords copied from a password manager."
+        ]
+      },
+      "file-transfer": {
+        "title": "Wireless file transfer",
+        "steps": [
+          "Drag a file onto Transfers in the PC dashboard, or choose Select file. On your phone, choose Send photo or file to PC. You can also share photos and PDFs from another app and choose VaultLAN.",
+          "Find received files in Downloads/VaultLAN. You can change the PC folder in General settings. On older phones, allow saving to Downloads when prompted.",
+          "If Wi-Fi drops, reconnect the same devices within ten minutes to continue from where the transfer paused. Cancel a transfer if you no longer need it."
+        ]
+      },
+      "media-and-remote": {
+        "title": "Media, trackpad and shortcuts",
+        "steps": [
+          "Use the PC media card on the phone to change tracks, pause playback, adjust the volume or mute the PC.",
+          "Enable remote control in the PC dashboard and open Remote trackpad on the phone. Drag with one finger to move, tap to click, tap with two fingers to right-click and drag with two fingers to scroll. Open Keyboard to type on the PC.",
+          "Open Shortcuts and use Previous slide and Next slide during a presentation."
+        ]
+      },
+      "privacy-and-security": {
+        "title": "Privacy and automatic lock",
+        "steps": [
+          "VaultLAN connects directly over your local network with encryption. Pairing works without an account. To remove an old phone, revoke it under Security on the PC. You can also revoke a saved PC on your phone.",
+          "When you join a new Wi-Fi network, the phone asks for your fingerprint or screen-lock code before trusting that network.",
+          "Enable proximity lock in PC settings and choose a delay. The PC warns you before locking after an unexpected disconnect. Use Find phone on the dashboard to play an alarm you can stop on either device."
+        ]
+      },
+      "troubleshooting": {
+        "title": "Troubleshooting",
+        "steps": [
+          "Connect both devices to the same Wi-Fi. If you’re using a guest network, try your main network. Check that Windows Firewall allows VaultLAN on your private network. If the phone keeps switching to mobile data, pause it briefly while checking the connection.",
+          "If the app disconnects in the background, check the battery settings for VaultLAN. On Samsung, look for Sleeping apps. On Xiaomi or Motorola, allow background activity for VaultLAN using the battery settings.",
+          "Office and hotel networks may keep devices apart. Ask the network administrator whether device-to-device access is allowed, or use a private network you control."
+        ]
+      }
+    }
+  },
   "brand": "VaultLAN",
   "navigation": "Main navigation",
   "language": "Language",
@@ -8,6 +105,7 @@
     "es": "Español"
   },
   "tray": {
+    "blogNotice": "New from the VaultLAN blog",
     "ring": "Ring phone",
     "stopRing": "Stop phone alarm",
     "pickFile": "Send a file…",

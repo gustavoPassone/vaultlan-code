@@ -1,4 +1,101 @@
 {
+  "phase4": {
+    "search": "Buscar en las guías",
+    "guidesEmpty": "No se encontraron guías. Prueba un término más corto.",
+    "guideLink": "Ver el tutorial completo en vaultlan.com/docs",
+    "docsTab": "Cómo usar",
+    "blogTab": "Blog y consejos",
+    "all": "Todos",
+    "categories": "Filtrar por categoría",
+    "productivity": "Productividad",
+    "security": "Seguridad",
+    "platforms": "Windows y Android",
+    "updates": "Actualizaciones",
+    "other": "Artículos",
+    "refresh": "Actualizar",
+    "retry": "Volver a intentar",
+    "offline": "Modo sin conexión",
+    "offlineEmpty": "Los artículos no están disponibles en este momento. Vuelve a intentarlo o visita VaultLAN en el navegador.",
+    "empty": "Los artículos nuevos aparecerán aquí cuando se publiquen.",
+    "filteredEmpty": "Todavía no hay artículos en esta categoría.",
+    "visit": "Visitar vaultlan.com",
+    "read": "Leer el artículo completo",
+    "newsletter": "Boletín gratuito",
+    "newsletterCopy": "Recibe nuevos artículos y consejos prácticos por correo.",
+    "subscribe": "Visitar el boletín",
+    "latest": "Lo último del blog de VaultLAN",
+    "viewAll": "Ver todos",
+    "unread": "Hay artículos nuevos",
+    "notify": "Avisarme discretamente cuando se publiquen nuevos artículos",
+    "notice": "Novedades del blog de VaultLAN",
+    "general": "General",
+    "theme": "Tema",
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "autostart": "Iniciar con Windows",
+    "settingError": "No se pudo cambiar el ajuste. Vuelve a intentarlo.",
+    "linkError": "No se pudo abrir el navegador.",
+    "refreshError": "No se pudo actualizar el feed.",
+    "guides": {
+      "getting-started": {
+        "title": "Primeros pasos y vinculación",
+        "steps": [
+          "En el PC, abre Vinculación y genera un código. En el teléfono, abre Conexión, toca Escanear el código QR del PC y permite el uso de la cámara cuando Android lo solicite.",
+          "Para conectarte sin cámara, elige Vincular sin cámara. Escribe la dirección IP, el puerto y el PIN que aparecen en el PC en sus campos correspondientes.",
+          "Compara el código de confirmación de seis dígitos en ambos dispositivos. Confirma en ambos solo si es idéntico. Si el código de vinculación caduca, genera otro en el PC."
+        ]
+      },
+      "notifications": {
+        "title": "Notificaciones y códigos de verificación",
+        "steps": [
+          "En Ajustes del teléfono, abre la lista de permisos y concede el acceso a las notificaciones. Usa el filtro de aplicaciones para elegir cuáles pueden enviar avisos al PC.",
+          "En el PC, abre Notificaciones y 2FA. Usa Responder en los avisos compatibles, Descartar para quitar un aviso o Silenciar esta aplicación para dejar de recibir sus avisos en el PC.",
+          "Consulta los códigos de verificación en el teléfono. VaultLAN los mantiene allí y conserva el contenido del portapapeles de Windows. Cuando necesites un código, cópialo desde el mensaje original."
+        ]
+      },
+      "clipboard-and-links": {
+        "title": "Portapapeles y enlaces rápidos",
+        "steps": [
+          "Copia un texto y elige Enviar texto copiado en el teléfono o Enviar portapapeles al teléfono en el PC. Pégalo en el otro dispositivo. Para el envío automático, activa la sincronización en ambos dispositivos y mantén abierta la aplicación del teléfono.",
+          "En Android, comparte un enlace, elige VaultLAN y confirma Enviar. Se abrirá en el navegador del PC. Para enviarlo en sentido contrario, usa el campo de enlaces del panel del PC.",
+          "El teléfono omite los elementos que Android marca como sensibles, como las contraseñas copiadas desde un gestor."
+        ]
+      },
+      "file-transfer": {
+        "title": "Transferencia de archivos sin cables",
+        "steps": [
+          "Arrastra un archivo a Transferencias en el panel del PC o elige Seleccionar archivo. En el teléfono, toca Enviar foto o archivo al PC. También puedes compartir fotos o archivos PDF desde otra aplicación y elegir VaultLAN.",
+          "Encuentra los archivos recibidos en Downloads/VaultLAN. Puedes cambiar la carpeta del PC en General. En teléfonos antiguos, permite guardar en Descargas cuando Android lo pida.",
+          "Si falla el Wi-Fi, conecta los mismos dispositivos en un plazo de diez minutos para reanudar el envío. Cancela la transferencia si ya no necesitas el archivo."
+        ]
+      },
+      "media-and-remote": {
+        "title": "Multimedia, panel táctil y atajos",
+        "steps": [
+          "Usa la tarjeta Multimedia del PC en el teléfono para cambiar de pista, pausar la reproducción, ajustar el volumen o silenciar el PC.",
+          "Habilita el control remoto en el panel del PC y abre el panel táctil en el teléfono. Arrastra con un dedo para mover el cursor, toca para hacer clic, toca con dos dedos para el clic derecho y arrastra con dos dedos para desplazarte. Abre Teclado para escribir en el PC.",
+          "Abre Atajos y usa Diapositiva anterior y Diapositiva siguiente durante una presentación."
+        ]
+      },
+      "privacy-and-security": {
+        "title": "Privacidad y bloqueo automático",
+        "steps": [
+          "VaultLAN establece una conexión directa y cifrada en la red local. Puedes vincular dispositivos sin una cuenta. Para quitar un teléfono antiguo, revoca su acceso en Seguridad en el PC. También puedes revocar un PC guardado desde el teléfono.",
+          "Al entrar en una red Wi-Fi nueva, el teléfono pide tu huella o el código de desbloqueo de pantalla antes de confiar en ella.",
+          "Activa el bloqueo por proximidad en los ajustes del PC y elige el tiempo de espera. Windows avisa antes de bloquearse tras una caída inesperada. Usa Encontrar teléfono en el panel para reproducir una alarma que puedes detener desde ambos dispositivos."
+        ]
+      },
+      "troubleshooting": {
+        "title": "Solución de problemas frecuentes",
+        "steps": [
+          "Conecta los dos dispositivos a la misma red Wi-Fi. Si usas la red de invitados, prueba con la principal. Revisa que el Firewall de Windows permita VaultLAN en tu red privada. Si el teléfono salta a 4G o 5G, pausa los datos móviles durante la prueba.",
+          "Si la aplicación se desconecta en segundo plano, revisa los ajustes de batería de VaultLAN. En Samsung, busca las aplicaciones suspendidas. En Xiaomi o Motorola, permite que VaultLAN funcione en segundo plano en los ajustes de batería.",
+          "Las redes de oficinas y hoteles pueden aislar los dispositivos. Consulta con el administrador si está permitida la comunicación entre dispositivos o usa una red privada que controles."
+        ]
+      }
+    }
+  },
   "brand": "VaultLAN",
   "navigation": "Navegación principal",
   "language": "Idioma",
@@ -8,6 +105,7 @@
     "es": "Español"
   },
   "tray": {
+    "blogNotice": "Novedades del blog de VaultLAN",
     "ring": "Hacer sonar el teléfono",
     "stopRing": "Detener alarma del teléfono",
     "pickFile": "Enviar archivo…",

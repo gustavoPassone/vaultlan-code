@@ -7,7 +7,7 @@ pub mod protocol;
 #[cfg(windows)]
 pub mod resume;
 pub mod server;
-mod storage;
+pub(crate) mod storage;
 pub mod transfer;
 
 use serde::Serialize;

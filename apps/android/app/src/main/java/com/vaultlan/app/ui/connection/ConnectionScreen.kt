@@ -13,7 +13,7 @@ import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,11 +23,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import com.vaultlan.app.ui.theme.VaultOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.vaultlan.app.ui.theme.VaultTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,8 +41,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
+import com.vaultlan.app.ui.theme.TechnicalFont
+import com.vaultlan.app.ui.theme.readableAccent
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -57,9 +57,8 @@ import com.vaultlan.app.network.LanIssue
 import com.vaultlan.app.network.LanPhase
 import com.vaultlan.app.security.TrustedComputer
 
-private val TechnicalFont = FontFamily(Font(R.font.jetbrains_mono))
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ConnectionScreen(model: ConnectionViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -128,8 +127,11 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                 }
                 Text(status, style = MaterialTheme.typography.titleMedium)
                 if (state.phase == LanPhase.CONNECTED) {
-                    Text(stringResource(R.string.lan_encrypted), color = MaterialTheme.colorScheme.primary)
-                    state.latencyMs?.let { Text(stringResource(R.string.lan_latency, it), fontFamily = TechnicalFont) }
+                    Text(stringResource(R.string.lan_encrypted), color = readableAccent())
+                    state.latencyMs?.let {
+                        Text(stringResource(R.string.lan_latency, it), fontFamily = TechnicalFont,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
+                    }
                     OutlinedButton(onClick = {
                         localIssue = transferMessage(AndroidClipboard.sendCopied(context))
                     }) { Text(stringResource(R.string.exchange_send_clip)) }
@@ -164,7 +166,7 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text(peer.name, style = MaterialTheme.typography.titleMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { model.select(peer.id) }, enabled = state.phase != LanPhase.CONNECTED) {
                                 Text(stringResource(R.string.lan_connect))
                             }
@@ -211,7 +213,8 @@ fun ConnectionScreen(model: ConnectionViewModel) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.lan_match_hint, confirmation.name))
-                    Text(confirmation.sas, style = MaterialTheme.typography.headlineLarge, fontFamily = TechnicalFont)
+                    Text(confirmation.sas, style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                        fontFamily = TechnicalFont)
                     if (confirmation.accepted) Text(stringResource(R.string.lan_waiting_pc))
                 }
             },
@@ -289,18 +292,19 @@ private fun ManualPairing(connect: (String, String, String) -> Unit) {
     var ip by rememberSaveable { mutableStateOf("") }
     var port by rememberSaveable { mutableStateOf("") }
     var pin by rememberSaveable { mutableStateOf("") }
+    val technical = MaterialTheme.typography.bodyLarge.copy(fontFamily = TechnicalFont, fontFeatureSettings = "tnum")
     Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.lan_manual), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.lan_manual_hint))
         OutlinedTextField(ip, { ip = it.filter { ch -> ch in '0'..'9' || ch == '.' }.take(15) },
             label = { Text(stringResource(R.string.lan_ip)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), textStyle = technical)
         OutlinedTextField(port, { port = it.filter { ch -> ch in '0'..'9' }.take(5) },
             label = { Text(stringResource(R.string.lan_port)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), textStyle = technical)
         OutlinedTextField(pin, { pin = it.filter { ch -> ch in '0'..'9' }.take(6) },
             label = { Text(stringResource(R.string.lan_pin)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), textStyle = technical)
         Button(onClick = { connect(ip, port, pin) }, enabled = ip.isNotBlank() && port.isNotBlank() && pin.length == 6) {
             Text(stringResource(R.string.lan_connect))
         }

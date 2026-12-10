@@ -1,8 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod blog;
 mod input;
 mod lan;
 mod media;
+mod preferences;
 mod tray;
 
 use std::{process::ExitCode, sync::Arc};
@@ -23,8 +25,18 @@ fn run() -> tauri::Result<()> {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_autostart::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             tray::set_tray_locale,
+            blog::blog_state,
+            blog::blog_refresh,
+            blog::blog_read,
+            blog::blog_notify,
+            blog::open_site,
+            blog::autostart_status,
+            blog::autostart_set,
+            preferences::product_preferences,
+            preferences::product_preferences_set,
             commands::get_pairing_payload,
             commands::confirm_pairing,
             commands::get_connection_state,
@@ -57,6 +69,12 @@ fn run() -> tauri::Result<()> {
         ])
         .setup(|app| {
             app.manage(tray::install(app.handle())?);
+            app.manage(blog::Blog::new(app.handle())?);
+            app.manage(preferences::Preferences::new(app.handle())?);
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                handle.state::<blog::Blog>().sync_tray().await;
+            });
             let resume_signal = Arc::new(tokio::sync::Notify::new());
             #[cfg(windows)]
             lan::resume::install(app.handle(), resume_signal.clone());

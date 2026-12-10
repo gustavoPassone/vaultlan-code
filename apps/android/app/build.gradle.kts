@@ -19,7 +19,20 @@ android {
         versionName = "0.1.0"
     }
 
-    buildFeatures { compose = true }
+    buildTypes {
+        debug {
+            val endpoint = providers.environmentVariable("VAULTLAN_DEV_FEED_URL").orElse("").get()
+            require(endpoint.none { it == '"' || it == '\\' || it.isISOControl() })
+            buildConfigField("String", "DEV_FEED_URL", "\"$endpoint\"")
+            if (endpoint.isNotEmpty()) applicationIdSuffix = ".feedtest"
+        }
+        release { buildConfigField("String", "DEV_FEED_URL", "\"\"") }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -30,6 +43,7 @@ android {
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.fragment)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

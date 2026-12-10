@@ -3,6 +3,7 @@ agp = "9.1.1"
 kotlin = "2.2.10"
 compose-bom = "2024.09.00"
 activity = "1.10.1"
+appcompat = "1.7.1"
 fragment = "1.8.9"
 lifecycle = "2.8.7"
 camera = "1.5.2"
@@ -23,6 +24,7 @@ zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
 junit = { module = "junit:junit", version = "4.13.2" }
 jvm-json = { module = "org.json:json", version = "20250517" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
