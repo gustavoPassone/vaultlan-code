@@ -20,7 +20,8 @@ use uuid::Uuid;
 use super::{
     CommandError, CommandResult, crypto,
     discovery::{self, Interface},
-    protocol::{self, DeviceStatus, PairRequest, Reject},
+    exchange::Exchange,
+    protocol::{self, DeviceStatus, Feature, Message, PairRequest, Reject},
     storage::{self, Peer, Policy, Trust},
 };
 
@@ -64,6 +65,7 @@ struct Active {
     connection: Uuid,
     peer: Peer,
     ping: mpsc::Sender<()>,
+    outbound: mpsc::Sender<Message>,
     close: watch::Sender<Option<Reject>>,
     device_status: Option<DeviceStatus>,
     latency_ms: Option<u64>,
@@ -188,7 +190,8 @@ mod tests {
 }
 
 pub struct Lan {
-    app: AppHandle,
+    pub(crate) app: AppHandle,
+    pub exchange: Exchange,
     resume: Arc<Notify>,
     inner: Mutex<Inner>,
 }
@@ -227,6 +230,7 @@ enum Authorization {
 impl Lan {
     pub fn new(app: AppHandle, resume: Arc<Notify>) -> Self {
         Self {
+            exchange: Exchange::new(app.clone()),
             app,
             resume,
             inner: Mutex::default(),
@@ -246,6 +250,9 @@ impl Lan {
     async fn start(self: Arc<Self>) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let directory = self.app.path().app_data_dir()?;
         tokio::fs::create_dir_all(&directory).await?;
+        self.exchange
+            .load(directory.join("exchange_preferences.json"))
+            .await;
         let path = directory.join("trusted_peers.json");
         let trust = storage::read_trust(&path).await?;
         let identity = storage::load_identity(directory).await?;
@@ -583,6 +590,7 @@ impl Lan {
         connection: Uuid,
         session: Result<Uuid, Peer>,
         ping: mpsc::Sender<()>,
+        outbound: mpsc::Sender<Message>,
         close: watch::Sender<Option<Reject>>,
     ) -> Result<(), Reject> {
         let mut state = self.inner.lock().await;
@@ -632,12 +640,43 @@ impl Lan {
             connection,
             peer,
             ping,
+            outbound,
             close,
             device_status: None,
             latency_ms: None,
         });
+        self.exchange.set_connection(Some(connection)).await;
         self.publish(&state);
         Ok(())
+    }
+
+    pub async fn feature_session(&self, feature: Feature) -> CommandResult<Uuid> {
+        let state = self.inner.lock().await;
+        let active = state
+            .active
+            .as_ref()
+            .filter(|active| active.close.borrow().is_none())
+            .ok_or(CommandError::NotConnected)?;
+        if !active
+            .device_status
+            .as_ref()
+            .is_some_and(|status| status.features.contains(&feature))
+        {
+            return Err(CommandError::FeatureUnavailable);
+        }
+        Ok(active.connection)
+    }
+
+    pub async fn send_feature(&self, session: Uuid, message: Message) -> CommandResult<()> {
+        let state = self.inner.lock().await;
+        state
+            .active
+            .as_ref()
+            .filter(|active| active.connection == session && active.close.borrow().is_none())
+            .ok_or(CommandError::NotConnected)?
+            .outbound
+            .try_send(message)
+            .map_err(|_| CommandError::Busy)
     }
 
     async fn end_pairing(&self, id: Uuid, reason: Reject) {
@@ -690,6 +729,7 @@ impl Lan {
         {
             return;
         }
+        self.exchange.set_connection(None).await;
         if let Some(active) = state.active.take() {
             let mut next = state.trust.clone();
             if let Some(peer) = next

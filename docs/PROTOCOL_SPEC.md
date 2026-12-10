@@ -80,6 +80,7 @@ JSON
 - `PAIR_REJECT` (both directions): `{ "sessionId": "uuid-v4 or null", "reason": "declined" }`. Reasons are `declined`, `expired`, `invalid`, `busy`, `pair_required`, `revoked` and `disconnected`. A rejection ends the attempt or current session. After an explicit disconnect or revocation, stop automatic retries for that peer until user action.
 - `PING`: `{ "sentAt": 1765210000123 }`. `PONG`: `{ "pingId": "original envelope id", "sentAt": 1765210000123 }`. Echo the timestamp and ID, and measure elapsed milliseconds on the sender's monotonic clock. Both directions use the same structure.
 - Before authorization, process pairing messages only. After authorization, synchronize `DEVICE_STATUS` and answer heartbeat messages. Require text frames on `/ws/v1` and limit each JSON envelope to 16 KiB.
+- The Desktop final `PAIR_CONFIRM` and the Android `DEVICE_STATUS` may include `"features": ["notifications", "clipboard", "links"]` in their payloads. A feature requires support from both peers. An absent list indicates a pairing and heartbeat-only peer. Ignore unknown feature names.
 
 ### Standardized `MESSAGE_TYPE` Definitions
 
@@ -87,18 +88,18 @@ JSON
    - Payload: `{ "batteryLevel": 84, "isCharging": false, "deviceName": "Galaxy S24", "freeStorageBytes": 42000000000 }`
 2. `NOTIFICATION_POST` (Android -> Desktop)
    - Payload: `{ "notifId": "string", "appPackage": "com.whatsapp", "appName": "WhatsApp", "title": "Ana", "body": "Chegando em 5 min", "isSilent": false, "canReply": true }`
-   - _Anti-Flood Rule:_ Desktop rate-limits >3 notifications from the same `appPackage` within 5 seconds into a single summary toast.
+   - Mirror only user-enabled apps and only notification content available to the granted Android listener. Suppress likely one-time codes before forwarding the notification. Honor platform redaction. Do not send references to private actions over the wire.
+   - _Anti-Flood Rule:_ Desktop shows up to three eligible pop-ups per app in a five-second window and summarizes additional notifications in one pop-up. Silent notifications remain visible in the session history.
 3. `NOTIFICATION_ACTION` (Desktop -> Android)
    - Payload: `{ "notifId": "string", "action": "DISMISS | REPLY", "replyText": "Ok!" }`
-4. `TWO_FA_DETECTED` (Android -> Desktop)
-   - Payload: `{ "code": "849201", "sourceApp": "Nubank", "rawPreview": "Seu codigo de verificacao e 849201", "expiresInSec": 90 }`
-   - _Strict UX Rule:_ Desktop MUST NEVER auto-overwrite the system clipboard. Desktop displays a native Windows Toast Notification with a primary `[Copy 849201]` button and `[Dismiss]`. Auto-removes toast after `expiresInSec`.
+4. `TWO_FA_DETECTED` (reserved)
+   - VaultLAN leaves authentication codes on the device that receives them. Notification mirroring does not transport extracted codes.
 5. `CLIPBOARD_SYNC` (Bidirectional)
    - Payload: `{ "mimeType": "text/plain", "content": "hello", "sha256": "hex_hash" }`
-   - _Anti-Loop Rule:_ Receiver compares `sha256` with `lastReceivedHash`. If equal, ignore and do not broadcast back. Ignore content flagged as sensitive (`EXTRA_IS_SENSITIVE` on Android).
+   - _Anti-Loop Rule:_ Both clients calculate SHA-256 of UTF-8 text and verify the received digest before writing to the local clipboard. Ignore an inbound duplicate and suppress the resulting observer event. The limit is 2,048 UTF-8 bytes. Ignore content flagged as sensitive (`EXTRA_IS_SENSITIVE` on Android). Automatic sending is opt-in and starts with the next clipboard change on an active session. Android reads from the clipboard only while VaultLAN has window focus.
 6. `OPEN_URL` (Bidirectional)
    - Payload: `{ "url": "https://example.com" }`
-   - _Security Rule:_ Only allow `http://` and `https://` schemes. Reject `file://`, `javascript://`, `cmd://`, etc.
+   - _Security Rule:_ Require an absolute HTTP or HTTPS URL with a host and no embedded credentials. Reject malformed URLs and non-HTTP schemes without logging the URL. Open through the system browser. When Android is in the background, offer a notification to open the validated link. Confirm externally supplied Android shares in VaultLAN before relaying their text or URL.
 7. `MEDIA_STATE` (Desktop -> Android)
    - Payload: `{ "title": "Song Name", "artist": "Artist", "isPlaying": true, "volumePercent": 65, "isMuted": false }`
 8. `MEDIA_COMMAND` (Android -> Desktop)

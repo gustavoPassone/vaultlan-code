@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { languageKey, languages } from "./i18n";
 import { useLan, type Grant } from "./lan/api";
 import { ConnectionIndicator, Dashboard, PairingPrompt, PairingScreen, SecuritySettings } from "./lan/Screens";
+import { ExchangeDashboard, ExchangeSettings, NotificationHistory, useExchange } from "./lan/ExchangeScreens";
 
 const sections = [
   { id: "pairing", Icon: Link2 },
@@ -27,6 +28,7 @@ export function App() {
   const [trayError, setTrayError] = useState(false);
   const [grant, setGrant] = useState<Grant>();
   const snapshot = useLan();
+  const exchange = useExchange();
   const sessionId = snapshot.pairing?.sessionId;
   const { hasLan, phase, pairingResult } = snapshot;
   useEffect(() => {
@@ -91,7 +93,11 @@ export function App() {
         <h1 id="section-heading">{title}</h1>
         {section !== "dashboard" && section !== "pairing" && <p className="section-description">{t(`sections.${section}.description`)}</p>}
         {section === "pairing" && <PairingScreen snapshot={snapshot} grant={grant} onGrant={setGrant} />}
-        {section === "dashboard" && <Dashboard snapshot={snapshot} />}
+        {section === "dashboard" && <>
+          <Dashboard snapshot={snapshot} />
+          <ExchangeDashboard exchange={exchange} snapshot={snapshot} />
+        </>}
+        {section === "notifications" && <NotificationHistory exchange={exchange} connected={phase === "connected"} />}
         {section === "settings" && (
           <div className="settings-field">
             <label htmlFor="language">{t("language")}</label>
@@ -113,7 +119,10 @@ export function App() {
             </div>
           </div>
         )}
-        {section === "settings" && <SecuritySettings snapshot={snapshot} />}
+        {section === "settings" && <>
+          <ExchangeSettings exchange={exchange} />
+          <SecuritySettings snapshot={snapshot} />
+        </>}
         {trayError && <p className="tray-status" role="status">{t("tray.error")}</p>}
       </main>
       {snapshot.pairing && <PairingPrompt key={snapshot.pairing.sessionId} snapshot={snapshot} />}

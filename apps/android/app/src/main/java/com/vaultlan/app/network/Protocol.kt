@@ -9,6 +9,7 @@ internal const val MAX_MESSAGE = 16 * 1024
 
 internal enum class MessageType {
     PAIR_REQUEST, PAIR_CHALLENGE, PAIR_CONFIRM, PAIR_REJECT, PING, PONG, DEVICE_STATUS,
+    NOTIFICATION_POST, NOTIFICATION_ACTION, CLIPBOARD_SYNC, OPEN_URL,
 }
 
 internal data class Envelope(val id: UUID, val timestamp: Long, val type: MessageType, val payload: JSONObject) {

@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -12,6 +12,8 @@ use crate::MAIN_WINDOW;
 
 const OPEN: &str = "open";
 const EXIT: &str = "exit";
+const FOCUS: &str = "focus";
+const CLIPBOARD: &str = "clipboard";
 
 #[derive(Clone, Copy, Deserialize)]
 pub enum Locale {
@@ -29,11 +31,16 @@ struct Translations {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct TrayLabels {
     open: String,
     exit: String,
     connected: String,
     disconnected: String,
+    pause: String,
+    resume: String,
+    send_clipboard: String,
+    native_summary: String,
 }
 
 impl Locale {
@@ -70,7 +77,10 @@ pub struct TrayMenu {
     open: MenuItem<tauri::Wry>,
     exit: MenuItem<tauri::Wry>,
     status: MenuItem<tauri::Wry>,
+    focus: MenuItem<tauri::Wry>,
+    clipboard: MenuItem<tauri::Wry>,
     display: Mutex<(Locale, Option<String>)>,
+    exchange: Mutex<(bool, bool)>,
 }
 
 impl TrayMenu {
@@ -85,6 +95,49 @@ impl TrayMenu {
         let locale = display.0;
         drop(display);
         let _ = self.update_status(locale, peer);
+    }
+
+    pub fn set_exchange(&self, connected: bool, paused: bool) {
+        let Ok(mut current) = self.exchange.lock() else {
+            return;
+        };
+        if *current == (connected, paused) {
+            return;
+        }
+        *current = (connected, paused);
+        drop(current);
+        let _ = self.update_exchange();
+    }
+
+    fn update_exchange(&self) -> Result<(), LocaleError> {
+        let locale = self
+            .display
+            .lock()
+            .map_err(|_| LocaleError::TrayMenuUpdateFailed)?
+            .0;
+        let labels = locale
+            .labels()
+            .map_err(|_| LocaleError::InvalidTrayCatalog)?;
+        let (connected, paused) = *self
+            .exchange
+            .lock()
+            .map_err(|_| LocaleError::TrayMenuUpdateFailed)?;
+        self.focus
+            .set_text(if paused { labels.resume } else { labels.pause })
+            .and_then(|()| self.clipboard.set_text(labels.send_clipboard))
+            .and_then(|()| self.clipboard.set_enabled(connected))
+            .map_err(|_| LocaleError::TrayMenuUpdateFailed)
+    }
+
+    pub fn summary(&self, count: u32) -> Option<String> {
+        let locale = self.display.lock().ok()?.0;
+        Some(
+            locale
+                .labels()
+                .ok()?
+                .native_summary
+                .replace("{{count}}", &count.to_string()),
+        )
     }
 
     fn update_status(&self, locale: Locale, peer: Option<&str>) -> Result<(), LocaleError> {
@@ -115,7 +168,9 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
     let open = MenuItem::with_id(app, OPEN, labels.open, true, None::<&str>)?;
     let exit = MenuItem::with_id(app, EXIT, labels.exit, true, None::<&str>)?;
     let status = MenuItem::with_id(app, "lan-status", labels.disconnected, false, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&status, &open, &exit])?;
+    let focus = MenuItem::with_id(app, FOCUS, labels.pause, true, None::<&str>)?;
+    let clipboard = MenuItem::with_id(app, CLIPBOARD, labels.send_clipboard, false, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&status, &open, &focus, &clipboard, &exit])?;
     let icon = app.default_window_icon().ok_or(TrayError::MissingIcon)?;
 
     TrayIconBuilder::with_id("vaultlan")
@@ -128,6 +183,21 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
                     eprintln!("{error}");
                 }
             }
+            FOCUS | CLIPBOARD => {
+                if let Some(lan) = app.try_state::<Arc<crate::lan::server::Lan>>() {
+                    let lan = lan.inner().clone();
+                    let clipboard = event.id().as_ref() == CLIPBOARD;
+                    tauri::async_runtime::spawn(async move {
+                        if clipboard {
+                            if lan.send_clipboard().await.is_err() {
+                                let _ = open_window(&lan.app);
+                            }
+                        } else {
+                            lan.exchange.toggle_focus().await;
+                        }
+                    });
+                }
+            }
             EXIT => app.exit(0),
             _ => {}
         })
@@ -137,7 +207,10 @@ pub fn install(app: &AppHandle) -> Result<TrayMenu, TrayError> {
         open,
         exit,
         status,
+        focus,
+        clipboard,
         display: Mutex::new((Locale::English, None)),
+        exchange: Mutex::default(),
     })
 }
 
@@ -158,5 +231,6 @@ pub fn set_tray_locale(locale: Locale, menu: State<'_, TrayMenu>) -> Result<(), 
         display.0 = locale;
         display.1.clone()
     };
-    menu.update_status(locale, peer.as_deref())
+    menu.update_status(locale, peer.as_deref())?;
+    menu.update_exchange()
 }

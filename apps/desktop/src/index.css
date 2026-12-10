@@ -356,6 +356,39 @@ h1 {
   margin-top: 0.75rem;
 }
 
+.lan-copy .lan-icon-button {
+  display: inline-grid;
+  place-items: center;
+}
+
+.lan-copy .lan-icon-button svg {
+  grid-area: 1 / 1;
+}
+
+.lan-copy-done, .lan-copy[data-copied="true"] .lan-copy-idle {
+  opacity: 0;
+}
+
+.lan-copy-done {
+  color: var(--accent-primary);
+  transform: scale(0.85);
+}
+
+.lan-copy[data-copied="true"] .lan-copy-done {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lan-copy .lan-icon-button:not(:focus-visible) svg {
+    transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .lan-copy[data-copied="true"] .lan-icon-button:not(:focus-visible) .lan-copy-done {
+    transition-duration: 180ms;
+  }
+}
+
 .lan-detail + .lan-detail {
   margin-top: 0.5rem;
 }
@@ -517,4 +550,72 @@ h1 {
 code, kbd, samp, pre {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+.exchange-tools, .exchange-history, .exchange-settings, .exchange-record, .exchange-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.exchange-feedback:empty {
+  margin: 0;
+  display: none;
+}
+
+.exchange-heading, .exchange-actions, .exchange-input-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.exchange-heading {
+  justify-content: space-between;
+}
+
+.exchange-input {
+  flex: 1 1 15rem;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.exchange-input:disabled {
+  opacity: 0.55;
+}
+
+.exchange-list {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.exchange-record {
+  overflow-wrap: anywhere;
+}
+
+.exchange-record h3, .exchange-record p {
+  margin: 0;
+}
+
+.exchange-body {
+  white-space: pre-wrap;
+}
+
+.exchange-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  inline-size: fit-content;
+  min-height: 2.5rem;
+}
+
+.exchange-toggle input {
+  accent-color: var(--accent-primary);
 }

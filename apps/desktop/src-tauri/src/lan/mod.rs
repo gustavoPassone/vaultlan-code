@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod crypto;
 pub mod discovery;
+pub mod exchange;
 pub mod protocol;
 #[cfg(windows)]
 pub mod resume;
@@ -9,7 +10,7 @@ mod storage;
 
 use serde::Serialize;
 
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum CommandError {
     Starting,
@@ -19,6 +20,10 @@ pub enum CommandError {
     NotConnected,
     SessionEnded,
     StorageFailed,
+    FeatureUnavailable,
+    InvalidLink,
+    ClipboardUnavailable,
+    InvalidAction,
 }
 
 pub type CommandResult<T> = Result<T, CommandError>;

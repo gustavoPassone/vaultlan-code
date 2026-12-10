@@ -97,6 +97,10 @@ pub async fn read_trust(path: &Path) -> Result<Trust, Failure> {
 }
 
 pub async fn write_trust(path: &Path, data: &Trust) -> Result<(), Failure> {
+    write_json(path, data).await
+}
+
+pub async fn write_json(path: &Path, data: &impl Serialize) -> Result<(), Failure> {
     let temporary = path.with_extension(format!("{}.tmp", Uuid::new_v4()));
     let bytes = serde_json::to_vec_pretty(data)?;
     let result = async {

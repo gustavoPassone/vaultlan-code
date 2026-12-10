@@ -48,6 +48,7 @@ class VaultLanForegroundService : Service() {
             startForeground(NOTIFICATION, initial)
         }
         engine = LanEngine(applicationContext, scope)
+        ExchangePort.attach(engine)
         scope.launch {
             engine.view.map { view ->
                 when (view.phase) {
@@ -68,7 +69,10 @@ class VaultLanForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
 
     override fun onDestroy() {
-        if (::engine.isInitialized) engine.stop()
+        if (::engine.isInitialized) {
+            ExchangePort.detach(engine)
+            engine.stop()
+        }
         scope.cancel()
         super.onDestroy()
     }

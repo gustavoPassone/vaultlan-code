@@ -110,19 +110,29 @@ pub async fn serve(lan: Arc<Lan>, tls: Arc<ServerConfig>, socket: TcpStream) {
     let id = session.as_ref().ok().copied();
     let connection = Uuid::new_v4();
     let (ping_tx, ping_rx) = mpsc::channel(1);
+    let (send_tx, send_rx) = mpsc::channel(32);
     let (close_tx, close_rx) = watch::channel(None);
-    if let Err(reason) = lan.activate(connection, session, ping_tx, close_tx).await {
+    if let Err(reason) = lan
+        .activate(connection, session, ping_tx, send_tx, close_tx)
+        .await
+    {
         if let Some(id) = id {
             lan.end_pairing(id, reason).await;
         }
         reject(&mut socket, id, reason).await;
         return;
     }
-    if write(&mut socket, Message::PairConfirm { session_id: id })
-        .await
-        .is_ok()
+    if write(
+        &mut socket,
+        Message::PairConfirm {
+            session_id: id,
+            features: protocol::FEATURES.to_vec(),
+        },
+    )
+    .await
+    .is_ok()
     {
-        connected(&mut socket, &lan, connection, ping_rx, close_rx).await;
+        connected(&mut socket, &lan, connection, ping_rx, send_rx, close_rx).await;
     }
     lan.ended(connection).await;
     let _ = timeout(SEND_TIMEOUT, socket.close(None)).await;
@@ -148,6 +158,9 @@ async fn receive(socket: &mut Socket) -> Result<Envelope, Reject> {
 async fn write(socket: &mut Socket, message: Message) -> Result<Uuid, Reject> {
     let envelope = Envelope::new(message);
     let data = serde_json::to_string(&envelope).map_err(|_| Reject::Invalid)?;
+    if data.len() > MAX_MESSAGE {
+        return Err(Reject::Invalid);
+    }
     timeout(SEND_TIMEOUT, socket.send(Frame::Text(data.into())))
         .await
         .map_err(|_| Reject::Disconnected)?
@@ -174,7 +187,7 @@ async fn wait_for_confirmations(
                 Err(_) => return Err(Reject::Revoked),
             },
             frame = receive(socket) => match frame?.message {
-                Message::PairConfirm { session_id: Some(id) } if id == session => android = true,
+                Message::PairConfirm { session_id: Some(id), .. } if id == session => android = true,
                 Message::PairReject { session_id: Some(id), .. } if id == session => return Err(Reject::Declined),
                 _ => return Err(Reject::Invalid),
             }
@@ -188,6 +201,7 @@ async fn connected(
     lan: &Lan,
     connection: Uuid,
     mut ping: mpsc::Receiver<()>,
+    mut outbound: mpsc::Receiver<Message>,
     mut close: watch::Receiver<Option<Reject>>,
 ) {
     let mut interval = interval_at(Instant::now(), HEARTBEAT);
@@ -226,9 +240,28 @@ async fn connected(
                         }
                     }
                     Message::DeviceStatus(status) => lan.device_status(connection, status).await,
+                    Message::NotificationPost(notice) => {
+                        if lan.feature_session(protocol::Feature::Notifications).await == Ok(connection) {
+                            lan.exchange.notification(connection, notice).await;
+                        }
+                    }
+                    Message::ClipboardSync(clip) => {
+                        if lan.feature_session(protocol::Feature::Clipboard).await == Ok(connection) {
+                            lan.exchange.receive_clipboard(connection, clip).await;
+                        }
+                    }
+                    Message::OpenUrl { url } => {
+                        if lan.feature_session(protocol::Feature::Links).await == Ok(connection) {
+                            lan.exchange.receive_link(url);
+                        }
+                    }
                     Message::PairReject { .. } => break,
                     _ => break,
                 }
+            }
+            message = outbound.recv() => {
+                let Some(message) = message else { break; };
+                if write(socket, message).await.is_err() { break; }
             }
             _ = interval.tick() => {
                 if awaiting.is_none() {

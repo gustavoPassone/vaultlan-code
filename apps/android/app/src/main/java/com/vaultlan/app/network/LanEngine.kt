@@ -19,6 +19,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
@@ -53,6 +54,8 @@ private class Attempt(val target: Target, val network: LocalNetwork, val transpo
     var confirmation: SasConfirmation? = null
     var desktopId: UUID? = null
     var connected = false
+    val exchangeId: UUID = UUID.randomUUID()
+    var features: Set<String> = emptySet()
     var deadline = SystemClock.elapsedRealtime() + 10_000
     var nextPing = 0L
     var ping: Envelope? = null
@@ -77,6 +80,25 @@ internal class LanEngine(private val context: Context, private val scope: Corout
     private var scanAt = 0L
     private var retryAt = 0L
     private var retry = 1_000L
+    @Volatile private var exchange: Pair<UUID, Set<String>>? = null
+    val session get() = exchange?.first
+
+    fun offer(type: MessageType, payload: JSONObject): Boolean {
+        val session = exchange ?: return false
+        val feature = when (type) {
+            MessageType.NOTIFICATION_POST -> "notifications"
+            MessageType.CLIPBOARD_SYNC -> "clipboard"
+            MessageType.OPEN_URL -> "links"
+            else -> return false
+        }
+        if (feature !in session.second) return false
+        val text = Envelope.create(type, payload).encode()
+        if (text.toByteArray(Charsets.UTF_8).size > MAX_MESSAGE) return false
+        return enqueue {
+            val connection = active?.takeIf { it.connected && it.exchangeId == session.first } ?: return@enqueue
+            if (checkNetwork(connection) && !connection.socket.send(text)) lost(connection)
+        }
+    }
 
     init {
         scope.launch {
@@ -335,6 +357,12 @@ internal class LanEngine(private val context: Context, private val scope: Corout
                     }
                 }
                 connection.connected && frame.type == MessageType.DEVICE_STATUS -> DeviceStatus.parse(payload)
+                connection.connected && frame.type == MessageType.NOTIFICATION_ACTION && "notifications" in connection.features ->
+                    ExchangePort.deliver(connection.exchangeId) { VaultLanNotificationListenerService.act(it, payload) }
+                connection.connected && frame.type == MessageType.CLIPBOARD_SYNC && "clipboard" in connection.features ->
+                    ExchangePort.deliver(connection.exchangeId) { AndroidClipboard.receive(context, payload) }
+                connection.connected && frame.type == MessageType.OPEN_URL && "links" in connection.features ->
+                    ExchangePort.deliver(connection.exchangeId) { IncomingLinks.deliver(context, payload.optString("url")) }
                 else -> halt(LanIssue.INVALID)
             }
         } catch (_: org.json.JSONException) {
@@ -382,7 +410,11 @@ internal class LanEngine(private val context: Context, private val scope: Corout
             preferred = id
             peer.name
         }
+        val advertised = payload.optJSONArray("features") ?: JSONArray()
+        connection.features = (0 until advertised.length()).map { advertised.optString(it) }
+            .filter { it in ExchangePort.features }.toSet()
         connection.connected = true
+        exchange = connection.exchangeId to connection.features
         connection.nextPing = now()
         resetScan()
         retry = 1_000
@@ -443,6 +475,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
     }
 
     private fun close() {
+        exchange = null
         active?.let {
             it.socket.cancel()
             it.transport.dispose()
@@ -460,6 +493,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
         val id = connection.confirmation?.sessionId?.toString() ?: JSONObject.NULL
         send(connection, MessageType.PAIR_REJECT, JSONObject().put("sessionId", id).put("reason", reason))
         if (connection.socket.close(1000, null)) {
+            exchange = null
             active = null
             scope.launch {
                 delay(500)
@@ -475,7 +509,8 @@ internal class LanEngine(private val context: Context, private val scope: Corout
         val battery = context.getSystemService(BatteryManager::class.java)
         val level = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 } ?: 0
         return send(connection, MessageType.DEVICE_STATUS,
-            DeviceStatus(level, battery.isCharging, deviceName(), StatFs(context.filesDir.absolutePath).availableBytes).json())
+            DeviceStatus(level, battery.isCharging, deviceName(), StatFs(context.filesDir.absolutePath).availableBytes).json()
+                .put("features", JSONArray(connection.features.toList())))
     }
 
     private fun deviceName(): String = Build.MODEL.filterNot(Char::isISOControl).take(96).trim()

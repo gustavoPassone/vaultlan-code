@@ -30,6 +30,7 @@ export interface Snapshot {
     isCharging: boolean;
     deviceName: string;
     freeStorageBytes: number;
+    features?: Array<"notifications" | "clipboard" | "links">;
   } | null;
   latencyMs: number | null;
 }
@@ -90,6 +91,10 @@ export function errorKey(error: unknown) {
     case "SESSION_ENDED": return "lan.sessionEnded";
     case "NOT_CONNECTED": return "lan.notConnected";
     case "STORAGE_FAILED": return "lan.storageFailed";
+    case "FEATURE_UNAVAILABLE": return "exchange.updatePeer";
+    case "INVALID_LINK": return "exchange.invalidLink";
+    case "CLIPBOARD_UNAVAILABLE": return "exchange.invalidClipboard";
+    case "INVALID_ACTION": return "exchange.invalidAction";
     default: return "lan.unavailable";
   }
 }

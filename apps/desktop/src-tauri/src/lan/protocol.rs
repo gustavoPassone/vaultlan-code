@@ -36,6 +36,8 @@ pub enum Message {
     PairConfirm {
         #[serde(rename = "sessionId")]
         session_id: Option<Uuid>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        features: Vec<Feature>,
     },
     PairReject {
         #[serde(rename = "sessionId")]
@@ -53,6 +55,12 @@ pub enum Message {
         sent_at: u64,
     },
     DeviceStatus(DeviceStatus),
+    NotificationPost(NotificationPost),
+    NotificationAction(NotificationAction),
+    ClipboardSync(ClipboardText),
+    OpenUrl {
+        url: String,
+    },
 }
 
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
@@ -95,6 +103,56 @@ pub struct DeviceStatus {
     pub is_charging: bool,
     pub device_name: String,
     pub free_storage_bytes: u64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub features: Vec<Feature>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Feature {
+    Notifications,
+    Clipboard,
+    Links,
+    #[serde(other)]
+    Unknown,
+}
+
+pub const FEATURES: [Feature; 3] = [Feature::Notifications, Feature::Clipboard, Feature::Links];
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationPost {
+    pub notif_id: String,
+    pub app_package: String,
+    pub app_name: String,
+    pub title: String,
+    pub body: String,
+    pub is_silent: bool,
+    pub can_reply: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationAction {
+    pub notif_id: String,
+    pub action: Action,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reply_text: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum Action {
+    Dismiss,
+    Reply,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClipboardText {
+    pub mime_type: String,
+    pub content: String,
+    pub sha256: String,
 }
 
 pub fn now_ms() -> u64 {
@@ -131,6 +189,7 @@ mod tests {
                 is_charging: false,
                 device_name: "Galaxy S24".into(),
                 free_storage_bytes: 42_000_000_000,
+                features: Vec::new(),
             })
         );
         assert_eq!(

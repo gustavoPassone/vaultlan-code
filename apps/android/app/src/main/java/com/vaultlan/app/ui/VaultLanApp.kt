@@ -59,7 +59,14 @@ fun VaultLanApp(viewModel: MainViewModel = viewModel(), connection: ConnectionVi
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-            if (selected == Destination.Connection) ConnectionScreen(connection) else DestinationContent(selected)
+            when (selected) {
+                Destination.Connection -> ConnectionScreen(connection)
+                Destination.Settings -> {
+                    DestinationContent(selected)
+                    ExchangeSettings()
+                }
+                else -> DestinationContent(selected)
+            }
         }
     }
 }

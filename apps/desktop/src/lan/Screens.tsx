@@ -72,9 +72,10 @@ function CopyButton({ value, label }: { value: string; label: string }) {
     }
   }
   return (
-    <span className="lan-copy">
+    <span className="lan-copy" data-copied={copied}>
       <button type="button" className="lan-icon-button" title={label} aria-label={label} onClick={() => void copy()}>
-        {copied ? <Check size={16} strokeWidth={1.75} aria-hidden="true" /> : <Copy size={16} strokeWidth={1.75} aria-hidden="true" />}
+        <Copy className="lan-copy-idle" size={16} strokeWidth={1.75} aria-hidden="true" />
+        <Check className="lan-copy-done" size={16} strokeWidth={1.75} aria-hidden="true" />
       </button>
       <span className="sr-only" role="status">{copied ? t("lan.copied") : error ? t("lan.copyError") : ""}</span>
     </span>
@@ -114,16 +115,19 @@ function Code({ grant }: { grant: Grant }) {
         <summary>{t("lan.manual")} <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" /></summary>
         <p>{t("lan.manualHint")}</p>
         <dl>
-          {grant.ips.map((ip) => {
-            const address = `${ip}:${grant.port}`;
-            return <div className="lan-detail" key={ip}>
+          {grant.ips.map((ip) => (
+            <div className="lan-detail" key={ip}>
               <dt>{t("lan.address")}</dt>
-              <dd className="lan-value">{address}<CopyButton label={t("lan.copyAddress")} value={address} /></dd>
-            </div>;
-          })}
+              <dd className="lan-value">{ip}<CopyButton label={t("lan.copyAddress", { ip })} value={ip} /></dd>
+            </div>
+          ))}
+          <div className="lan-detail">
+            <dt>{t("lan.port")}</dt>
+            <dd className="lan-value">{grant.port}<CopyButton label={t("lan.copyPort")} value={String(grant.port)} /></dd>
+          </div>
           <div className="lan-detail">
             <dt>{t("lan.pin")}</dt>
-            <dd className="lan-value">{grant.manualPin}<CopyButton label={t("lan.copyPin")} value={grant.manualPin} /></dd>
+            <dd className="lan-value">{grant.manualPin.slice(0, 3)}-{grant.manualPin.slice(3)}<CopyButton label={t("lan.copyPin")} value={grant.manualPin} /></dd>
           </div>
         </dl>
       </details>

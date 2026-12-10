@@ -3,7 +3,6 @@ package com.vaultlan.app.ui.connection
 import android.Manifest
 import android.app.Activity
 import android.app.KeyguardManager
-import android.content.pm.PackageManager
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -50,6 +49,10 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vaultlan.app.R
+import com.vaultlan.app.ui.PermissionChecklist
+import com.vaultlan.app.ui.findActivity
+import com.vaultlan.app.network.AndroidClipboard
+import com.vaultlan.app.transferMessage
 import com.vaultlan.app.network.LanIssue
 import com.vaultlan.app.network.LanPhase
 import com.vaultlan.app.security.TrustedComputer
@@ -63,17 +66,27 @@ fun ConnectionScreen(model: ConnectionViewModel) {
     val context = LocalContext.current
     val view = LocalView.current
     var camera by rememberSaveable { mutableStateOf(false) }
+    var cameraPermission by remember { mutableStateOf(context.canUseCamera()) }
     var manual by rememberSaveable { mutableStateOf(false) }
     var localIssue by rememberSaveable { mutableStateOf<Int?>(null) }
     var revoke by remember { mutableStateOf<TrustedComputer?>(null) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) camera = true else localIssue = R.string.lan_camera_denied
+        cameraPermission = granted && context.canUseCamera()
+        camera = cameraPermission
+        if (!cameraPermission) localIssue = R.string.lan_camera_denied
     }
-    val notices = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME, lifecycle) {
+        cameraPermission = context.canUseCamera()
+        if (camera && !cameraPermission) {
+            camera = false
+            localIssue = R.string.lan_camera_denied
+        }
+    }
     val credentials = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         model.authResult(result.resultCode == Activity.RESULT_OK)
     }
-    val activity = context as? FragmentActivity
+    val activity = context.findActivity() as? FragmentActivity
     val currentApproval by rememberUpdatedState(state.networkApproval)
     @Suppress("DEPRECATION")
     fun deviceCredential(): Boolean {
@@ -117,6 +130,9 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                 if (state.phase == LanPhase.CONNECTED) {
                     Text(stringResource(R.string.lan_encrypted), color = MaterialTheme.colorScheme.primary)
                     state.latencyMs?.let { Text(stringResource(R.string.lan_latency, it), fontFamily = TechnicalFont) }
+                    OutlinedButton(onClick = {
+                        localIssue = transferMessage(AndroidClipboard.sendCopied(context))
+                    }) { Text(stringResource(R.string.exchange_send_clip)) }
                     OutlinedButton(onClick = model::disconnect) { Text(stringResource(R.string.lan_disconnect)) }
                 }
             }
@@ -131,17 +147,16 @@ fun ConnectionScreen(model: ConnectionViewModel) {
         if (canPair) {
             Button(onClick = {
                 localIssue = null
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) camera = true
-                else permission.launch(Manifest.permission.CAMERA)
+                cameraPermission = context.canUseCamera()
+                if (cameraPermission) {
+                    camera = true
+                } else if (runCatching { permission.launch(Manifest.permission.CAMERA) }.isFailure) {
+                    localIssue = R.string.lan_camera_denied
+                }
             }) { Text(stringResource(R.string.lan_scan)) }
             OutlinedButton(onClick = { localIssue = null; manual = true }) { Text(stringResource(R.string.lan_manual)) }
         }
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            TextButton(onClick = { notices.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-                Text(stringResource(R.string.lan_enable_notifications))
-            }
-        }
+        PermissionChecklist()
         if (state.peers.isNotEmpty()) {
             Text(stringResource(R.string.lan_saved), style = MaterialTheme.typography.titleLarge)
             state.peers.forEach { peer ->
@@ -160,7 +175,7 @@ fun ConnectionScreen(model: ConnectionViewModel) {
         }
     }
 
-    if (camera) {
+    if (camera && cameraPermission) {
         AlertDialog(
             onDismissRequest = { camera = false },
             title = { Text(stringResource(R.string.lan_scan)) },

@@ -18,6 +18,8 @@ fn run() -> tauri::Result<()> {
                 eprintln!("{error}");
             }
         }))
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             tray::set_tray_locale,
             commands::get_pairing_payload,
@@ -29,6 +31,14 @@ fn run() -> tauri::Result<()> {
             commands::disconnect_current,
             commands::get_session_policy,
             commands::set_session_policy,
+            commands::get_exchange_state,
+            commands::set_clipboard_auto,
+            commands::send_clipboard,
+            commands::send_link,
+            commands::set_notification_focus,
+            commands::clear_notification_history,
+            commands::set_app_muted,
+            commands::act_on_notification,
         ])
         .setup(|app| {
             app.manage(tray::install(app.handle())?);
@@ -37,6 +47,7 @@ fn run() -> tauri::Result<()> {
             lan::resume::install(app.handle(), resume_signal.clone());
             let lan = Arc::new(lan::server::Lan::new(app.handle().clone(), resume_signal));
             app.manage(lan.clone());
+            tauri::async_runtime::spawn(lan.clone().watch_exchange());
             tauri::async_runtime::spawn(lan.run());
             Ok(())
         })

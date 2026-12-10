@@ -5,6 +5,8 @@ use uuid::Uuid;
 
 use super::{
     CommandResult,
+    exchange::ExchangeView,
+    protocol::Action,
     server::{Lan, PairingPayload, Snapshot},
     storage::{Peer, Policy},
 };
@@ -56,4 +58,55 @@ pub async fn get_session_policy(lan: State<'_, Arc<Lan>>) -> CommandResult<Polic
 #[tauri::command]
 pub async fn set_session_policy(lan: State<'_, Arc<Lan>>, policy: Policy) -> CommandResult<()> {
     lan.set_policy(policy).await
+}
+
+#[tauri::command]
+pub async fn get_exchange_state(lan: State<'_, Arc<Lan>>) -> CommandResult<ExchangeView> {
+    Ok(lan.exchange.view().await)
+}
+
+#[tauri::command]
+pub async fn set_clipboard_auto(lan: State<'_, Arc<Lan>>, enabled: bool) -> CommandResult<()> {
+    lan.exchange.set_clipboard_auto(enabled).await
+}
+
+#[tauri::command]
+pub async fn send_clipboard(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    lan.send_clipboard().await
+}
+
+#[tauri::command]
+pub async fn send_link(lan: State<'_, Arc<Lan>>, url: String) -> CommandResult<()> {
+    lan.send_link(url).await
+}
+
+#[tauri::command]
+pub async fn clear_notification_history(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    lan.exchange.clear_history().await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_notification_focus(lan: State<'_, Arc<Lan>>, paused: bool) -> CommandResult<()> {
+    lan.exchange.focus(paused).await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_app_muted(
+    lan: State<'_, Arc<Lan>>,
+    package: String,
+    muted: bool,
+) -> CommandResult<()> {
+    lan.exchange.mute(package, muted).await
+}
+
+#[tauri::command]
+pub async fn act_on_notification(
+    lan: State<'_, Arc<Lan>>,
+    id: String,
+    action: Action,
+    reply: Option<String>,
+) -> CommandResult<()> {
+    lan.exchange.action(&lan, id, action, reply).await
 }

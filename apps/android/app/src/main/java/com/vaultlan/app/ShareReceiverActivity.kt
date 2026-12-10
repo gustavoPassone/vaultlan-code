@@ -1,0 +1,57 @@
+package com.vaultlan.app
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.widget.Toast
+import com.vaultlan.app.network.AndroidClipboard
+import com.vaultlan.app.network.ExchangePort
+import com.vaultlan.app.network.TextTransfer
+import com.vaultlan.app.network.WebLinks
+
+class ShareReceiverActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val text = runCatching {
+            intent.takeIf { it.action == Intent.ACTION_SEND && it.type == "text/plain" }
+                ?.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        }.getOrNull()
+        val session = ExchangePort.session
+        if (session == null) { close(TextTransfer.NO_CONNECTION); return }
+        if (text.isNullOrBlank() || text.length > 16_384) { close(TextTransfer.INVALID); return }
+        val url = WebLinks.find(text)
+        // ACTION_SEND is exported. Require a user gesture before relaying data from another app.
+        val message = if (url == null) getString(R.string.exchange_share_text)
+            else getString(R.string.exchange_share_link, Uri.parse(url).host)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.exchange_share_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.exchange_share_send) { _, _ ->
+                val result = when {
+                    ExchangePort.session != session -> TextTransfer.NO_CONNECTION
+                    url == null -> AndroidClipboard.sendText(text)
+                    WebLinks.send(url) -> TextTransfer.SENT
+                    else -> TextTransfer.NO_CONNECTION
+                }
+                close(result)
+            }
+            .setNegativeButton(R.string.lan_cancel) { _, _ -> finish() }
+            .setOnCancelListener { finish() }
+            .show()
+    }
+
+    private fun close(result: TextTransfer) {
+        Toast.makeText(this, transferMessage(result), Toast.LENGTH_SHORT).show()
+        finish()
+    }
+}
+
+internal fun transferMessage(result: TextTransfer): Int = when (result) {
+    TextTransfer.SENT -> R.string.exchange_sent
+    TextTransfer.UNAVAILABLE -> R.string.exchange_clip_empty
+    TextTransfer.SENSITIVE -> R.string.exchange_clip_private
+    TextTransfer.INVALID -> R.string.exchange_text_invalid
+    TextTransfer.NO_CONNECTION -> R.string.exchange_connect_first
+}
