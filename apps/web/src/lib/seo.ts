@@ -1,8 +1,23 @@
 import { routing } from "@/i18n/routing";
+import { site } from "@/config/site";
 
 export type Locale = (typeof routing.locales)[number];
 
-export const SITE_ORIGIN = "https://vaultlan.com";
+export const SITE_ORIGIN = site.origin;
+
+export function pageAlternates(locale: Locale, path = "") {
+  return { canonical: `/${locale}${path}`, languages: localizedPaths(path) };
+}
+
+export function breadcrumb(items: { label: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map(({ label, path }, index) => ({
+      "@type": "ListItem", position: index + 1, name: label, item: SITE_ORIGIN + path,
+    })),
+  };
+}
 
 export function articlePath(locale: Locale, slug: string) {
   return `/${locale}/blog/${encodeURIComponent(slug)}`;

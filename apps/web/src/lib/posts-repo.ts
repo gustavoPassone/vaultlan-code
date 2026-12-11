@@ -2,6 +2,7 @@ import sanitizeHtml from "sanitize-html";
 import { z } from "zod";
 import { type VaultLanEnv } from "./cloudflare";
 import { ApiError } from "./http";
+import { safeEmbedUrl } from "./video";
 import { articleAlternates, type Locale } from "./seo";
 
 export const locales = ["en", "pt", "es"] as const;
@@ -104,22 +105,33 @@ export function postFaq(json: string) {
   }
 }
 
-function sanitizedContent(html: string) {
+export function sanitizedContent(html: string) {
   return sanitizeHtml(html, {
     allowedTags: [
       "p", "h2", "h3", "h4", "strong", "em", "b", "i", "s", "a", "blockquote",
       "ol", "ul", "li", "pre", "code", "br", "hr", "figure", "figcaption", "img",
-      "table", "thead", "tbody", "tr", "th", "td",
+      "table", "thead", "tbody", "tr", "th", "td", "aside",
     ],
     allowedAttributes: {
-      a: ["href", "title", "rel"],
+      a: ["href", "title", "rel", "data-embed"],
       img: ["src", "alt", "title", "loading", "decoding"],
     },
     allowedSchemes: ["https"],
     allowProtocolRelative: false,
     nonTextTags: ["script", "style", "textarea", "option", "noscript", "template", "svg", "math", "iframe"],
     transformTags: {
-      a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer" }),
+      a(tagName, attribs) {
+        const { href, title } = attribs;
+        const url = attribs["data-embed"] === "video" && safeEmbedUrl(href);
+        const allowed: Record<string, string> = { rel: "noopener noreferrer" };
+        if (title) allowed.title = title;
+        if (href) allowed.href = href;
+        if (url) {
+          allowed.href = url;
+          allowed["data-embed"] = "video";
+        }
+        return { tagName, attribs: allowed };
+      },
       img: sanitizeHtml.simpleTransform("img", { loading: "lazy", decoding: "async" }),
     },
   });
@@ -130,18 +142,23 @@ export function requireDatabase(env: VaultLanEnv) {
   return env.DB;
 }
 
-export function listPublishedPosts(db: D1Database, query: PageQuery & PostFilter & { locale: Locale }) {
+function searchPattern(search?: string) {
+  return search?.trim() ? "%" + search.trim().replace(/[\\%_]/g, "\\$&") + "%" : null;
+}
+
+export function listPublishedPosts(db: D1Database, query: PageQuery & PostFilter & { locale: Locale; excludeId?: string }) {
   return db.prepare(`
     SELECT id, locale, slug, title, excerpt, cover_url, cover_alt, category, published_at, updated_at
     FROM posts
     WHERE status = 'published' AND locale = ?1 AND published_at <= ?2
       AND (?3 IS NULL OR category = ?3)
-      AND (?4 IS NULL OR instr(lower(title), lower(?4)) > 0 OR instr(lower(excerpt), lower(?4)) > 0)
+      AND (?4 IS NULL OR title LIKE ?4 ESCAPE char(92) OR excerpt LIKE ?4 ESCAPE char(92))
+      AND (?5 IS NULL OR id <> ?5)
     ORDER BY published_at DESC, id DESC
-    LIMIT ?5 OFFSET ?6
+    LIMIT ?6 OFFSET ?7
   `).bind(
     query.locale, new Date().toISOString(), query.category ?? null,
-    query.search?.trim() || null, query.limit, query.offset,
+    searchPattern(query.search), query.excludeId ?? null, query.limit, query.offset,
   ).all<PublishedSummary>();
 }
 

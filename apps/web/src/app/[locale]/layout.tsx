@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
-import { hasLocale } from "next-intl";
+import Script from "next/script";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
+import { site } from "@/config/site";
 import "../globals.css";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", variable: "--font-jakarta" });
@@ -15,7 +17,9 @@ const jetBrains = JetBrains_Mono({
   variable: "--font-jetbrains",
 });
 
-export const metadata: Metadata = { metadataBase: new URL("https://vaultlan.com") };
+export const metadata: Metadata = { metadataBase: new URL(site.origin) };
+
+const restoreTheme = "try{if(localStorage.getItem('vaultlan-theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -28,8 +32,11 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   setRequestLocale(locale);
 
   return (
-    <html lang={locale} className={`${jakarta.variable} ${inter.variable} ${jetBrains.variable}`}>
-      <body>{children}</body>
+    <html lang={locale} suppressHydrationWarning className={`${jakarta.variable} ${inter.variable} ${jetBrains.variable}`}>
+      <body>
+        <Script id="vaultlan-theme" strategy="beforeInteractive">{restoreTheme}</Script>
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      </body>
     </html>
   );
 }

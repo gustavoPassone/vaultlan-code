@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { routing } from "@/i18n/routing";
+import { guides } from "@/config/guides";
 import { getCloudflareEnv } from "@/lib/cloudflare";
 import { listSitemapPosts } from "@/lib/posts-repo";
 import { articleAlternates, articlePath, localizedPaths, SITE_ORIGIN, type Locale } from "@/lib/seo";
@@ -11,14 +12,15 @@ function absoluteLanguages(paths: Record<string, string>) {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages = ["", "/blog"].flatMap((path) => {
+  const pages = ["", "/blog", "/docs", "/download", "/privacy", "/terms", "/about", "/contact", "/newsletter",
+    ...guides.map(({ slug }) => "/docs/" + slug)].flatMap((path) => {
     const alternates = { languages: absoluteLanguages(localizedPaths(path)) };
     return routing.locales.map((locale) => ({ url: `${SITE_ORIGIN}/${locale}${path}`, alternates }));
   });
   const { DB } = await getCloudflareEnv();
   if (!DB) return pages;
 
-  const { results } = await listSitemapPosts(DB, 50_000 - pages.length);
+  const { results } = await listSitemapPosts(DB, 50_000 - pages.length).catch(() => ({ results: [] }));
   const groups = new Map<string, { locale: Locale; slug: string }[]>();
   for (const { translation_group_id, locale, slug } of results) {
     const group = groups.get(translation_group_id) ?? [];

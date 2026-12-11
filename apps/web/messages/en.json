@@ -1,24 +1,449 @@
 {
-  "Home": {
-    "brand": "VaultLAN",
-    "metaTitle": "VaultLAN | Connect over your local network",
-    "heading": "Your phone and PC, connected locally.",
-    "description": "VaultLAN links your Windows PC and Android phone over your local network.",
+  "Site": {
     "languages": "Language",
     "languageNames": {
       "en": "English",
       "pt": "Português",
       "es": "Español"
     },
-    "darkMode": "Dark mode"
+    "darkMode": "Dark mode",
+    "menu": "Open navigation",
+    "navigation": "Main navigation",
+    "skip": "Skip to content",
+    "features": "Features",
+    "docs": "Documentation",
+    "blog": "Blog",
+    "download": "Download",
+    "downloadFree": "Download free",
+    "product": "Product",
+    "windows": "Download for Windows",
+    "android": "Download for Android",
+    "transparency": "Legal and transparency",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "about": "About",
+    "contact": "Contact",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyError": "Copy failed"
+  },
+  "Home": {
+    "metaTitle": "VaultLAN | Connect your phone and PC over Wi-Fi",
+    "heading": "Phone and PC.",
+    "headingEnd": "One local network.",
+    "description": "Send files, see notifications and control your PC from Android over the Wi-Fi you already use. Free, encrypted and account-free.",
+    "securityTitle": "Privacy built into the connection",
+    "securityDescription": "You decide which devices can connect and what they can share.",
+    "pairing": {
+      "title": "Pair with a visual check",
+      "description": "Scan the QR code and confirm the same six digits on both screens."
+    },
+    "encryption": {
+      "title": "Encrypted on your network",
+      "description": "Files and notifications travel directly between paired devices over your local connection."
+    },
+    "networks": {
+      "title": "Approve unfamiliar Wi-Fi",
+      "description": "On a new network, Android asks you to confirm before reconnecting to your PC."
+    },
+    "comparison": "Local connection or cloud relay?",
+    "comparisonDescription": "Cloud-based services vary. Here’s what changes when the connection stays on your network.",
+    "comparisonAspect": "Feature",
+    "other": "Cloud-based services",
+    "privacy": {
+      "label": "Privacy",
+      "local": "Direct over local Wi-Fi",
+      "cloud": "Traffic passes through third-party servers"
+    },
+    "latency": {
+      "label": "Latency",
+      "local": "Depends on your local network",
+      "cloud": "Depends on the internet and relay"
+    },
+    "account": {
+      "label": "Account",
+      "local": "No account required",
+      "cloud": "Sign-in often required"
+    },
+    "memory": {
+      "label": "Memory",
+      "local": "Varies with active features",
+      "cloud": "Varies by app and usage"
+    },
+    "price": {
+      "label": "Price",
+      "local": "Free",
+      "cloud": "Free and paid plans vary"
+    },
+    "latest": "Latest from the VaultLAN blog",
+    "allPosts": "View all articles"
+  },
+  "Demo": {
+    "features": "Features to try",
+    "connected": "Local connection",
+    "interactive": "Interactive demo",
+    "code": "Verification",
+    "files": "Files",
+    "alerts": "Notifications",
+    "media": "PC controls",
+    "pc": "Windows PC",
+    "phone": "Android phone",
+    "codeTitle": "Sample code",
+    "codeDescription": "Try the copy button with this sample code.",
+    "copyCode": "Copy {code}",
+    "codePhone": "Sample notification",
+    "codeStays": "Read real codes on the phone that receives them.",
+    "filesTitle": "Send a file",
+    "filesDescription": "Send a sample file from the PC to Android.",
+    "sendFile": "Send sample file",
+    "transferProgress": "Sample transfer progress",
+    "transferDone": "Transfer complete",
+    "transferPreview": "{progress}% · 24 MB/s in this demo",
+    "sampleFile": "Presentation.pdf",
+    "filesPhone": "Downloads / VaultLAN",
+    "alertsTitle": "Message from Ana",
+    "sampleMessage": "Can you send the slides?",
+    "reply": "Reply to Ana",
+    "sendReply": "Send reply",
+    "sendLink": "Send a sample link",
+    "linkReceived": "Link received",
+    "alertsPhone": "Alerts and links",
+    "alertsPhoneHint": "A reply or link appears here.",
+    "replyPreview": "Reply: {reply}",
+    "mediaTitle": "PC media controls",
+    "play": "Play",
+    "pause": "Pause",
+    "playing": "Playing",
+    "paused": "Paused",
+    "volume": "Volume",
+    "previousSlide": "Previous slide",
+    "nextSlide": "Next slide",
+    "slide": "Slide {slide} of 5",
+    "trackpad": "Trackpad",
+    "trackpadHint": "Drag or use the arrow keys.",
+    "exampleOnly": "Sample devices and data"
+  },
+  "Newsletter": {
+    "title": "Free newsletter",
+    "pageTitle": "VaultLAN newsletter",
+    "description": "Get practical guides and VaultLAN release updates by email.",
+    "email": "Email address",
+    "website": "Website",
+    "subscribe": "Subscribe",
+    "sending": "Subscribing…",
+    "success": "You’re on the list.",
+    "invalid": "Check your email address and try again.",
+    "unavailable": "Couldn’t save your subscription right now. Try again later.",
+    "privacy": "How we use your email"
+  },
+  "Download": {
+    "title": "Download VaultLAN",
+    "description": "Get VaultLAN for your Windows PC and Android phone. Use the same Wi-Fi to pair them.",
+    "platform": "Choose a platform",
+    "windows": "Windows",
+    "android": "Android",
+    "windowsCta": "Download for Windows",
+    "androidCta": "Download for Android",
+    "qrTitle": "Get it on your phone",
+    "qrHint": "Scan with your Android camera",
+    "viewWindows": "See Windows version",
+    "windowsVersion": "Windows 10 and 11",
+    "windowsRequirements": "A PC running Windows 10 or 11 with access to your local network.",
+    "androidVersion": "Android 8.0 or newer",
+    "androidRequirements": "An Android phone on the same Wi-Fi as your PC. Camera access is optional.",
+    "sources": {
+      "store": "Microsoft Store (recommended)",
+      "installer": "Direct installer (.exe)",
+      "uptodown": "Uptodown",
+      "apk": "Direct verified APK",
+      "galaxy": "Samsung Galaxy Store"
+    },
+    "pending": "Awaiting publication",
+    "integrity": "File integrity · SHA-256",
+    "hashPending": "The direct download checksum will be listed here when the file is available.",
+    "docs": "Open the pairing guide",
+    "allDownloads": "All downloads",
+    "thanksTitle": "Install VaultLAN",
+    "windowsInstallTitle": "Install VaultLAN on Windows",
+    "androidInstallTitle": "Install VaultLAN on Android",
+    "installDescription": "Open your chosen download and follow these three steps.",
+    "releasePending": "This download channel is awaiting publication. The setup guide is ready below.",
+    "windowsSteps": {
+      "1": {
+        "title": "Get the app",
+        "body": "When the release is available, open the official Microsoft Store listing or download the installer published by VaultLAN."
+      },
+      "2": {
+        "title": "Install and open",
+        "body": "Select Install in the store or run the downloaded installer after you verify the file. Open VaultLAN from Start."
+      },
+      "3": {
+        "title": "Pair your phone",
+        "body": "Connect both devices to the same Wi-Fi. Open Pairing on the PC and follow the code confirmation on both screens."
+      }
+    },
+    "androidSteps": {
+      "1": {
+        "title": "Get the app",
+        "body": "When the release is available, open your chosen store or download the APK published by VaultLAN."
+      },
+      "2": {
+        "title": "Install and open",
+        "body": "Install from the store, or verify the APK and open it from Downloads. Launch VaultLAN after installation."
+      },
+      "3": {
+        "title": "Connect to your PC",
+        "body": "Join the PC’s Wi-Fi, scan the pairing QR code or choose manual pairing, and confirm the same code on both devices."
+      }
+    },
+    "windowsWarningTitle": "If Windows shows a SmartScreen warning",
+    "windowsWarning": "Pause and check where the installer came from. Verify the file against the published checksum. Use the Store version if you can’t confirm the source.",
+    "androidWarningTitle": "Installing an APK outside a store",
+    "androidWarning": "Android may ask permission for the browser or file manager to install the APK. Confirm the file’s source first. You can revoke that permission after installing.",
+    "report": "Report a security concern",
+    "firstReads": "Start with these guides"
   },
   "Blog": {
     "title": "VaultLAN Blog",
-    "description": "Guides and updates for connecting your phone and PC over your local network.",
-    "home": "VaultLAN home",
+    "description": "Practical guides for connecting your phone and PC, protecting your data and working across devices.",
     "empty": "No articles available in this language yet.",
     "previous": "Previous page",
     "next": "Next page",
-    "faq": "Frequently asked questions"
+    "pagination": "Article pages",
+    "faq": "Frequently asked questions",
+    "filter": "Filter by category",
+    "all": "All articles",
+    "search": "Search articles",
+    "searchButton": "Search",
+    "noResults": "No matching articles. Try a different term or category.",
+    "clearFilters": "Clear filters",
+    "categories": {
+      "productivity": "Productivity",
+      "security": "Security",
+      "guides": "Guides",
+      "releases": "Updates"
+    },
+    "onPage": "On this page",
+    "readTime": "{minutes, plural, one {# minute} other {# minutes}} to read",
+    "code": "Code example",
+    "video": "Video",
+    "loadVideo": "Load external video: {title}",
+    "downloadTitle": "Try it on your own network",
+    "downloadDescription": "Connect your Windows PC and Android phone with VaultLAN.",
+    "download": "Download VaultLAN free",
+    "related": "Related articles"
+  },
+  "Docs": {
+    "title": "VaultLAN documentation",
+    "description": "Set up your connection and learn how to share files, notifications and more between your devices.",
+    "search": "Search guides",
+    "matches": "{count, plural, one {# guide found} other {# guides found}}",
+    "noMatches": "No guides matched. Try searching for pairing, files or Wi-Fi.",
+    "categories": {
+      "start": "Get started",
+      "daily": "Everyday use",
+      "help": "Security and help"
+    },
+    "navigation": "Guide navigation",
+    "onPage": "On this page",
+    "tip": "Tip",
+    "attention": "Important",
+    "nextTitle": "Keep learning about VaultLAN",
+    "nextBody": "Get more practical guides and release news.",
+    "newsletter": "Subscribe to the newsletter",
+    "blog": "Read the blog",
+    "guides": {
+      "getting-started": {
+        "title": "Getting started and pairing",
+        "steps": [
+          "On the PC, open Pairing and generate a code. On your phone, open Connection, tap Scan PC QR code, and allow camera access when Android asks.",
+          "Without a camera, choose Pair without camera. Enter the IP address, port and PIN shown on the PC in their separate fields.",
+          "Both devices show a six-digit confirmation code. Compare the codes and confirm on both screens only if they match. Generate a new pairing code if the old one expires."
+        ],
+        "description": "Connect Windows and Android and verify both devices before sharing anything.",
+        "headings": [
+          "Use the QR code",
+          "Pair without a camera",
+          "Compare the confirmation code"
+        ],
+        "tip": "If the six digits differ, cancel on both devices and generate a new pairing code."
+      },
+      "notifications": {
+        "title": "Notifications and verification codes",
+        "steps": [
+          "In the phone’s Settings tab, open the permissions checklist and grant notification access. Use App filter to choose which apps can send alerts to the PC.",
+          "Open Notifications and 2FA on the PC. Use Reply on alerts that support it, Dismiss to remove an alert, or Mute this app to silence its alerts on the PC.",
+          "Read verification codes on your phone. VaultLAN keeps them there and leaves your Windows clipboard as it is. Copy a code yourself from the original message when you need it."
+        ],
+        "description": "Choose the alerts your PC receives and reply where the original app allows it.",
+        "headings": [
+          "Grant notification access",
+          "Manage alerts on the PC",
+          "Read verification codes"
+        ],
+        "tip": "Mute an app on Windows when you want fewer distractions without silencing its alerts on your phone."
+      },
+      "clipboard-and-links": {
+        "title": "Clipboard and quick links",
+        "steps": [
+          "Copy text and choose Send copied text on your phone or Send clipboard to phone on the PC. Paste it on the other device. To send automatically, enable clipboard sync in Settings on both devices and keep the phone app open.",
+          "On Android, share a link, choose VaultLAN and confirm Send. It opens in your PC’s browser. Use the quick link field on the PC dashboard to send a link the other way.",
+          "The phone skips clipboard entries that Android marks as sensitive, such as passwords copied from a password manager."
+        ],
+        "description": "Send a snippet of text or open a link on the other device.",
+        "headings": [
+          "Share copied text",
+          "Send a link",
+          "Protect sensitive clipboard items"
+        ],
+        "tip": "Use the manual send buttons when you want to choose exactly what crosses between devices."
+      },
+      "file-transfer": {
+        "title": "Wireless file transfer",
+        "steps": [
+          "Drag a file onto Transfers in the PC dashboard, or choose Select file. On your phone, choose Send photo or file to PC. You can also share photos and PDFs from another app and choose VaultLAN.",
+          "Find received files in Downloads/VaultLAN. You can change the PC folder in General settings. On older phones, allow saving to Downloads when prompted.",
+          "If Wi-Fi drops, reconnect the same devices within ten minutes to continue from where the transfer paused. Cancel a transfer if you no longer need it."
+        ],
+        "description": "Move photos, documents and larger files directly over your Wi-Fi.",
+        "headings": [
+          "Send a file",
+          "Find received files",
+          "Resume after a connection drop"
+        ],
+        "tip": "Keep the original file in place until the receiving device shows that the transfer is complete."
+      },
+      "media-and-remote": {
+        "title": "Media, trackpad and shortcuts",
+        "steps": [
+          "Use the PC media card on the phone to change tracks, pause playback, adjust the volume or mute the PC.",
+          "Enable remote control in the PC dashboard and open Remote trackpad on the phone. Drag with one finger to move, tap to click, tap with two fingers to right-click and drag with two fingers to scroll. Open Keyboard to type on the PC.",
+          "Open Shortcuts and use Previous slide and Next slide during a presentation."
+        ],
+        "description": "Use Android for playback, slides and remote input on your PC.",
+        "headings": [
+          "Control playback",
+          "Use the trackpad and keyboard",
+          "Advance slides"
+        ],
+        "tip": "Remote input needs your approval on the PC for the current connection. You can turn it off from the PC at any time."
+      },
+      "privacy-and-security": {
+        "title": "Privacy and automatic lock",
+        "steps": [
+          "VaultLAN connects directly over your local network with encryption. Pairing works without an account. To remove an old phone, revoke it under Security on the PC. You can also revoke a saved PC on your phone.",
+          "When you join a new Wi-Fi network, the phone asks for your fingerprint or screen-lock code before trusting that network.",
+          "Enable proximity lock in PC settings and choose a delay. The PC warns you before locking after an unexpected disconnect. Use Find phone on the dashboard to play an alarm you can stop on either device."
+        ],
+        "description": "Manage paired devices, approve new networks and set up automatic screen lock.",
+        "headings": [
+          "Manage paired devices",
+          "Approve a new Wi-Fi network",
+          "Lock your PC or find your phone"
+        ],
+        "tip": "Only approve a new network if you recognize it. On shared or guest Wi-Fi, check whether you can use a private network instead."
+      },
+      "troubleshooting": {
+        "title": "Troubleshooting",
+        "steps": [
+          "Connect both devices to the same Wi-Fi. If you’re using a guest network, try your main network. Check that Windows Firewall allows VaultLAN on your private network. If the phone keeps switching to mobile data, pause it briefly while checking the connection.",
+          "If the app disconnects in the background, check the battery settings for VaultLAN. On Samsung, look for Sleeping apps. On Xiaomi or Motorola, allow background activity for VaultLAN using the battery settings.",
+          "Office and hotel networks may keep devices apart. Ask the network administrator whether device-to-device access is allowed, or use a private network you control."
+        ],
+        "description": "Check your Wi-Fi, Windows Firewall and Android battery settings if the devices can’t connect.",
+        "headings": [
+          "Check the connection",
+          "Keep VaultLAN active on Android",
+          "Understand shared network limits"
+        ],
+        "tip": "Limit Windows Firewall permission for VaultLAN to private networks you trust."
+      }
+    }
+  },
+  "Institutional": {
+    "privacy": {
+      "title": "Privacy policy",
+      "description": "This policy covers the VaultLAN apps, the website and the optional newsletter.",
+      "contact": "Contact us about privacy",
+      "sections": [
+        {
+          "id": "apps",
+          "title": "Data shared by the apps",
+          "body": "VaultLAN sends files, links, clipboard text and allowed notifications directly between your paired devices. SMS contents, notification contents, files and pairing keys are not sent to our servers. Pairing and sharing require no VaultLAN account. You can revoke a paired device and choose which apps may share notifications."
+        },
+        {
+          "id": "feed",
+          "title": "Blog updates in the apps",
+          "body": "The apps request recent articles by language through feed.json. They make at most one automatic request every 24 hours, with a separate request when you refresh manually. The request sends no device ID, account credentials or cookies. The network still sees the IP address needed to deliver the response. Article links open in your system browser."
+        },
+        {
+          "id": "site",
+          "title": "Website storage and third parties",
+          "body": "The public site remembers your theme in your browser. The site does not set advertising cookies when ads are disabled. If ads are enabled, Google may use cookies or similar technologies for ad delivery and measurement. External videos load only when you choose to play them. Stores and external sites apply their own policies."
+        },
+        {
+          "id": "newsletter",
+          "title": "Optional newsletter",
+          "body": "We store your email, chosen language and subscription date when you submit the signup form. We use these details to send VaultLAN guides and release news. You can request access, correction or removal using the contact page, and unsubscribe via the link in newsletter mailings once they begin."
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms of use",
+      "description": "These terms apply to the free VaultLAN apps, website and blog.",
+      "sections": [
+        {
+          "id": "use",
+          "title": "Use on authorized devices",
+          "body": "Only pair or control devices you own or have permission to use. Comply with the rules of the local network and the services linked from VaultLAN. You decide what you share and should keep sensitive information out of public reports."
+        },
+        {
+          "id": "releases",
+          "title": "Downloads and updates",
+          "body": "VaultLAN is available without a subscription fee. Release availability depends on your platform and the distribution channel. Store terms apply to downloads made through a store. Read the release notes and keep a separate copy of important files before transferring them."
+        },
+        {
+          "id": "availability",
+          "title": "Availability and content",
+          "body": "Features can depend on your device, permissions and local network. Guides describe supported use and may change as the product evolves. VaultLAN is provided as available without a promise of continuous operation. Your rights under applicable law continue to apply."
+        }
+      ]
+    },
+    "about": {
+      "title": "About VaultLAN",
+      "description": "VaultLAN makes it easier to use your Windows PC and Android phone together over your local network.",
+      "github": "VaultLAN on GitHub",
+      "sections": [
+        {
+          "id": "mission",
+          "title": "Why VaultLAN exists",
+          "body": "Moving a file or seeing a phone alert on the PC is an everyday task. We built VaultLAN so paired devices can handle that work locally, with clear controls for permissions, connections and sharing."
+        },
+        {
+          "id": "transparency",
+          "title": "Publishing and transparency",
+          "body": "The public guides describe how the app works today. The blog explains changes and practical uses. The privacy policy documents what stays on your devices and the limited information used by the website."
+        }
+      ]
+    },
+    "contact": {
+      "title": "Contact VaultLAN",
+      "description": "Find project support, ask a question or report a security concern.",
+      "issues": "Open GitHub issues",
+      "guides": "Read the guides",
+      "security": "GitHub security page",
+      "sections": [
+        {
+          "id": "support",
+          "title": "Community support",
+          "body": "For installation or pairing questions, start with the guides. Use the project’s issue tracker for general questions and bug reports when it is available. Include your device model, app version and a short description. Avoid posting messages, tokens or other personal information."
+        },
+        {
+          "id": "security",
+          "title": "Private security reports",
+          "body": "Use private reporting on the project’s GitHub security page when available, or the contact email shown here if one is listed. Describe the affected version and the impact. Keep sensitive details out of public discussions so the issue can be assessed safely."
+        }
+      ]
+    }
   }
 }
