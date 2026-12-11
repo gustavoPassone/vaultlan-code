@@ -163,6 +163,24 @@ h1 {
   line-height: 1.7;
 }
 
+.article-content > * + * {
+  margin-block-start: 1em;
+}
+
+.article-content :is(h2, h3, h4) {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.article-content h2 { font-size: 1.5em; }
+.article-content h3 { font-size: 1.25em; }
+.article-content a { text-decoration: underline; overflow-wrap: anywhere; }
+.article-content li { margin-inline-start: 1.5em; }
+.article-content ol { list-style: decimal; }
+.article-content ul { list-style: disc; }
+.article-content :is(pre, table) { display: block; overflow-x: auto; }
+
 code, kbd, samp, pre {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

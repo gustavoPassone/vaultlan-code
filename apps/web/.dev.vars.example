@@ -1,0 +1,4 @@
+# Only next dev bound to loopback can use this bypass.
+DEV_ADMIN_BYPASS=true
+ADMIN_EMAIL=admin@example.com
+NEXT_PUBLIC_MEDIA_BASE_URL=/api/media

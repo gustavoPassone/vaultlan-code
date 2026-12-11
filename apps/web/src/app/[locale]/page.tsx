@@ -27,6 +27,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
 
   setRequestLocale(locale);
   const t = await getTranslations("Home");
+  const blog = await getTranslations("Blog");
 
   return (
     <div className="site-frame mx-auto">
@@ -61,6 +62,9 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       <main className="hero">
         <h1>{t("heading")}</h1>
         <p>{t("description")}</p>
+        <Link className="mt-6 inline-block underline underline-offset-4" href={`/${locale}/blog`}>
+          {blog("title")}
+        </Link>
       </main>
     </div>
   );

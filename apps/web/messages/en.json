@@ -11,5 +11,14 @@
       "es": "Español"
     },
     "darkMode": "Dark mode"
+  },
+  "Blog": {
+    "title": "VaultLAN Blog",
+    "description": "Guides and updates for connecting your phone and PC over your local network.",
+    "home": "VaultLAN home",
+    "empty": "No articles available in this language yet.",
+    "previous": "Previous page",
+    "next": "Next page",
+    "faq": "Frequently asked questions"
   }
 }

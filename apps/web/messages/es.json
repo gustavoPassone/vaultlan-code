@@ -11,5 +11,14 @@
       "es": "Español"
     },
     "darkMode": "Modo oscuro"
+  },
+  "Blog": {
+    "title": "Blog de VaultLAN",
+    "description": "Guías y novedades para conectar tu móvil y tu PC por la red local.",
+    "home": "Inicio de VaultLAN",
+    "empty": "Todavía no hay artículos disponibles en este idioma.",
+    "previous": "Página anterior",
+    "next": "Página siguiente",
+    "faq": "Preguntas frecuentes"
   }
 }
