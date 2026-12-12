@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export type Policy = "7d" | "30d" | "always_ask_on_reboot";
 
@@ -23,6 +23,7 @@ export interface Snapshot {
   phase: "starting" | "ready" | "connected" | "unavailable";
   hasLan: boolean;
   peer: Peer | null;
+  peerIp: string | null;
   pairing: PairingPrompt | null;
   pairingResult: string | null;
   deviceStatus: {
@@ -44,8 +45,14 @@ export interface Grant {
 }
 
 const initial: Snapshot = {
-  phase: "starting", hasLan: false, peer: null, pairing: null, pairingResult: null,
-  deviceStatus: null, latencyMs: null,
+  phase: "starting",
+  hasLan: false,
+  peer: null,
+  peerIp: null,
+  pairing: null,
+  pairingResult: null,
+  deviceStatus: null,
+  latencyMs: null,
 };
 
 export function useLan() {
@@ -81,6 +88,38 @@ export function useLan() {
     };
   }, []);
   return snapshot;
+}
+
+export function useTrustedPeers(snapshot: Snapshot) {
+  const [peers, setPeers] = useState<Peer[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string>();
+  const phase = snapshot.phase;
+  const activeId = snapshot.peer?.device_id;
+
+  const reload = useCallback(async () => {
+    if (!isTauri() || (phase !== "ready" && phase !== "connected")) return;
+    setLoading(true);
+    setError(undefined);
+    try {
+      setPeers(await invoke<Peer[]>("list_trusted_devices"));
+    } catch (err) {
+      setError(errorKey(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [phase]);
+
+  useEffect(() => {
+    void reload();
+  }, [reload, activeId]);
+
+  const removePeer = useCallback(async (deviceId: string) => {
+    await invoke("revoke_device", { deviceId });
+    setPeers((current) => current.filter((peer) => peer.device_id !== deviceId));
+  }, []);
+
+  return { peers, loading, error, reload, removePeer };
 }
 
 export function errorKey(error: unknown) {

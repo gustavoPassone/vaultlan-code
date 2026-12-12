@@ -10,12 +10,17 @@ import androidx.annotation.ArrayRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,17 +34,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.vaultlan.app.ui.theme.VaultOutlinedButton as OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import com.vaultlan.app.ui.theme.VaultTextButton as TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,7 +48,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -57,25 +59,43 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vaultlan.app.R
 import com.vaultlan.app.blog.BlogPost
 import com.vaultlan.app.blog.BlogView
 import com.vaultlan.app.blog.siteUrl
+import com.vaultlan.app.ui.components.LocalVaultToast
+import com.vaultlan.app.ui.components.VaultBadge
+import com.vaultlan.app.ui.components.VaultBadgeTone
+import com.vaultlan.app.ui.components.VaultButton
+import com.vaultlan.app.ui.components.VaultButtonVariant
+import com.vaultlan.app.ui.components.VaultCard
+import com.vaultlan.app.ui.components.VaultEaseOut
+import com.vaultlan.app.ui.components.VaultTextField
+import com.vaultlan.app.ui.theme.VaultTheme
 import java.text.Normalizer
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-private data class Guide(val slug: String, @get:StringRes val title: Int, @get:ArrayRes val steps: Int, @get:DrawableRes val icon: Int)
+private data class Guide(
+    val slug: String,
+    @get:StringRes val title: Int,
+    @get:ArrayRes val steps: Int,
+    @get:DrawableRes val icon: Int,
+)
+
 private val guides = listOf(
     Guide("getting-started", R.string.guide_getting_started_title, R.array.guide_getting_started_steps, R.drawable.ic_link),
     Guide("notifications", R.string.guide_notifications_title, R.array.guide_notifications_steps, R.drawable.ic_book_open),
-    Guide("clipboard-and-links", R.string.guide_clipboard_and_links_title, R.array.guide_clipboard_and_links_steps, R.drawable.ic_link),
+    Guide("clipboard-and-links", R.string.guide_clipboard_and_links_title, R.array.guide_clipboard_and_links_steps, R.drawable.ic_vault_clipboard),
     Guide("file-transfer", R.string.guide_file_transfer_title, R.array.guide_file_transfer_steps, R.drawable.ic_phase4_file),
     Guide("media-and-remote", R.string.guide_media_and_remote_title, R.array.guide_media_and_remote_steps, R.drawable.ic_command),
     Guide("privacy-and-security", R.string.guide_privacy_and_security_title, R.array.guide_privacy_and_security_steps, R.drawable.ic_phase_lock),
@@ -83,8 +103,12 @@ private val guides = listOf(
 )
 
 private enum class Filter(@get:StringRes val label: Int) {
-    All(R.string.phase4_all), Productivity(R.string.phase4_productivity), Security(R.string.phase4_security),
-    Platforms(R.string.phase4_platforms), Updates(R.string.phase4_updates), Other(R.string.phase4_other),
+    All(R.string.phase4_all),
+    Productivity(R.string.phase4_productivity),
+    Security(R.string.phase4_security),
+    Platforms(R.string.phase4_platforms),
+    Updates(R.string.phase4_updates),
+    Other(R.string.phase4_other),
 }
 
 private val marks = Regex("\\p{M}+")
@@ -101,19 +125,94 @@ private fun category(raw: String) = when (loose(raw).trim().replace(joiners, " "
 
 @Composable
 internal fun EditorialPage(
-    showBlog: Boolean, onTab: (Boolean) -> Unit, state: BlogView, refresh: () -> Unit, language: String,
+    showBlog: Boolean,
+    onTab: (Boolean) -> Unit,
+    state: BlogView,
+    refresh: () -> Unit,
+    language: String,
+    header: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = VaultTheme.colors
     Column(modifier.fillMaxSize()) {
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp)) {
-            Text(stringResource(R.string.guides_heading), style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics { heading() })
+        Column(
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            header()
+            Text(
+                text = stringResource(R.string.guides_heading),
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.textPrimary,
+                modifier = Modifier.semantics { heading() },
+            )
+            // Custom Segmented Tab Switcher (Signal Orange Active)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface, RoundedCornerShape(12.dp))
+                    .border(1.dp, colors.border, RoundedCornerShape(12.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SegmentedTab(
+                    label = stringResource(R.string.phase4_docs_tab),
+                    selected = !showBlog,
+                    onClick = { onTab(false) },
+                    modifier = Modifier.weight(1f),
+                )
+                SegmentedTab(
+                    label = stringResource(R.string.phase4_blog_tab),
+                    selected = showBlog,
+                    onClick = { onTab(true) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
-        TabRow(selectedTabIndex = if (showBlog) 1 else 0, containerColor = MaterialTheme.colorScheme.surface) {
-            Tab(selected = !showBlog, onClick = { onTab(false) }, text = { Text(stringResource(R.string.phase4_docs_tab)) })
-            Tab(selected = showBlog, onClick = { onTab(true) }, text = { Text(stringResource(R.string.phase4_blog_tab)) })
+        if (showBlog) {
+            News(state, refresh, language, Modifier.weight(1f))
+        } else {
+            Guides(language, Modifier.weight(1f))
         }
-        if (showBlog) News(state, refresh, language, Modifier.weight(1f)) else Guides(language, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun SegmentedTab(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = VaultTheme.colors
+    val bg by animateColorAsState(
+        targetValue = if (selected) colors.accentSubtle else Color.Transparent,
+        animationSpec = tween(160, easing = VaultEaseOut),
+        label = "seg_tab_bg",
+    )
+    val border by animateColorAsState(
+        targetValue = if (selected) colors.accentBorder else Color.Transparent,
+        animationSpec = tween(160, easing = VaultEaseOut),
+        label = "seg_tab_border",
+    )
+    Box(
+        modifier = modifier
+            .heightIn(min = 40.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(9.dp))
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = if (selected) colors.accentText else colors.textSecondary,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -121,11 +220,13 @@ private data class LocalGuide(val guide: Guide, val title: String, val steps: Li
 
 @Composable
 private fun Guides(language: String, modifier: Modifier) {
+    val colors = VaultTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
-    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    var opened by rememberSaveable { mutableStateOf<String?>("getting-started") }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     val view = LocalView.current
+
     val terms = loose(query).trim().split(Regex("\\s+")).filter(String::isNotBlank)
     val rows = guides.map { LocalGuide(it, stringResource(it.title), stringArrayResource(it.steps).toList()) }
         .filter { guide ->
@@ -133,42 +234,131 @@ private fun Guides(language: String, modifier: Modifier) {
             terms.all(text::contains)
         }
     val base = "https://vaultlan.com/$language/docs"
-    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         item {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
-                singleLine = true, label = { Text(stringResource(R.string.phase4_search)) })
+            VaultTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = stringResource(R.string.phase4_search),
+                leadingIcon = R.drawable.ic_vault_search,
+            )
         }
-        item { SiteButton(base, R.string.phase4_guide_link) }
-        if (rows.isEmpty()) item { Text(stringResource(R.string.phase4_guides_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { SiteLinkRow(base, R.string.phase4_guide_link) }
+        if (rows.isEmpty()) {
+            item {
+                VaultCard {
+                    Text(
+                        text = stringResource(R.string.phase4_guides_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary,
+                    )
+                }
+            }
+        }
         items(rows, key = { it.guide.slug }) { row ->
             val expanded = opened == row.guide.slug
-            Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.medium) {
-                Column(Modifier.fillMaxWidth()) {
-                    Surface(onClick = {
-                        focus.clearFocus()
-                        keyboard?.hide()
-                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                        opened = if (expanded) null else row.guide.slug
-                    },
-                        color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.heightIn(min = 54.dp).padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(painterResource(row.guide.icon), null, Modifier.size(19.dp))
-                            Text(row.title, modifier = Modifier.weight(1f).semantics { heading() },
-                                style = MaterialTheme.typography.titleMedium)
-                            Icon(painterResource(R.drawable.ic_phase4_chevron),
-                                contentDescription = stringResource(if (expanded) R.string.phase4_collapse else R.string.phase4_expand),
-                                modifier = Modifier.size(18.dp).rotate(if (expanded) 180f else 0f))
+            val chevronRotation by animateFloatAsState(
+                targetValue = if (expanded) 180f else 0f,
+                animationSpec = tween(180, easing = VaultEaseOut),
+                label = "guide_chevron",
+            )
+            VaultCard(
+                contentPadding = PaddingValues(0.dp),
+                borderColor = if (expanded) colors.accentBorder else colors.border,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .clickable {
+                            focus.clearFocus()
+                            keyboard?.hide()
+                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            opened = if (expanded) null else row.guide.slug
                         }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(
+                                if (expanded) colors.accentSubtle else colors.elevated,
+                                RoundedCornerShape(8.dp),
+                            )
+                            .border(
+                                1.dp,
+                                if (expanded) colors.accentBorder else colors.border,
+                                RoundedCornerShape(8.dp),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(row.guide.icon),
+                            contentDescription = null,
+                            tint = if (expanded) colors.accent else colors.textSecondary,
+                            modifier = Modifier.size(17.dp),
+                        )
                     }
-                    AnimatedVisibility(expanded,
-                        enter = expandVertically(tween(180, easing = FastOutSlowInEasing)) + fadeIn(tween(180)),
-                        exit = shrinkVertically(tween(150, easing = FastOutSlowInEasing)) + fadeOut(tween(150))) {
-                        Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            row.steps.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-                            SiteButton("$base/${row.guide.slug}", R.string.phase4_guide_link)
+                    Text(
+                        text = row.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textPrimary,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.ic_phase4_chevron),
+                        contentDescription = stringResource(
+                            if (expanded) R.string.phase4_collapse else R.string.phase4_expand,
+                        ),
+                        tint = if (expanded) colors.accent else colors.textSecondary,
+                        modifier = Modifier.size(18.dp).rotate(chevronRotation),
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = expanded,
+                    enter = expandVertically(tween(180, easing = VaultEaseOut)) + fadeIn(tween(180)),
+                    exit = shrinkVertically(tween(140, easing = VaultEaseOut)) + fadeOut(tween(140)),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        row.steps.forEachIndexed { idx, step ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 2.dp)
+                                        .size(20.dp)
+                                        .background(colors.canvas, RoundedCornerShape(999.dp))
+                                        .border(1.dp, colors.borderStrong, RoundedCornerShape(999.dp)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = "${idx + 1}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.textSecondary,
+                                    )
+                                }
+                                Text(
+                                    text = step,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.textSecondary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                         }
+                        SiteLinkRow("$base/${row.guide.slug}", R.string.phase4_guide_link)
                     }
                 }
             }
@@ -179,46 +369,121 @@ private fun Guides(language: String, modifier: Modifier) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun News(state: BlogView, refresh: () -> Unit, language: String, modifier: Modifier) {
+    val colors = VaultTheme.colors
     var filter by rememberSaveable { mutableStateOf(Filter.All) }
     val posts = state.issue.feed?.posts.orEmpty()
     val shown = if (filter == Filter.All) posts else posts.filter { category(it.category) == filter }
-    PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = refresh, modifier = modifier.fillMaxWidth()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (posts.isNotEmpty()) item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Filter.entries.filter { it != Filter.Other }.forEach { value ->
-                        FilterChip(selected = filter == value, onClick = { filter = value }, label = { Text(stringResource(value.label)) })
+
+    PullToRefreshBox(
+        isRefreshing = state.refreshing,
+        onRefresh = refresh,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (posts.isNotEmpty()) {
+                item {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Filter.entries.filter { it != Filter.Other }.forEach { value ->
+                            val active = filter == value
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { filter = value },
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (active) colors.accentSubtle else colors.surface,
+                                border = BorderStroke(1.dp, if (active) colors.accentBorder else colors.border),
+                                tonalElevation = 0.dp,
+                            ) {
+                                Text(
+                                    text = stringResource(value.label),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                    ),
+                                    color = if (active) colors.accentText else colors.textSecondary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }
-            if ((state.issue.offline || !state.online) && state.issue.feed != null) item {
-                Text(stringResource(R.string.phase4_offline), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium)
-            }
-            if (state.failed) item { Text(stringResource(R.string.phase4_refresh_error), color = MaterialTheme.colorScheme.error) }
-            if (shown.isEmpty() && (!state.refreshing || state.issue.feed != null)) item {
-                val uncached = state.issue.feed == null
-                val message = when {
-                    uncached -> R.string.phase4_offline_empty
-                    filter != Filter.All && posts.isNotEmpty() -> R.string.phase4_filtered_empty
-                    else -> R.string.phase4_empty
+
+            if ((state.issue.offline || !state.online) && state.issue.feed != null) {
+                item {
+                    VaultBadge(
+                        text = stringResource(R.string.phase4_offline),
+                        tone = VaultBadgeTone.Warning,
+                        dot = true,
+                    )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(message), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (uncached) {
-                        OutlinedButton(onClick = refresh, enabled = !state.refreshing) { Text(stringResource(R.string.phase4_retry)) }
-                        SiteButton("https://vaultlan.com/", R.string.phase4_visit)
+            }
+
+            if (state.failed) {
+                item {
+                    Text(
+                        text = stringResource(R.string.phase4_refresh_error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.error,
+                    )
+                }
+            }
+
+            if (shown.isEmpty() && (!state.refreshing || state.issue.feed != null)) {
+                item {
+                    val uncached = state.issue.feed == null
+                    val message = when {
+                        uncached -> R.string.phase4_offline_empty
+                        filter != Filter.All && posts.isNotEmpty() -> R.string.phase4_filtered_empty
+                        else -> R.string.phase4_empty
+                    }
+                    VaultCard {
+                        Text(
+                            text = stringResource(message),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary,
+                        )
+                        if (uncached) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                VaultButton(
+                                    text = stringResource(R.string.phase4_retry),
+                                    onClick = refresh,
+                                    variant = VaultButtonVariant.Secondary,
+                                    enabled = !state.refreshing,
+                                    compact = true,
+                                    icon = R.drawable.ic_vault_refresh,
+                                )
+                                SiteLinkRow("https://vaultlan.com/", R.string.phase4_visit)
+                            }
+                        }
                     }
                 }
             }
+
             items(shown, key = BlogPost::id) { BlogCard(it) }
+
             item {
-                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.phase4_newsletter), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.phase4_newsletter_copy), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        SiteButton("https://vaultlan.com/$language/newsletter", R.string.phase4_subscribe)
-                    }
+                VaultCard {
+                    Text(
+                        text = stringResource(R.string.phase4_newsletter),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                    )
+                    Text(
+                        text = stringResource(R.string.phase4_newsletter_copy),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                    SiteLinkRow("https://vaultlan.com/$language/newsletter", R.string.phase4_subscribe)
                 }
             }
         }
@@ -227,26 +492,63 @@ private fun News(state: BlogView, refresh: () -> Unit, language: String, modifie
 
 @Composable
 private fun BlogCard(post: BlogPost) {
-    val category = category(post.category)
+    val colors = VaultTheme.colors
+    val cat = category(post.category)
     val locale = LocalConfiguration.current.locales[0]
     val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
         .withZone(ZoneId.systemDefault()).format(post.publishedAt)
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(Modifier.size(44.dp), shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(painterResource(if (category == Filter.Security) R.drawable.ic_phase_lock else R.drawable.ic_book_open),
-                        contentDescription = null, modifier = Modifier.size(20.dp))
-                }
+
+    VaultCard(contentPadding = PaddingValues(14.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .background(colors.accentSubtle, RoundedCornerShape(10.dp))
+                    .border(1.dp, colors.accentBorder, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(if (cat == Filter.Security) R.drawable.ic_phase_lock else R.drawable.ic_book_open),
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(19.dp),
+                )
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(category.label), style = MaterialTheme.typography.labelMedium)
-                    Text(date, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    VaultBadge(
+                        text = stringResource(cat.label),
+                        tone = VaultBadgeTone.Accent,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                    Text(
+                        text = date,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textMuted,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
                 }
-                Text(post.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                Text(post.excerpt, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SiteButton(post.url, R.string.phase4_read)
+                Text(
+                    text = post.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = post.excerpt,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+                SiteLinkRow(post.url, R.string.phase4_read)
             }
         }
     }
@@ -258,11 +560,32 @@ private fun openSite(context: Context, raw: String): Boolean {
 }
 
 @Composable
-private fun SiteButton(url: String, @StringRes label: Int) {
+private fun SiteLinkRow(url: String, @StringRes label: Int) {
     val context = LocalContext.current
-    var failed by rememberSaveable(url) { mutableStateOf(false) }
-    TextButton(onClick = { failed = !openSite(context, url) }) {
-        Text(stringResource(label))
+    val toast = LocalVaultToast.current
+    val colors = VaultTheme.colors
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button) {
+                if (!openSite(context, url)) {
+                    toast.error(context.getString(R.string.phase4_link_error))
+                }
+            }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.accentText,
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_vault_external),
+            contentDescription = null,
+            tint = colors.accentText,
+            modifier = Modifier.size(15.dp),
+        )
     }
-    if (failed) Text(stringResource(R.string.phase4_link_error), color = MaterialTheme.colorScheme.error)
 }

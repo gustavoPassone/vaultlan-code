@@ -32,6 +32,7 @@ const HEARTBEAT: Duration = Duration::from_secs(15);
 const PONG_LIMIT: Duration = Duration::from_secs(5);
 
 pub async fn serve(lan: Arc<Lan>, tls: Arc<ServerConfig>, socket: TcpStream) {
+    let peer_ip = socket.peer_addr().ok().map(|addr| addr.ip().to_string());
     let Ok(Ok(tls_stream)) =
         timeout(HANDSHAKE_TIMEOUT, TlsAcceptor::from(tls).accept(socket)).await
     else {
@@ -92,10 +93,10 @@ pub async fn serve(lan: Arc<Lan>, tls: Arc<ServerConfig>, socket: TcpStream) {
     let Ok(Ok(socket)) = timeout(HANDSHAKE_TIMEOUT, upgraded).await else {
         return;
     };
-    websocket(lan, fingerprint, socket).await;
+    websocket(lan, fingerprint, peer_ip, socket).await;
 }
 
-async fn websocket(lan: Arc<Lan>, fingerprint: [u8; 32], mut socket: Socket) {
+async fn websocket(lan: Arc<Lan>, fingerprint: [u8; 32], peer_ip: Option<String>, mut socket: Socket) {
     let Ok(Ok(Envelope {
         message: Message::PairRequest(request),
         ..
@@ -143,7 +144,7 @@ async fn websocket(lan: Arc<Lan>, fingerprint: [u8; 32], mut socket: Socket) {
     let (send_tx, send_rx) = mpsc::channel(32);
     let (close_tx, close_rx) = watch::channel(None);
     if let Err(reason) = lan
-        .activate(connection, session, ping_tx, send_tx, close_tx)
+        .activate(connection, peer_ip, session, ping_tx, send_tx, close_tx)
         .await
     {
         if let Some(id) = id {

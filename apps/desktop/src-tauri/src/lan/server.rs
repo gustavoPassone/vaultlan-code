@@ -64,6 +64,7 @@ struct Pending {
 struct Active {
     connection: Uuid,
     peer: Peer,
+    peer_ip: Option<String>,
     ping: mpsc::Sender<()>,
     outbound: mpsc::Sender<Message>,
     close: watch::Sender<Option<Reject>>,
@@ -77,6 +78,7 @@ pub struct Snapshot {
     phase: &'static str,
     has_lan: bool,
     peer: Option<Peer>,
+    peer_ip: Option<String>,
     device_status: Option<DeviceStatus>,
     latency_ms: Option<u64>,
     pairing: Option<Pairing>,
@@ -112,6 +114,7 @@ impl Inner {
             },
             has_lan: !self.interfaces.is_empty(),
             peer: active.map(|active| active.peer.clone()),
+            peer_ip: active.and_then(|active| active.peer_ip.clone()),
             device_status: active.and_then(|active| active.device_status.clone()),
             latency_ms: active.and_then(|active| active.latency_ms),
             pairing: self.pending.as_ref().map(|pending| pending.display.clone()),
@@ -594,6 +597,7 @@ impl Lan {
     async fn activate(
         &self,
         connection: Uuid,
+        peer_ip: Option<String>,
         session: Result<Uuid, Peer>,
         ping: mpsc::Sender<()>,
         outbound: mpsc::Sender<Message>,
@@ -645,6 +649,7 @@ impl Lan {
         state.active = Some(Active {
             connection,
             peer,
+            peer_ip,
             ping,
             outbound,
             close,

@@ -1,9 +1,10 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ChevronDown } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Blog, type FeedLocale } from "./blog";
+import { Card, Select, Switch, useToast } from "./components/ui";
 import { changeLanguage, languages, saveTheme, themePreference, themes, type Theme } from "./i18n";
 
 export function useTheme() {
@@ -20,16 +21,30 @@ export function useTheme() {
     return () => scheme.removeEventListener("change", apply);
   }, [theme]);
 
-  return [theme, async (value: Theme) => { await saveTheme(value); setTheme(value); }] as const;
+  return [
+    theme,
+    async (value: Theme) => {
+      await saveTheme(value);
+      setTheme(value);
+    },
+  ] as const;
 }
 
-export function ProductSettings({ locale, theme, onTheme, blog }: {
-  locale: FeedLocale; theme: Theme; onTheme: (theme: Theme) => Promise<void>; blog: Blog;
+export function ProductSettings({
+  locale,
+  theme,
+  onTheme,
+  blog,
+}: {
+  locale: FeedLocale;
+  theme: Theme;
+  onTheme: (theme: Theme) => Promise<void>;
+  blog: Blog;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [autostart, setAutostart] = useState<boolean>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -38,67 +53,92 @@ export function ProductSettings({ locale, theme, onTheme, blog }: {
     const read = () => {
       const requested = ++sequence;
       void invoke<boolean>("autostart_status")
-        .then((value) => { if (current && requested === sequence) { setAutostart(value); setError(false); } })
-        .catch(() => { if (current && requested === sequence) setError(true); });
+        .then((value) => {
+          if (current && requested === sequence) setAutostart(value);
+        })
+        .catch(() => {});
     };
     read();
     window.addEventListener("focus", read);
-    return () => { current = false; window.removeEventListener("focus", read); };
+    return () => {
+      current = false;
+      window.removeEventListener("focus", read);
+    };
   }, []);
 
   async function changeAutostart(enabled: boolean) {
     setBusy(true);
-    setError(false);
     try {
       setAutostart(await invoke<boolean>("autostart_set", { enabled }));
+      toast.success(t("ui.settingsSaved"));
     } catch {
-      setError(true);
+      toast.error(t("phase4.settingError"));
     } finally {
       setBusy(false);
     }
   }
 
-  return <section className="lan-area lan-security phase3-panel product-settings">
-    <h2>{t("phase4.general")}</h2>
-    <div className="product-selects">
-      <label className="settings-field">
-        {t("language")}
-        <span className="select-wrap">
-          <select value={locale} onChange={(event) => {
-            setError(false);
-            void changeLanguage(event.currentTarget.value).catch(() => setError(true));
-          }}>
-            {languages.map((code) => <option key={code} value={code} lang={code}>{t(`languageNames.${code}`)}</option>)}
-          </select>
-          <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
-        </span>
-      </label>
-      <label className="settings-field">
-        {t("phase4.theme")}
-        <span className="select-wrap">
-          <select value={theme} onChange={(event) => {
-            const selected = themes.find((value) => value === event.currentTarget.value);
-            if (selected) {
-              setError(false);
-              void onTheme(selected).catch(() => setError(true));
-            }
-          }}>
-            {themes.map((value) => <option key={value} value={value}>{t(`phase4.${value}`)}</option>)}
-          </select>
-          <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
-        </span>
-      </label>
-    </div>
-    <label className="exchange-toggle">
-      <input type="checkbox" role="switch" checked={autostart ?? false} disabled={busy || autostart === undefined}
-        onChange={(event) => void changeAutostart(event.currentTarget.checked)} />
-      {t("phase4.autostart")}
-    </label>
-    <label className="exchange-toggle">
-      <input type="checkbox" role="switch" checked={blog.notify} disabled={blog.notifyBusy || !isTauri()}
-        onChange={(event) => void blog.setNotify(event.currentTarget.checked)} />
-      {t("phase4.notify")}
-    </label>
-    {(error || blog.failed) && <p role="alert" className="editorial-error">{t("phase4.settingError")}</p>}
-  </section>;
+  return (
+    <Card
+      title={t("ui.settingsAppearanceTitle")}
+      description={t("ui.settingsAppearanceSubtitle")}
+      icon={<SlidersHorizontal size={17} strokeWidth={1.75} />}
+    >
+      <div className="grid gap-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select
+            label={t("language")}
+            value={locale}
+            onChange={(event) => {
+              void changeLanguage(event.currentTarget.value)
+                .then(() => toast.success(t("ui.settingsSaved")))
+                .catch(() => toast.error(t("phase4.settingError")));
+            }}
+          >
+            {languages.map((code) => (
+              <option key={code} value={code} lang={code}>
+                {t(`languageNames.${code}`)}
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            label={t("phase4.theme")}
+            value={theme}
+            onChange={(event) => {
+              const selected = themes.find((value) => value === event.currentTarget.value);
+              if (selected) {
+                void onTheme(selected)
+                  .then(() => toast.success(t("ui.settingsSaved")))
+                  .catch(() => toast.error(t("phase4.settingError")));
+              }
+            }}
+          >
+            {themes.map((value) => (
+              <option key={value} value={value}>
+                {t(`phase4.${value}`)}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <div className="grid divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)] pt-2">
+          <Switch
+            checked={autostart ?? false}
+            disabled={busy || autostart === undefined}
+            label={t("phase4.autostart")}
+            onChange={(enabled) => void changeAutostart(enabled)}
+          />
+          <Switch
+            checked={blog.notify}
+            disabled={blog.notifyBusy || !isTauri()}
+            label={t("phase4.notify")}
+            onChange={(enabled) => {
+              void blog.setNotify(enabled).then(() => toast.success(t("ui.settingsSaved")));
+            }}
+          />
+        </div>
+      </div>
+    </Card>
+  );
 }
