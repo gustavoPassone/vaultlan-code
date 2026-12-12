@@ -29,10 +29,10 @@
       "sourceType": "github"
     },
     "apple-design": {
-      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
-      "computedHash": "163ba8b42c7d9d5ccb08674266d4727c9ec610b9d876c906b1f29ce5e0d933da",
-      "skillPath": "skills/apple-design/SKILL.md",
-      "source": "emilkowalski/skills",
+      "commit": "244c4464ceac61de5aedbf5e406fe4734bade999",
+      "computedHash": "92223247fa82d060ce2f64902ccfd5666dd58ff6f6fc129305636843d289aebe",
+      "skillPath": "SKILL.md",
+      "source": "dickwu/apple-design-skill",
       "sourceType": "github"
     },
     "ask-emil": {
@@ -194,6 +194,13 @@
       "computedHash": "edaec540d02abdad48727b7d769574d0ee42e79304826c899a7aba90ef0197c1",
       "skillPath": "skills/learn-taste/SKILL.md",
       "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "mobile-android-design": {
+      "commit": "07c3cb360213c887e8c71aa867ae190bc83a5d5c",
+      "computedHash": "55efd53301a7dedb208b426587aa66672e3450449c59f4729340f5fa1b96f7ff",
+      "skillPath": "plugins/ui-design/skills/mobile-android-design/SKILL.md",
+      "source": "wshobson/agents",
       "sourceType": "github"
     },
     "mobile-native": {
