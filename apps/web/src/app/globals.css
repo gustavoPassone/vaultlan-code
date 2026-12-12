@@ -341,6 +341,13 @@ summary::-webkit-details-marker { display: none; }
 .article-html table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
 .article-html :is(td, th) { padding: .4rem .65rem; border: 1px solid var(--border-strong); text-align: start; }
 .article-html :is(aside, blockquote) { padding: .8rem 1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-panel); background: var(--bg-surface); }
+.article-html aside[data-callout] > strong { display: block; margin-bottom: .3rem; }
+[data-callout="tip"] { background: var(--accent-subtle) !important; }
+[data-callout="warning"] { background: color-mix(in srgb, #D97706 11%, var(--bg-surface)) !important; }
+[data-callout="danger"] { background: color-mix(in srgb, #DC2626 11%, var(--bg-surface)) !important; }
+[data-callout="note"] { background: color-mix(in srgb, #2563EB 9%, var(--bg-surface)) !important; }
+.article-html figcaption { color: var(--text-secondary); font-size: .87rem; margin-top: .48rem; }
+.article-html figure:has(img) { margin-inline: 0; }
 .code-block { border: 1px solid var(--border-strong); border-radius: var(--radius-panel); background: var(--bg-surface); }
 .code-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .6rem .75rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: .83rem; }
 .code-block pre, .article-html pre { padding: .75rem; overflow: auto; font-size: .87rem; }

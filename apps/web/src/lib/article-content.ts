@@ -6,8 +6,9 @@ import { safeEmbedUrl } from "./video";
 type Section = { id: string; text: string; level: number };
 type ArticleBlock =
   | { kind: "html"; html: string }
-  | { kind: "code"; text: string }
-  | { kind: "video"; url: string; title: string };
+  | { kind: "code"; text: string; language?: string }
+  | { kind: "video"; url: string; title: string }
+  | { kind: "cta"; platform: "all" | "windows" | "android"; title: string; subtitle: string };
 
 export function articleContent(html: string) {
   const root = parseDocument(sanitizedContent(html));
@@ -32,10 +33,18 @@ export function articleContent(html: string) {
     const onlyChild = element?.children.length === 1 ? element.children[0] : undefined;
     const link = element?.name === "p" && onlyChild?.type === ElementType.Tag ? onlyChild : element;
     const video = link?.name === "a" && link.attribs["data-embed"] === "video" ? safeEmbedUrl(link.attribs.href) : null;
+    const platform = element?.name === "aside" ? element.attribs["data-vaultlan-cta"] : null;
     if (video && link) {
       blocks.push({ kind: "video", url: video, title: DomUtils.textContent(link) });
+    } else if (element && (platform === "all" || platform === "windows" || platform === "android")) {
+      const title = DomUtils.findOne((child) => child.name === "strong", element.children);
+      const subtitle = DomUtils.findOne((child) => child.name === "p", element.children);
+      blocks.push({ kind: "cta", platform, title: title ? DomUtils.textContent(title) : "",
+        subtitle: subtitle ? DomUtils.textContent(subtitle) : "" });
     } else if (element?.name === "pre") {
-      blocks.push({ kind: "code", text: DomUtils.textContent(element) });
+      const code = DomUtils.findOne((child) => child.name === "code", element.children);
+      const language = code?.attribs.class?.split(/\s+/).find((item) => item.startsWith("language-"))?.slice(9);
+      blocks.push({ kind: "code", text: DomUtils.textContent(element), language });
     } else if (element || DomUtils.textContent(node).trim()) {
       blocks.push({ kind: "html", html: serialize(node, { encodeEntities: "utf8" }) });
     }

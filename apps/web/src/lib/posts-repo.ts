@@ -1,9 +1,11 @@
 import sanitizeHtml from "sanitize-html";
+import { DomUtils, parseDocument } from "htmlparser2";
 import { z } from "zod";
 import { type VaultLanEnv } from "./cloudflare";
 import { ApiError } from "./http";
 import { safeEmbedUrl } from "./video";
 import { articleAlternates, type Locale } from "./seo";
+import { codeLanguages, readingStats } from "./writing";
 
 export const locales = ["en", "pt", "es"] as const;
 export const categories = ["productivity", "security", "guides", "releases"] as const;
@@ -24,7 +26,7 @@ export type PostSummary = {
   updated_at: string;
 };
 
-type Post = PostSummary & {
+export type Post = PostSummary & {
   translation_group_id: string;
   content_json: string;
   content_html: string;
@@ -37,6 +39,9 @@ type Post = PostSummary & {
   highlight_in_apps: 0 | 1;
   created_at: string;
 };
+
+export type StudioPost = Omit<Post, "content_json" | "content_html" | "tags_json" | "faq_json" | "reading_time_min" | "seo_title" | "seo_description">;
+export type Translation = Pick<Post, "id" | "locale" | "translation_group_id" | "title">;
 
 type PublishedSummary = PostSummary & { published_at: string };
 type SitemapPost = Pick<Post, "translation_group_id" | "locale" | "slug" | "updated_at">;
@@ -114,9 +119,15 @@ export function sanitizedContent(html: string) {
     ],
     allowedAttributes: {
       a: ["href", "title", "rel", "data-embed"],
+      aside: ["data-callout", "data-vaultlan-cta"],
       img: ["src", "alt", "title", "loading", "decoding"],
+      td: ["colspan", "rowspan"],
+      th: ["colspan", "rowspan"],
+      code: ["class"],
     },
+    allowedClasses: { code: codeLanguages.map((language) => "language-" + language) },
     allowedSchemes: ["https"],
+    allowedSchemesByTag: { a: ["http", "https"] },
     allowProtocolRelative: false,
     nonTextTags: ["script", "style", "textarea", "option", "noscript", "template", "svg", "math", "iframe"],
     transformTags: {
@@ -133,6 +144,12 @@ export function sanitizedContent(html: string) {
         return { tagName, attribs: allowed };
       },
       img: sanitizeHtml.simpleTransform("img", { loading: "lazy", decoding: "async" }),
+      aside(tagName, values) {
+        const attribs: Record<string, string> = {};
+        if (["tip", "warning", "danger", "note"].includes(values["data-callout"])) attribs["data-callout"] = values["data-callout"];
+        if (["all", "windows", "android"].includes(values["data-vaultlan-cta"])) attribs["data-vaultlan-cta"] = values["data-vaultlan-cta"];
+        return { tagName, attribs };
+      },
     },
   });
 }
@@ -150,7 +167,7 @@ export function listPublishedPosts(db: D1Database, query: PageQuery & PostFilter
   return db.prepare(`
     SELECT id, locale, slug, title, excerpt, cover_url, cover_alt, category, published_at, updated_at
     FROM posts
-    WHERE status = 'published' AND locale = ?1 AND published_at <= ?2
+    WHERE status IN ('published', 'scheduled') AND locale = ?1 AND published_at <= ?2
       AND (?3 IS NULL OR category = ?3)
       AND (?4 IS NULL OR title LIKE ?4 ESCAPE char(92) OR excerpt LIKE ?4 ESCAPE char(92))
       AND (?5 IS NULL OR id <> ?5)
@@ -166,13 +183,13 @@ export async function getPublishedPostBySlug(db: D1Database, locale: Locale, slu
   const now = new Date().toISOString();
   const post = await db.prepare(`
     SELECT * FROM posts
-    WHERE status = 'published' AND published_at <= ? AND locale = ? AND slug = ?
+    WHERE status IN ('published', 'scheduled') AND published_at <= ? AND locale = ? AND slug = ?
   `).bind(now, locale, slug).first<Post>();
   if (!post) return null;
 
   const { results } = await db.prepare(`
     SELECT locale, slug FROM posts
-    WHERE translation_group_id = ? AND status = 'published' AND published_at <= ?
+    WHERE translation_group_id = ? AND status IN ('published', 'scheduled') AND published_at <= ?
   `).bind(post.translation_group_id, now).all<Pick<Post, "locale" | "slug">>();
   return { ...post, alternates: articleAlternates(results) };
 }
@@ -181,7 +198,7 @@ export function getFeedPosts(db: D1Database, locale: Locale, limit = 15) {
   return db.prepare(`
     SELECT id, locale, slug, title, excerpt, cover_url, cover_alt, category, published_at, updated_at
     FROM posts
-    WHERE status = 'published' AND locale = ? AND published_at <= ? AND highlight_in_apps = 1
+    WHERE status IN ('published', 'scheduled') AND locale = ? AND published_at <= ? AND highlight_in_apps = 1
     ORDER BY published_at DESC, id DESC
     LIMIT ?
   `).bind(locale, new Date().toISOString(), limit).all<PublishedSummary>();
@@ -191,26 +208,41 @@ export function listSitemapPosts(db: D1Database, limit: number) {
   return db.prepare(`
     SELECT translation_group_id, locale, slug, updated_at
     FROM posts
-    WHERE status = 'published' AND published_at <= ?
+    WHERE status IN ('published', 'scheduled') AND published_at <= ?
     ORDER BY published_at DESC, id DESC
     LIMIT ?
   `).bind(new Date().toISOString(), limit).all<SitemapPost>();
 }
 
-export function listAllPostsForAdmin(db: D1Database, query: PageQuery & PostFilter & { status?: Status }) {
+export function listAllPostsForAdmin(db: D1Database, query: PageQuery & PostFilter & { status?: Status; group?: string }) {
   return db.prepare(`
     SELECT id, translation_group_id, locale, slug, title, excerpt, cover_url, cover_alt,
            category, status, highlight_in_apps, published_at, created_at, updated_at
     FROM posts
     WHERE (?1 IS NULL OR locale = ?1) AND (?2 IS NULL OR status = ?2)
       AND (?3 IS NULL OR category = ?3)
-      AND (?4 IS NULL OR instr(lower(title), lower(?4)) > 0 OR instr(lower(excerpt), lower(?4)) > 0)
+      AND (?4 IS NULL OR instr(lower(title), lower(?4)) > 0 OR instr(lower(excerpt), lower(?4)) > 0 OR instr(slug, lower(?4)) > 0)
+      AND (?5 IS NULL OR translation_group_id = ?5)
     ORDER BY updated_at DESC, id DESC
-    LIMIT ?5 OFFSET ?6
+    LIMIT ?6 OFFSET ?7
   `).bind(
     query.locale ?? null, query.status ?? null, query.category ?? null,
-    query.search?.trim() || null, query.limit, query.offset,
-  ).all<Omit<Post, "content_json" | "content_html" | "tags_json" | "faq_json" | "reading_time_min" | "seo_title" | "seo_description">>();
+    query.search?.trim() || null, query.group ?? null, query.limit, query.offset,
+  ).all<StudioPost>();
+}
+
+export async function listTranslations(db: D1Database, groups: string[]) {
+  if (!groups.length) return [];
+  const { results } = await db.prepare(
+    "SELECT id, locale, translation_group_id, title FROM posts WHERE translation_group_id IN (SELECT value FROM json_each(?)) ORDER BY locale",
+  ).bind(JSON.stringify(groups)).all<Translation>();
+  return results;
+}
+
+export function postCounts(db: D1Database) {
+  const now = new Date().toISOString();
+  return db.prepare("SELECT COUNT(CASE WHEN status IN ('published','scheduled') AND published_at <= ? THEN 1 END) AS published, COUNT(CASE WHEN status = 'draft' THEN 1 END) AS drafts FROM posts")
+    .bind(now).first<{ published: number; drafts: number }>();
 }
 
 export function getPostById(db: D1Database, id: string) {
@@ -221,13 +253,16 @@ export async function upsertPost(db: D1Database, input: PostInput, existing?: Po
   const id = existing?.id ?? crypto.randomUUID();
   const now = new Date().toISOString();
   const publishedAt = input.published_at ? new Date(input.published_at).toISOString() :
-    input.status === "published" ? existing?.published_at ?? now : null;
+    input.status === "published" ? (existing?.status === "published" ? existing.published_at ?? now : now) : null;
+  const html = sanitizedContent(input.content_html);
+  const text = DomUtils.textContent(parseDocument(html.replace(/<\/(?:p|li|h[234]|pre|th|td|aside|figcaption|blockquote)>/gi, "$& ")));
+  const { minutes } = readingStats(text);
   const fields = [
     input.translation_group_id ?? existing?.translation_group_id ?? crypto.randomUUID(),
     input.locale, input.slug, input.title, input.excerpt, JSON.stringify(input.content_json),
-    sanitizedContent(input.content_html), input.cover_url ?? null, input.cover_alt ?? null,
+    html, input.cover_url ?? null, input.cover_alt ?? null,
     input.category, JSON.stringify(input.tags_json), input.seo_title ?? null, input.seo_description ?? null,
-    JSON.stringify(input.faq_json), input.reading_time_min, input.status,
+    JSON.stringify(input.faq_json), minutes, input.status,
     Number(input.highlight_in_apps), publishedAt, now,
   ];
 

@@ -9,6 +9,7 @@ if (process.env.NODE_ENV === "development") {
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  experimental: { authInterrupts: true },
   images: { unoptimized: true },
   // Bundle the sanitizer's PostCSS dependency into the Worker.
   transpilePackages: ["postcss"],

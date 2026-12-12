@@ -13,7 +13,7 @@ const extensions = {
 } as const;
 type ImageType = keyof typeof extensions;
 
-type MediaAsset = {
+export type MediaAsset = {
   id: string;
   r2_key: string;
   public_url: string;
@@ -107,6 +107,15 @@ export function listMedia(db: D1Database, limit: number, offset: number) {
     .bind(limit, offset).all<MediaAsset>();
 }
 
+export async function mediaStats(db: D1Database) {
+  return await db.prepare("SELECT COUNT(*) AS totalCount, COALESCE(SUM(size_bytes),0) AS totalBytes FROM media_assets")
+    .first<{ totalCount: number; totalBytes: number }>() ?? { totalCount: 0, totalBytes: 0 };
+}
+
+export function updateMediaAlt(db: D1Database, id: string, alt: string) {
+  return db.prepare("UPDATE media_assets SET alt_text = ? WHERE id = ? RETURNING *").bind(alt, id).first<MediaAsset>();
+}
+
 export async function saveMedia(
   db: D1Database, bucket: R2Bucket, base: string, image: Awaited<ReturnType<typeof readImageUpload>>,
 ) {
@@ -134,11 +143,19 @@ export async function saveMedia(
   }
 }
 
-export async function deleteMedia(db: D1Database, bucket: R2Bucket, id: string) {
-  const asset = await db.prepare("SELECT r2_key FROM media_assets WHERE id = ?")
-    .bind(id).first<Pick<MediaAsset, "r2_key">>();
-  if (!asset) return false;
+export async function deleteMedia(db: D1Database, bucket: R2Bucket, id: string, force: boolean) {
+  const asset = await db.prepare("SELECT r2_key, public_url FROM media_assets WHERE id = ?")
+    .bind(id).first<Pick<MediaAsset, "r2_key" | "public_url">>();
+  if (!asset) return "missing";
+  const references = await db.prepare("SELECT COUNT(*) AS count FROM posts WHERE cover_url = ? OR instr(content_html, ?) > 0")
+    .bind(asset.public_url, 'src="' + asset.public_url + '"')
+    .first<number>("count");
+  if (references && !force) return "in-use";
   await bucket.delete(asset.r2_key);
-  await db.prepare("DELETE FROM media_assets WHERE id = ?").bind(id).run();
-  return true;
+  await db.batch([
+    db.prepare("UPDATE posts SET cover_url = NULL, cover_alt = NULL, updated_at = ? WHERE cover_url = ?")
+      .bind(new Date().toISOString(), asset.public_url),
+    db.prepare("DELETE FROM media_assets WHERE id = ?").bind(id),
+  ]);
+  return "deleted";
 }

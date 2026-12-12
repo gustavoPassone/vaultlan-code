@@ -7,13 +7,14 @@ const accessJwtHeader = "cf-access-jwt-assertion";
 const loopbackAddresses = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 let cachedKeys: { issuer: string; jwks: ReturnType<typeof createRemoteJWKSet> } | undefined;
 
-function isLocalDevelopment(request: Request) {
-  const url = new URL(request.url);
-  const hosts = [request.headers.get("host"), request.headers.get("x-forwarded-host")];
-  const addresses = [request.headers.get("cf-connecting-ip"), request.headers.get("x-forwarded-for")];
+function isLocalDevelopment(requestHeaders: Pick<Headers, "get">, request?: Request) {
+  const host = requestHeaders.get("host");
+  const forwardHost = requestHeaders.get("x-forwarded-host");
+  const addresses = [requestHeaders.get("cf-connecting-ip"), requestHeaders.get("x-forwarded-for")];
+  const localHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
   return (
-    isLoopback(url) &&
-    hosts.every((host) => host === null || /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host)) &&
+    !!host && localHost.test(host) && (!forwardHost || localHost.test(forwardHost)) &&
+    (!request || isLoopback(new URL(request.url))) &&
     addresses.every((ip) => ip === null || loopbackAddresses.has(ip))
   );
 }
@@ -37,16 +38,17 @@ export async function requireAdminSession(request?: Request) {
   const email = env.ADMIN_EMAIL?.trim().toLowerCase();
 
   if (process.env.NODE_ENV === "development" && env.DEV_ADMIN_BYPASS === "true" &&
-      request && isLocalDevelopment(request) && email) {
-    requireSameOrigin(request, true);
+      isLocalDevelopment(requestHeaders, request) && email) {
+    if (request) requireSameOrigin(request, true);
     console.warn("[VaultLAN Studio] Local development authentication bypass enabled");
-    return { email, env };
+    return { email, env, mode: "local" as const };
   }
 
   const token = requestHeaders.get(accessJwtHeader);
   if (!token || token.length > 8192) throw new ApiError(401, "ADMIN_AUTH_REQUIRED");
 
-  const team = env.CF_ACCESS_TEAM_DOMAIN?.trim().toLowerCase().replace(/\.cloudflareaccess\.com$/, "");
+  const team = env.CF_ACCESS_TEAM_DOMAIN?.trim().toLowerCase().replace(/^https:\/\//, "")
+    .replace(/\/$/, "").replace(/\.cloudflareaccess\.com$/, "");
   const audience = env.CF_ACCESS_AUD?.trim();
   if (!email || !audience || !team || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(team)) {
     throw new ApiError(403, "ADMIN_ACCESS_NOT_CONFIGURED");
@@ -75,7 +77,7 @@ export async function requireAdminSession(request?: Request) {
   }
 
   if (request) requireSameOrigin(request, false);
-  return { email, env };
+  return { email, env, mode: "access" as const };
 }
 
 export async function studioOptions(request: Request) {
