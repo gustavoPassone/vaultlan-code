@@ -263,11 +263,12 @@ private fun PermissionItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.textPrimary,
+                    maxLines = 2,
                 )
                 VaultBadge(
                     text = stringResource(if (granted) R.string.permission_ready else R.string.permission_pending),

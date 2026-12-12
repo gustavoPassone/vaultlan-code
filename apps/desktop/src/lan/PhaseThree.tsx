@@ -3,7 +3,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import gsap from "gsap";
-import { FileUp, FolderOpen, HardDrive, Lock, ShieldCheck, Upload, X } from "lucide-react";
+import { FileUp, FolderOpen, HardDrive, Lock, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge, Button, Card, Select, Switch, useToast } from "../components/ui";
@@ -238,7 +238,6 @@ export function DesktopTransfers({ snapshot }: { snapshot: Snapshot }) {
   return (
     <Card
       title={t("phase3.files")}
-      description={t("ui.transfersSubtitle")}
       icon={<FileUp size={17} strokeWidth={1.75} />}
       action={
         <Button
@@ -272,7 +271,7 @@ export function DesktopTransfers({ snapshot }: { snapshot: Snapshot }) {
                 {t(hover && supported ? "ui.dropzoneActive" : "ui.dropzoneTitle")}
               </p>
               <p className="mt-0.5 mb-0 text-[0.78125rem] text-[var(--text-secondary)]">
-                {t(supported ? "phase3.drop" : "phase3.offline")}
+                {t(supported ? "ui.dropzoneSub" : "phase3.offline")}
               </p>
             </div>
           </div>
@@ -409,7 +408,6 @@ export function DesktopTransferSettings({ controls }: { controls?: ControlsState
     <>
       <Card
         title={t("phase3.receiveFolder")}
-        description={t("ui.settingsStorageSubtitle")}
         icon={<HardDrive size={17} strokeWidth={1.75} />}
         aria-label={t("phase3.receiveFolder")}
       >
@@ -445,7 +443,6 @@ export function DesktopTransferSettings({ controls }: { controls?: ControlsState
 
       <Card
         title={t("phase3.proximity")}
-        description={t("ui.settingsProximitySubtitle")}
         icon={<Lock size={17} strokeWidth={1.75} />}
         aria-label={t("phase3.proximity")}
       >
@@ -478,10 +475,6 @@ export function DesktopTransferSettings({ controls }: { controls?: ControlsState
               </option>
             ))}
           </Select>
-          <div className="flex items-center gap-2 text-[0.78125rem] text-[var(--text-secondary)]">
-            <ShieldCheck size={14} strokeWidth={1.75} className="shrink-0 text-[var(--status-connected)]" aria-hidden="true" />
-            <span>{t("tray.lockWarning")}</span>
-          </div>
         </div>
       </Card>
     </>

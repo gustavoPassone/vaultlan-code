@@ -172,7 +172,7 @@ internal fun VaultSectionHeader(
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = title.uppercase(),
@@ -182,6 +182,9 @@ internal fun VaultSectionHeader(
                 fontSize = 11.5.sp,
             ),
             color = colors.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
         trailing?.invoke()
     }

@@ -81,7 +81,6 @@ export function ProductSettings({
   return (
     <Card
       title={t("ui.settingsAppearanceTitle")}
-      description={t("ui.settingsAppearanceSubtitle")}
       icon={<SlidersHorizontal size={17} strokeWidth={1.75} />}
     >
       <div className="grid gap-4">

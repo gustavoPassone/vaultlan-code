@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -171,9 +172,10 @@ private fun BrandHeader(connectedName: String?, searching: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -188,6 +190,7 @@ private fun BrandHeader(connectedName: String?, searching: Boolean) {
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.textPrimary,
+                maxLines = 1,
             )
         }
         VaultBadge(
@@ -195,6 +198,7 @@ private fun BrandHeader(connectedName: String?, searching: Boolean) {
             tone = if (connectedName != null) VaultBadgeTone.Connected else VaultBadgeTone.Neutral,
             dot = true,
             pulse = connectedName == null && searching,
+            modifier = Modifier.widthIn(max = 176.dp),
         )
     }
 }

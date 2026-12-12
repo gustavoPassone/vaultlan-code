@@ -3,11 +3,9 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, Minus, Square, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Snapshot } from "../../lan/api";
-import { Badge } from "./Badge";
 import { VaultShield } from "./VaultShield";
 
-export function TitleBar({ snapshot }: { snapshot: Snapshot }) {
+export function TitleBar() {
   const { t } = useTranslation();
   const [maximized, setMaximized] = useState(false);
 
@@ -34,13 +32,6 @@ export function TitleBar({ snapshot }: { snapshot: Snapshot }) {
       unlisten?.();
     };
   }, []);
-
-  const connectedName = snapshot.peer?.device_name;
-  const statusText = connectedName
-    ? t("titlebar.connected", { name: connectedName })
-    : snapshot.phase === "starting"
-      ? t("titlebar.starting")
-      : t("titlebar.standby");
 
   const handleMinimize = () => {
     if (!isTauri()) return;
@@ -81,12 +72,6 @@ export function TitleBar({ snapshot }: { snapshot: Snapshot }) {
           <span className="vault-titlebar-name" data-tauri-drag-region="">
             {t("brand")}
           </span>
-        </div>
-
-        <div className="pointer-events-none hidden min-w-0 sm:flex">
-          <Badge variant={connectedName ? "connected" : "neutral"} dot>
-            {statusText}
-          </Badge>
         </div>
       </div>
 

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">VaultLAN</string>
     <string name="connection">Connection</string>
-    <string name="connection_description">Connect your phone and PC to the same Wi-Fi network to get ready for pairing.</string>
+    <string name="connection_description">Keep phone and PC on the same Wi-Fi.</string>
     <string name="shortcuts">Shortcuts</string>
     <string name="shortcuts_description">PC shortcuts appear here after pairing.</string>
     <string name="guides">Docs &amp; Blog</string>
@@ -66,7 +66,7 @@
     <string name="permission_vendor_huawei">Enable automatic launch and background activity for VaultLAN if it keeps disconnecting.</string>
     <string name="permission_settings_failed">These settings could not open. Check the app settings in Android.</string>
     <string name="permission_app_filter">App filter</string>
-    <string name="permission_app_filter_hint">Choose which apps can share notifications with your PC. Verification codes stay on your phone.</string>
+    <string name="permission_app_filter_hint">Choose which apps mirror to your PC. 2FA codes stay on phone.</string>
     <string name="permission_find_app">Find an app</string>
     <string name="permission_apps_loading">Loading apps…</string>
     <string name="permission_apps_empty">No apps match your search.</string>
@@ -74,7 +74,7 @@
     <string name="permission_done">Done</string>
     <string name="exchange_clipboard">Clipboard privacy</string>
     <string name="exchange_clip_auto">Sync clipboard automatically</string>
-    <string name="exchange_clip_auto_hint">New copies sync while VaultLAN is in the foreground. Sensitive items stay on your phone.</string>
+    <string name="exchange_clip_auto_hint">Syncs while app is open. Sensitive items stay local.</string>
     <string name="exchange_send_clip">Send copied text</string>
     <string name="exchange_sent">Sent to your PC.</string>
     <string name="exchange_clip_empty">Copy some plain text first.</string>
@@ -154,7 +154,7 @@
     <string name="phase4_latest">Latest from the VaultLAN blog</string>
     <string name="phase4_view_all">View all</string>
     <string name="phase4_unread">New articles available</string>
-    <string name="phase4_notify">Let me know when new articles are published</string>
+    <string name="phase4_notify">Notify about new blog articles</string>
     <string name="phase4_notice">New from the VaultLAN blog</string>
     <string name="phase4_general">General</string>
     <string name="phase4_theme">Theme</string>
@@ -259,6 +259,6 @@
     <string name="permission_path_camera">Camera</string>
     <string name="permission_vendor_motorola">On Motorola, open App battery usage for VaultLAN and select Unrestricted so background sync stays active.</string>
     <string name="permission_vendor_tip_title">Device manufacturer tip</string>
-    <string name="ui_pairing_hero_hint">Open Pairing on your PC and scan the QR code, or enter the IP address, port and 6-digit PIN manually.</string>
+    <string name="ui_pairing_hero_hint">Scan the PC QR code or enter IP, port and PIN manually.</string>
     <string name="lan_manual_short">Manual pairing (IP &amp; PIN)</string>
 </resources>

@@ -12,7 +12,6 @@ import {
   KeyRound,
   Link2,
   QrCode,
-  Radio,
   RefreshCw,
   ShieldCheck,
   Smartphone,
@@ -207,7 +206,6 @@ export function TrustedDevicesCard({
     <>
       <Card
         title={t("lan.trusted")}
-        description={t("ui.trustedDevicesSubtitle")}
         icon={<Smartphone size={17} strokeWidth={1.75} />}
         className={className}
       >
@@ -397,7 +395,6 @@ export function PairingScreen({
           <Card
             elevated
             title={t("ui.activeSessionTitle")}
-            description={t("ui.activeSessionSubtitle")}
             icon={<ShieldCheck size={17} strokeWidth={1.75} />}
             action={
               <Badge variant="connected" dot>
@@ -553,7 +550,6 @@ export function PairingScreen({
         <Card
           elevated
           title={t("ui.qrCardTitle")}
-          description={t("ui.qrCardSubtitle")}
           icon={<QrCode size={17} strokeWidth={1.75} />}
           action={
             <Button
@@ -649,7 +645,6 @@ export function PairingScreen({
         {/* Right Column: Manual Pairing (ALWAYS OPEN — Never Hidden!) */}
         <Card
           title={t("ui.manualCardTitle")}
-          description={t("ui.manualCardSubtitle")}
           icon={<KeyRound size={17} strokeWidth={1.75} />}
           className="lg:col-span-6"
         >
@@ -700,11 +695,6 @@ export function PairingScreen({
               <p className="mt-1 mb-0 text-[0.78125rem] text-[var(--text-secondary)]">{t("ui.manualUnavailable")}</p>
             </div>
           )}
-
-          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-[0.78125rem] text-[var(--text-secondary)]">
-            <Radio size={15} strokeWidth={1.75} className="mt-0.5 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
-            <span>{t("lan.manualHint")}</span>
-          </div>
         </Card>
       </div>
 
@@ -1051,7 +1041,6 @@ export function SecuritySettings({ snapshot }: { snapshot: Snapshot }) {
     <div className="grid gap-4">
       <Card
         title={t("lan.security")}
-        description={t("ui.settingsSecuritySubtitle")}
         icon={<ShieldCheck size={17} strokeWidth={1.75} />}
         aria-label={t("lan.security")}
       >

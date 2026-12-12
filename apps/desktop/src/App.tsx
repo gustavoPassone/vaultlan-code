@@ -125,12 +125,12 @@ function AppShell() {
   };
 
   const title = t(`sections.${section}.title`);
-  const description = t(`sections.${section}.description`);
+  const description = section === "docs" ? t("sections.docs.description") : null;
   const isConnected = phase === "connected" && !!snapshot.peer;
 
   return (
     <div className="vault-window">
-      <TitleBar snapshot={snapshot} />
+      <TitleBar />
 
       <div className="vault-body">
         <aside className="vault-sidebar">
@@ -177,7 +177,7 @@ function AppShell() {
                 <h1 id="section-heading" className="vault-page-title">
                   {title}
                 </h1>
-                <p className="vault-page-subtitle">{description}</p>
+                {description && <p className="vault-page-subtitle">{description}</p>}
               </div>
             </header>
 

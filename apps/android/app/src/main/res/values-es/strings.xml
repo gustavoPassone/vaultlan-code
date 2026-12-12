@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">VaultLAN</string>
     <string name="connection">Conexión</string>
-    <string name="connection_description">Conecta tu teléfono y tu PC a la misma red Wi-Fi para preparar la vinculación.</string>
+    <string name="connection_description">Mantén teléfono y PC en el mismo Wi-Fi.</string>
     <string name="shortcuts">Atajos</string>
     <string name="shortcuts_description">Los atajos del PC aparecen aquí tras la vinculación.</string>
     <string name="guides">Docs y blog</string>
@@ -66,7 +66,7 @@
     <string name="permission_vendor_huawei">Si VaultLAN se desconecta, permite el inicio automático y el funcionamiento en segundo plano.</string>
     <string name="permission_settings_failed">No se pudo abrir esta pantalla. Revisa los permisos en los ajustes de Android.</string>
     <string name="permission_app_filter">Filtro de aplicaciones</string>
-    <string name="permission_app_filter_hint">Elige qué aplicaciones pueden compartir notificaciones con el PC. Los códigos de verificación se quedan en el teléfono.</string>
+    <string name="permission_app_filter_hint">Elige qué apps se reflejan en el PC. Los códigos 2FA se quedan aquí.</string>
     <string name="permission_find_app">Buscar una aplicación</string>
     <string name="permission_apps_loading">Cargando aplicaciones…</string>
     <string name="permission_apps_empty">Ninguna aplicación coincide con la búsqueda.</string>
@@ -74,7 +74,7 @@
     <string name="permission_done">Listo</string>
     <string name="exchange_clipboard">Privacidad del portapapeles</string>
     <string name="exchange_clip_auto">Sincronizar el portapapeles automáticamente</string>
-    <string name="exchange_clip_auto_hint">Las nuevas copias se envían cuando VaultLAN está en primer plano. Los elementos sensibles se quedan en el teléfono.</string>
+    <string name="exchange_clip_auto_hint">Sincroniza con la app abierta. Datos sensibles se quedan aquí.</string>
     <string name="exchange_send_clip">Enviar texto copiado</string>
     <string name="exchange_sent">Enviado al PC.</string>
     <string name="exchange_clip_empty">Copia primero un texto sin formato.</string>
@@ -154,7 +154,7 @@
     <string name="phase4_latest">Lo último del blog de VaultLAN</string>
     <string name="phase4_view_all">Ver todos</string>
     <string name="phase4_unread">Hay artículos nuevos</string>
-    <string name="phase4_notify">Avisarme discretamente cuando se publiquen nuevos artículos</string>
+    <string name="phase4_notify">Avisar sobre nuevos artículos del blog</string>
     <string name="phase4_notice">Novedades del blog de VaultLAN</string>
     <string name="phase4_general">General</string>
     <string name="phase4_theme">Tema</string>
@@ -259,6 +259,6 @@
     <string name="permission_path_camera">Cámara</string>
     <string name="permission_vendor_motorola">En Motorola, abre Uso de batería de la app para VaultLAN y selecciona Sin restricciones para mantener la conexión en segundo plano.</string>
     <string name="permission_vendor_tip_title">Consejo para tu dispositivo</string>
-    <string name="ui_pairing_hero_hint">Abre Vinculación en el PC y escanea el código QR, o introduce la dirección IP, el puerto y el PIN de 6 dígitos manualmente.</string>
+    <string name="ui_pairing_hero_hint">Escanea el código QR del PC o introduce IP, puerto y PIN.</string>
     <string name="lan_manual_short">Vinculación manual (IP y PIN)</string>
 </resources>

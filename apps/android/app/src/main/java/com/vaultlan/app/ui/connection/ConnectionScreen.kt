@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -167,7 +169,7 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                 VaultCard(elevated = true) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Box(
@@ -186,7 +188,7 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                         }
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
                             Text(
                                 text = state.name.orEmpty(),
@@ -195,27 +197,37 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                VaultBadge(
-                                    text = stringResource(R.string.ui_tls_badge),
-                                    tone = VaultBadgeTone.Connected,
-                                    dot = true,
+                            VaultBadge(
+                                text = stringResource(R.string.ui_tls_badge),
+                                tone = VaultBadgeTone.Connected,
+                                dot = true,
+                            )
+                            state.latencyMs?.let { latency ->
+                                Text(
+                                    text = stringResource(R.string.lan_latency, latency),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = TechnicalFont,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                                state.latencyMs?.let { latency ->
-                                    Text(
-                                        text = "${latency} ms",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFamily = TechnicalFont,
-                                            fontFeatureSettings = "tnum",
-                                        ),
-                                        color = colors.textSecondary,
-                                    )
-                                }
                             }
                         }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(colors.border),
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
                         VaultButton(
                             text = stringResource(R.string.lan_disconnect),
                             onClick = { confirmDisconnect = true },
@@ -253,11 +265,7 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                 contentPadding = PaddingValues(14.dp),
                 borderColor = if (state.phase == LanPhase.ERROR || state.phase == LanPhase.OFFLINE) colors.warningBorder else colors.border,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     VaultBadge(
                         text = stringResource(
                             when (state.phase) {
@@ -274,7 +282,6 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                         text = statusText,
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (state.phase == LanPhase.ERROR) {
@@ -389,7 +396,7 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                                     modifier = Modifier.size(18.dp),
                                 )
                             }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
                                     text = peer.name,
                                     style = MaterialTheme.typography.titleSmall,
@@ -402,9 +409,17 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                                         text = stringResource(R.string.lan_encrypted),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.connected,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        ) {
                             if (state.phase != LanPhase.CONNECTED) {
                                 VaultButton(
                                     text = stringResource(R.string.lan_connect),

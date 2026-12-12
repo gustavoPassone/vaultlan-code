@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, BreadcrumbPath, Button, Card, ConfirmModal, Input, Switch, useToast } from "../components/ui";
+import { Badge, Button, Card, ConfirmModal, Input, Switch, useToast } from "../components/ui";
 import { errorKey, type Snapshot } from "./api";
 import type { ControlsState } from "./PhaseThree";
 
@@ -120,18 +120,17 @@ export function DeviceControlsCard({
   return (
     <Card
       title={t("phase3.devices")}
-      description={t("ui.deviceControlsSubtitle")}
       icon={<Sliders size={17} strokeWidth={1.75} />}
       aria-label={t("phase3.devices")}
     >
       <div className="grid divide-y divide-[var(--border-hairline)]">
-        <div className="pb-3">
+        <div className="pb-2.5">
           <Switch
             id="allow-remote-control"
             checked={controls?.input ?? false}
             disabled={!controls || !inputSupported || pending}
             label={t("phase3.enableInput")}
-            description={inputSupported ? t("phase3.inputHint") : t("exchange.updatePeer")}
+            description={inputSupported ? t("ui.remoteShortHint") : t("exchange.updatePeer")}
             onChange={(enabled) =>
               void run(
                 "remote_input_permission",
@@ -140,14 +139,9 @@ export function DeviceControlsCard({
               )
             }
           />
-          <BreadcrumbPath
-            className="mt-2"
-            prefix={t("ui.remotePathPrefix")}
-            segments={[t("sections.dashboard.title"), t("phase3.devices"), t("phase3.enableInput")]}
-          />
         </div>
 
-        <div className="py-3">
+        <div className="py-2.5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -184,14 +178,14 @@ export function DeviceControlsCard({
           </div>
         </div>
 
-        <div className="pt-3">
+        <div className="pt-2.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="m-0 text-[0.875rem] font-medium text-[var(--text-primary)]">
-                {t("exchange.sendClipboard")}
+                {t("ui.clipboardActionTitle")}
               </p>
               <p className="mt-0.5 mb-0 text-[0.78125rem] text-[var(--text-secondary)]">
-                {t("exchange.autoClipboardHint")}
+                {t("ui.clipboardActionHint")}
               </p>
             </div>
             <Button
@@ -201,7 +195,7 @@ export function DeviceControlsCard({
               onClick={() => void run("send_clipboard", undefined, "exchange.sent")}
             >
               <Clipboard size={14} strokeWidth={1.75} aria-hidden="true" />
-              {t("exchange.sendClipboard")}
+              {t("ui.sendAction")}
             </Button>
           </div>
           {snapshot.peer && !features.length && (
@@ -245,7 +239,6 @@ export function SendLinkCard({ snapshot }: { snapshot: Snapshot }) {
   return (
     <Card
       title={t("exchange.openLink")}
-      description={t("ui.sendLinkHint")}
       icon={<Link2 size={17} strokeWidth={1.75} />}
       aria-label={t("exchange.openLink")}
     >
@@ -459,7 +452,6 @@ export function ExchangeSettings({ exchange }: { exchange: Exchange | null }) {
   return (
     <Card
       title={t("exchange.clipboardPrivacy")}
-      description={t("ui.settingsClipboardSubtitle")}
       icon={<Clipboard size={17} strokeWidth={1.75} />}
       aria-label={t("exchange.clipboardPrivacy")}
     >
