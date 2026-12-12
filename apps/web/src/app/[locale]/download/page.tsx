@@ -7,6 +7,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { CopyButton } from "@/components/copy-button";
+import { VaultButton } from "@/components/ui/VaultButton";
 import { downloadPlatform, downloadSources, downloadUrl, platforms, releaseHashes, thanksPath } from "@/config/downloads";
 import { routing } from "@/i18n/routing";
 import { pageAlternates } from "@/lib/seo";
@@ -42,11 +43,21 @@ export default async function Downloads({ params, searchParams }: PageProps<"/[l
               {downloadSources[platform].map((source, index) => {
                 const available = !!downloadUrl(platform, source);
                 return <li key={source}>
-                  <Link className={available ? (index === 0 ? "button primary" : "button") : "pending-source"}
-                    href={thanksPath(locale, platform, source)}>
-                    <span><strong>{t("sources." + source)}</strong>{!available && <small>{t("pending")}</small>}</span>
-                    <ArrowRight size={17} strokeWidth={1.75} aria-hidden />
-                  </Link>
+                  {available ? (
+                    <VaultButton
+                      variant={index === 0 ? "primary" : "secondary"}
+                      href={thanksPath(locale, platform, source)}
+                      className="w-full"
+                    >
+                      <span><strong>{t("sources." + source)}</strong></span>
+                      <ArrowRight size={17} strokeWidth={1.75} className="vault-btn-icon vault-btn-icon-shift" aria-hidden />
+                    </VaultButton>
+                  ) : (
+                    <Link className="pending-source" href={thanksPath(locale, platform, source)}>
+                      <span><strong>{t("sources." + source)}</strong><small>{t("pending")}</small></span>
+                      <ArrowRight size={17} strokeWidth={1.75} aria-hidden />
+                    </Link>
+                  )}
                 </li>;
               })}
             </ul>

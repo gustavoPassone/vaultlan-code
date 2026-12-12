@@ -1,10 +1,10 @@
 import { Fragment } from "react";
-import Link from "next/link";
 import { ArrowDownToLine } from "lucide-react";
 import type { articleContent } from "@/lib/article-content";
 import type { Locale } from "@/lib/seo";
 import { AdSlot } from "./ads";
 import { CopyButton } from "./copy-button";
+import { VaultButton } from "./ui/VaultButton";
 import { VideoEmbed } from "./video-embed";
 
 export function ArticleBlocks({ content, locale, codeLabel, downloadLabel, ads = false }: {
@@ -24,9 +24,9 @@ export function ArticleBlocks({ content, locale, codeLabel, downloadLabel, ads =
       </div>}
       {block.kind === "cta" && <aside className="panel reader-cta editorial-download">
         {block.title && <h3>{block.title}</h3>}{block.subtitle && <p>{block.subtitle}</p>}
-        <Link className="button primary" href={"/" + locale + "/download" + (block.platform === "all" ? "" : "?platform=" + block.platform)}>
+        <VaultButton variant="primary" href={"/" + locale + "/download" + (block.platform === "all" ? "" : "?platform=" + block.platform)}>
           <ArrowDownToLine size={17} strokeWidth={1.75} aria-hidden />{downloadLabel}
-        </Link>
+        </VaultButton>
       </aside>}
       {ads && index === midpoint && <AdSlot slot="blog_article_middle" />}
     </Fragment>)}

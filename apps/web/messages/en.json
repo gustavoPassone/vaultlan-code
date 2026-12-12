@@ -11,6 +11,7 @@
     "navigation": "Main navigation",
     "skip": "Skip to content",
     "features": "Features",
+    "howItWorks": "How it works",
     "docs": "Documentation",
     "blog": "Blog",
     "download": "Download",
@@ -27,56 +28,187 @@
     "copied": "Copied",
     "copyError": "Copy failed"
   },
+  "Stage": {
+    "ariaLabel": "Preview of VaultLAN apps on Windows and Android",
+    "tunnelActive": "Encrypted local network",
+    "desktopDevice": "Windows Desktop",
+    "phoneDevice": "Android Phone",
+    "localWifi": "Same Wi-Fi",
+    "zeroCloudBadge": "Zero Cloud",
+    "batteryLabel": "Battery",
+    "storageLabel": "Phone storage free",
+    "speedLabel": "LAN speed",
+    "sampleFile": "Vacation_4K_Clip.mp4",
+    "twoFaSample": "2FA code ready to copy",
+    "tileSendFile": "Send file",
+    "tileClipboard": "Send copied",
+    "tileTrackpad": "Trackpad",
+    "tileLockPc": "Lock PC",
+    "mediaNowPlaying": "Deep Focus — Live Mix",
+    "mediaControlLabel": "PC Media"
+  },
   "Home": {
-    "metaTitle": "VaultLAN | Connect your phone and PC over Wi-Fi",
-    "heading": "Phone and PC.",
-    "headingEnd": "One local network.",
-    "description": "Send files, see notifications and control your PC from Android over the Wi-Fi you already use. Free, encrypted and account-free.",
-    "securityTitle": "Privacy built into the connection",
-    "securityDescription": "You decide which devices can connect and what they can share.",
-    "pairing": {
-      "title": "Pair with a visual check",
-      "description": "Scan the QR code and confirm the same six digits on both screens."
+    "metaTitle": "VaultLAN | Connect your Android to Windows without touching the cloud",
+    "heroBadge": "100% free · No account · Direct over your Wi-Fi",
+    "heading": "Connect your Android to Windows",
+    "headingEnd": "without touching the cloud.",
+    "description": "Receive notifications, copy 2FA codes in one click, transfer large files without cables, and control PC media or slides using only your home Wi-Fi.",
+    "seeHowItWorks": "See how it works",
+    "stepsEyebrow": "Quick setup",
+    "stepsTitle": "How it works in 3 steps",
+    "stepsDescription": "No sign-up, no account, and no network setup. In under a minute, both devices talk directly through your router.",
+    "steps": {
+      "1": {
+        "title": "Install on your PC and phone",
+        "description": "Download the free app on Windows 10/11 and Android. Neither app asks for an account, email, or password."
+      },
+      "2": {
+        "title": "Scan the QR code on the same Wi-Fi",
+        "description": "Open Pairing on your PC and point your phone camera at the screen. No camera? Enter the address and PIN manually."
+      },
+      "3": {
+        "title": "Confirm the 6-digit code",
+        "description": "Make sure the same 6-digit code appears on both screens and tap confirm. From then on, they reconnect automatically."
+      }
     },
-    "encryption": {
-      "title": "Encrypted on your network",
-      "description": "Files and notifications travel directly between paired devices over your local connection."
+    "dailyEyebrow": "Everyday workflow",
+    "dailyTitle": "What you get done without picking up your phone",
+    "dailyDescription": "Every feature removes real day-to-day friction between Android and Windows — without routing your life through external servers.",
+    "daily": {
+      "twoFa": {
+        "title": "2FA codes without picking up your phone — and without wiping Ctrl+C",
+        "description": "When a bank or sign-in code arrives, the alert appears cleanly on Windows with a Copy button. Your current clipboard is never overwritten automatically: the code is only copied when you click.",
+        "point1": "One-click manual copy right from the Windows alert.",
+        "point2": "Verification codes travel directly from your phone to your PC, never through a server.",
+        "mockSource": "Verification alert · Android",
+        "mockTime": "just now",
+        "mockLabel": "Confirmation code",
+        "mockCopy": "Copy",
+        "mockCopied": "Copied",
+        "mockClipboardSafe": "Your current Ctrl+C stays untouched until you click Copy."
+      },
+      "files": {
+        "title": "Files at your router’s real speed",
+        "description": "Move 4K videos, photo albums, or heavy documents without USB cables, artificial size caps, or the compression that ruins photos when you message them to yourself.",
+        "point1": "Preserves original photo and video quality without uploading anything online.",
+        "point2": "If Wi-Fi drops briefly, transfers resume automatically right where they stopped.",
+        "mockFile": "Vacation_4K_Clip.mp4",
+        "mockOriginal": "Original quality preserved",
+        "mockResume": "Automatic resume"
+      },
+      "notifications": {
+        "title": "Notifications, replies, and links in one tap",
+        "description": "Read phone alerts on your monitor, reply without leaving your keyboard, and mute noisy apps in one click. Want to open a phone page on your PC? Tap Share on Android and it opens right in your browser.",
+        "point1": "Reply to supported messages and mute distractions per app.",
+        "point2": "Send copied text and web links both ways with zero extra tools.",
+        "mockSender": "Ana · Messages",
+        "mockMessage": "Can you send over today’s presentation slides?",
+        "mockMute": "Mute app",
+        "mockReplyDraft": "Just sent them via VaultLAN",
+        "mockReplyAction": "Reply",
+        "mockLinkLabel": "Link opened in PC browser"
+      },
+      "remote": {
+        "title": "Media controls, trackpad, and slide clicker",
+        "description": "Pause Spotify or YouTube, adjust PC volume from across the room, use your phone screen as a wireless mouse and keyboard, or advance presentation slides right from Android.",
+        "point1": "Windows media playback and volume controls always in reach on your phone.",
+        "point2": "Two-finger trackpad gestures plus one-tap shortcuts for slides and screen lock.",
+        "mockTrack": "Deep Focus — Live Mix",
+        "mockArtist": "Playing on Windows",
+        "mockSlide": "Presentation · Slide 3 of 18"
+      }
     },
-    "networks": {
-      "title": "Approve unfamiliar Wi-Fi",
-      "description": "On a new network, Android asks you to confirm before reconnecting to your PC."
-    },
-    "comparison": "Local connection or cloud relay?",
-    "comparisonDescription": "Cloud-based services vary. Here’s what changes when the connection stays on your network.",
-    "comparisonAspect": "Feature",
-    "other": "Cloud-based services",
+    "comparisonEyebrow": "Local network vs. Cloud",
+    "comparison": "Why Zero-Cloud matters",
+    "comparisonDescription": "When your phone and PC are sitting a meter apart in the same room, bouncing your files and messages through remote servers makes no sense.",
+    "comparisonAspect": "Criteria",
+    "comparisonLocalCol": "VaultLAN (Local Network)",
+    "other": "Cloud Solutions",
     "privacy": {
-      "label": "Privacy",
-      "local": "Direct over local Wi-Fi",
-      "cloud": "Traffic passes through third-party servers"
-    },
-    "latency": {
-      "label": "Latency",
-      "local": "Depends on your local network",
-      "cloud": "Depends on the internet and relay"
+      "label": "Data privacy",
+      "local": "100% encrypted directly over your Wi-Fi",
+      "cloud": "Messages and files pass through third-party servers"
     },
     "account": {
-      "label": "Account",
-      "local": "No account required",
-      "cloud": "Sign-in often required"
+      "label": "Account required",
+      "local": "None — open, pair, and use",
+      "cloud": "Requires sign-up, login, and profile sync"
+    },
+    "speed": {
+      "label": "File transfer speed",
+      "local": "Full speed of your local Wi-Fi router",
+      "cloud": "Capped by your internet upload speed"
+    },
+    "offline": {
+      "label": "Works without internet (router only)",
+      "local": "Keeps working even when your ISP is down",
+      "cloud": "Stops working without external internet"
     },
     "memory": {
-      "label": "Memory",
-      "local": "Varies with active features",
-      "cloud": "Varies by app and usage"
+      "label": "Memory footprint",
+      "local": "Lightweight and native, no heavy background bloat",
+      "cloud": "Often runs extra background sync services"
     },
     "price": {
-      "label": "Price",
+      "label": "Cost",
       "local": "Free",
-      "cloud": "Free and paid plans vary"
+      "cloud": "Often caps file sizes or charges monthly fees"
     },
-    "latest": "Latest from the VaultLAN blog",
-    "allPosts": "View all articles"
+    "securityEyebrow": "Plain-language security",
+    "securityTitle": "Privacy you can actually understand and control",
+    "securityDescription": "No dense jargon or fine print: protection is built straight into how every session works.",
+    "wifi": {
+      "title": "Everything stays inside your Wi-Fi",
+      "description": "Files, links, notifications, and controls travel straight from your phone to your computer. Nothing is stored or relayed online."
+    },
+    "pairing": {
+      "title": "Visual 6-digit anti-tampering check",
+      "description": "During first-time pairing, both screens display a unique 6-digit confirmation code. Access is only granted if you confirm they match."
+    },
+    "networks": {
+      "title": "Automatic protection on unfamiliar Wi-Fi",
+      "description": "On a public or new Wi-Fi network, Android pauses auto-reconnect and asks for your biometrics or screen lock before trusting that network."
+    },
+    "faq": {
+      "eyebrow": "Common questions",
+      "title": "Frequently asked questions",
+      "description": "Straight answers for anyone trying VaultLAN for the first time.",
+      "items": {
+        "1": {
+          "q": "Does VaultLAN need an internet connection to work?",
+          "a": "No. Your Android phone and Windows PC only need to be on the same Wi-Fi router or local network. Even if your internet service goes down, everything keeps working."
+        },
+        "2": {
+          "q": "Do my 2FA codes, messages, or files ever touch a server?",
+          "a": "Never. All traffic travels encrypted directly between your two paired devices on your local network. The apps require no account, use no relay servers, and collect zero telemetry."
+        },
+        "3": {
+          "q": "If it is 100% free with no account, how is the project funded?",
+          "a": "Because the apps run completely locally on your own Wi-Fi, we have zero cloud relay or user file-storage costs. Our website and educational blog keep the project sustainable transparently."
+        },
+        "4": {
+          "q": "Does it work on hotel, campus, or office Wi-Fi?",
+          "a": "It depends on the network. Some public or corporate Wi-Fi networks isolate devices from each other for security, blocking direct local links. Whenever a new network allows local devices, Android still asks for your biometrics before connecting."
+        },
+        "5": {
+          "q": "Will the Android app drain my battery?",
+          "a": "No. The background service stays lightweight on standby and only transfers data when an actual event occurs, like a notification, file transfer, or media command."
+        },
+        "6": {
+          "q": "Can I connect to more than one computer?",
+          "a": "Yes. You can pair your phone with multiple PCs and choose which one to connect to anytime. You can also revoke any device in one tap, similar to WhatsApp Web."
+        }
+      }
+    },
+    "blogEyebrow": "Practical reading",
+    "latest": "Latest from the VaultLAN Blog",
+    "allPosts": "View all articles",
+    "finalCta": {
+      "eyebrow": "Ready to start",
+      "title": "Connect your devices in under a minute",
+      "description": "Download VaultLAN free for Windows and Android and keep your files, notifications, and 2FA codes 100% inside your own Wi-Fi.",
+      "docsButton": "Read the pairing guide"
+    }
   },
   "Demo": {
     "features": "Features to try",
@@ -231,6 +363,7 @@
     "downloadTitle": "Try it on your own network",
     "downloadDescription": "Connect your Windows PC and Android phone with VaultLAN.",
     "download": "Download VaultLAN free",
+    "readArticle": "Read article",
     "related": "Related articles"
   },
   "Docs": {

@@ -34,8 +34,9 @@ export function Newsletter({ locale, compact = false }: { locale: Locale; compac
       <input type="email" id={compact ? "footer-email" : "page-email"} name="email" autoComplete="email"
         placeholder={t("email")} required maxLength={254} />
       <div hidden aria-hidden><label>{t("website")}<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-      <button className="button primary" type="submit" disabled={status === "sending" || status === "success"}>
-        {t(status === "sending" ? "sending" : "subscribe")}<ArrowRight size={16} strokeWidth={1.75} aria-hidden />
+      <button className="vault-btn vault-btn-primary" type="submit" disabled={status === "sending" || status === "success"}>
+        {t(status === "sending" ? "sending" : "subscribe")}
+        <ArrowRight size={16} strokeWidth={1.75} className="vault-btn-icon vault-btn-icon-shift" aria-hidden />
       </button>
     </form>
     {status !== "idle" && status !== "sending" && <p className="newsletter-status" data-state={status} role="status">{t(status)}</p>}

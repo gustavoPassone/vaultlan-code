@@ -12,6 +12,7 @@ import { JsonLd } from "@/components/json-ld";
 import { Newsletter } from "@/components/newsletter";
 import { PostList } from "@/components/post-list";
 import { SiteShell } from "@/components/site-shell";
+import { VaultButton } from "@/components/ui/VaultButton";
 import { site } from "@/config/site";
 import { routing } from "@/i18n/routing";
 import { articleContent } from "@/lib/article-content";
@@ -107,7 +108,7 @@ export default async function Article({ params }: Props) {
         <ArticleBody content={content} locale={post.locale} />
         <aside className="panel reader-cta">
           <h2>{t("downloadTitle")}</h2><p>{t("downloadDescription")}</p>
-          <Link className="button primary" href={base + "/download"}><ArrowDownToLine size={17} strokeWidth={1.75} aria-hidden />{t("download")}</Link>
+          <VaultButton variant="primary" href={base + "/download"}><ArrowDownToLine size={17} strokeWidth={1.75} aria-hidden />{t("download")}</VaultButton>
         </aside>
         {!!faq.length && <section id="faq" className="faq">
           <h2>{t("faq")}</h2>

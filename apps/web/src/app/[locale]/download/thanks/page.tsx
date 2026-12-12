@@ -8,6 +8,7 @@ import { AdSlot } from "@/components/ads";
 import { Newsletter } from "@/components/newsletter";
 import { PostList } from "@/components/post-list";
 import { SiteShell } from "@/components/site-shell";
+import { VaultButton } from "@/components/ui/VaultButton";
 import { downloadPlatform, downloadSource, downloadSources, downloadUrl, thanksPath } from "@/config/downloads";
 import { routing } from "@/i18n/routing";
 import { getCloudflareEnv } from "@/lib/cloudflare";
@@ -40,9 +41,9 @@ export default async function Thanks({ params, searchParams }: PageProps<"/[loca
         <Link href={"/" + locale + "/download?platform=" + platform} className="text-link">{t("allDownloads")}</Link>
         <h1>{t(platform + "InstallTitle")}</h1>
         <p>{t(href ? "installDescription" : "releasePending")}</p>
-        {href && <a className="button primary" href={href} rel="noopener noreferrer">
+        {href && <VaultButton variant="primary" size="lg" href={href} external>
           <ArrowDownToLine size={18} strokeWidth={1.75} aria-hidden />{t("sources." + source)}
-        </a>}
+        </VaultButton>}
         <div className="alternative-links download-alternatives">
           {downloadSources[platform].filter((item) => item !== source).map((item) =>
             <Link className="text-link" href={thanksPath(locale, platform, item)} key={item}>
