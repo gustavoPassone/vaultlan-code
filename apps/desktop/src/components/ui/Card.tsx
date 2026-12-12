@@ -48,7 +48,7 @@ export function Card({
             <div className="min-w-0">
               {title && (
                 <div className="flex items-center gap-2">
-                  <h2 className="m-0 font-[var(--font-display)] text-[0.96875rem] font-semibold leading-tight tracking-[-0.015em] text-[var(--text-primary)]">
+                  <h2 className="m-0 font-[var(--font-display)] text-[0.96875rem] font-semibold leading-tight tracking-[-0.03em] text-[var(--text-primary)]">
                     {title}
                   </h2>
                   {helpText && <HelpTooltip text={helpText} />}

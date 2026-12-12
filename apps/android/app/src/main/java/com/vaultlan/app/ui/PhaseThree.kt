@@ -6,12 +6,16 @@ import android.text.format.Formatter
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -42,9 +47,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -52,14 +60,16 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -85,12 +95,16 @@ import com.vaultlan.app.ui.components.VaultBreadcrumbPath
 import com.vaultlan.app.ui.components.VaultButton
 import com.vaultlan.app.ui.components.VaultButtonVariant
 import com.vaultlan.app.ui.components.VaultCard
+import com.vaultlan.app.ui.components.VaultEaseOut
+import com.vaultlan.app.ui.components.VaultGroupedDivider
+import com.vaultlan.app.ui.components.VaultGroupedList
+import com.vaultlan.app.ui.components.VaultGroupedRow
 import com.vaultlan.app.ui.components.VaultProgressBar
 import com.vaultlan.app.ui.components.VaultSectionHeader
 import com.vaultlan.app.ui.components.VaultTextFieldValue
 import com.vaultlan.app.ui.components.VaultVolumeSlider
 import com.vaultlan.app.ui.connection.ConnectionViewModel
-import com.vaultlan.app.ui.theme.TechnicalFont
+import com.vaultlan.app.ui.theme.VaultMonoStyle
 import com.vaultlan.app.ui.theme.VaultTheme
 import org.json.JSONObject
 import kotlin.math.roundToInt
@@ -326,7 +340,7 @@ private fun TransferCards(rows: List<TransferRow>, cancel: (java.util.UUID) -> U
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         VaultSectionHeader(title = stringResource(R.string.phase3_files))
-        VaultCard {
+        VaultGroupedList {
             rows.forEachIndexed { idx, row ->
                 val label = when (row.stage) {
                     TransferStage.PREPARING -> R.string.phase3_preparing
@@ -354,13 +368,12 @@ private fun TransferCards(rows: List<TransferRow>, cancel: (java.util.UUID) -> U
                     else -> colors.accent
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colors.canvas, RoundedCornerShape(10.dp))
-                        .border(1.dp, colors.border, RoundedCornerShape(10.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                if (idx > 0) {
+                    VaultGroupedDivider(startIndent = 0.dp)
+                }
+
+                VaultGroupedRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -410,10 +423,7 @@ private fun TransferCards(rows: List<TransferRow>, cancel: (java.util.UUID) -> U
                                 } else {
                                     progress
                                 },
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = TechnicalFont,
-                                    fontFeatureSettings = "tnum",
-                                ),
+                                style = VaultMonoStyle.copy(fontSize = 12.sp),
                                 color = colors.textSecondary,
                             )
                         }
@@ -433,9 +443,6 @@ private fun TransferCards(rows: List<TransferRow>, cancel: (java.util.UUID) -> U
                         }
                     }
                 }
-                if (idx < rows.lastIndex) {
-                    // Spacing already handled by VaultCard verticalArrangement
-                }
             }
         }
     }
@@ -454,125 +461,166 @@ private fun MediaCard(item: PcMedia?) {
     var sliding by remember { mutableStateOf(false) }
     var sentAt by remember { mutableStateOf(0L) }
     val hasTrack = item?.title?.isNotBlank() == true || item?.playing == true
+    val shape = RoundedCornerShape(16.dp)
+    val specular = colors.topSpecular
 
-    VaultCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .background(
-                        if (item?.playing == true) colors.accentSubtle else colors.elevated,
-                        RoundedCornerShape(11.dp),
+    // Native Android / Spotify-inspired Media Player Widget (single surface tier)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .drawWithContent {
+                drawContent()
+                if (colors.isDark) {
+                    val inset = 16.dp.toPx()
+                    drawLine(
+                        color = specular,
+                        start = Offset(inset, 1.dp.toPx()),
+                        end = Offset(size.width - inset, 1.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
                     )
-                    .border(
-                        1.dp,
-                        if (item?.playing == true) colors.accentBorder else colors.border,
-                        RoundedCornerShape(11.dp),
-                    ),
-                contentAlignment = Alignment.Center,
+                }
+            },
+        shape = shape,
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.border),
+        tonalElevation = 0.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // Track Info Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_vault_music),
-                    contentDescription = null,
-                    tint = if (item?.playing == true) colors.accent else colors.textSecondary,
-                    modifier = Modifier.size(21.dp),
-                )
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = item?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.phase3_no_media),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                item?.artist?.takeIf { it.isNotBlank() }?.let { artist ->
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(if (item?.playing == true) colors.accentSubtle else colors.elevated),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_vault_music),
+                        contentDescription = null,
+                        tint = if (item?.playing == true) colors.accent else colors.textSecondary,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = artist,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
+                        text = item?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.phase3_no_media),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp),
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    item?.artist?.takeIf { it.isNotBlank() }?.let { artist ->
+                        Text(
+                            text = artist,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-            }
-        }
-
-        // Tactile Media Transport Controls
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MediaControlButton(
-                icon = R.drawable.ic_phase_prev,
-                label = R.string.phase3_prev,
-                enabled = hasTrack,
-            ) { media("PREV") }
-
-            MediaControlButton(
-                icon = if (item?.playing == true) R.drawable.ic_phase_pause else R.drawable.ic_phase_play,
-                label = if (item?.playing == true) R.string.phase3_pause else R.string.phase3_play,
-                enabled = hasTrack,
-                primary = true,
-            ) { media("PLAY_PAUSE") }
-
-            MediaControlButton(
-                icon = R.drawable.ic_phase_next,
-                label = R.string.phase3_next,
-                enabled = hasTrack,
-            ) { media("NEXT") }
-
-            MediaControlButton(
-                icon = if (item?.muted == true) R.drawable.ic_phase_muted else R.drawable.ic_phase_sound,
-                label = if (item?.muted == true) R.string.phase3_unmute else R.string.phase3_mute,
-                enabled = item != null,
-                mutedHighlight = item?.muted == true,
-            ) { media("MUTE_TOGGLE") }
-        }
-
-        // Volume label + Custom VaultVolumeSlider
-        val value = if (sliding) volume else item?.volume?.toFloat() ?: 0f
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.phase3_volume, value.roundToInt()),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = TechnicalFont,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = colors.textSecondary,
-                )
                 if (item?.muted == true) {
                     VaultBadge(text = stringResource(R.string.phase3_mute), tone = VaultBadgeTone.Warning)
                 }
             }
-            VaultVolumeSlider(
-                value = value,
-                valueRange = 0f..100f,
-                enabled = item != null,
-                onValueChange = {
-                    volume = it
-                    sliding = true
-                    val now = SystemClock.elapsedRealtime()
-                    if (now - sentAt >= 50) {
-                        media("VOLUME_SET", it.roundToInt())
-                        sentAt = now
-                    }
-                },
-                onValueChangeFinished = {
-                    media("VOLUME_SET", volume.roundToInt())
-                    sliding = false
-                },
+
+            // Centered Native Transport Bar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MediaControlButton(
+                    icon = R.drawable.ic_phase_prev,
+                    label = R.string.phase3_prev,
+                    enabled = hasTrack,
+                ) { media("PREV") }
+
+                MediaControlButton(
+                    icon = if (item?.playing == true) R.drawable.ic_phase_pause else R.drawable.ic_phase_play,
+                    label = if (item?.playing == true) R.string.phase3_pause else R.string.phase3_play,
+                    enabled = hasTrack,
+                    primary = true,
+                ) { media("PLAY_PAUSE") }
+
+                MediaControlButton(
+                    icon = R.drawable.ic_phase_next,
+                    label = R.string.phase3_next,
+                    enabled = hasTrack,
+                ) { media("NEXT") }
+
+                MediaControlButton(
+                    icon = if (item?.muted == true) R.drawable.ic_phase_muted else R.drawable.ic_phase_sound,
+                    label = if (item?.muted == true) R.string.phase3_unmute else R.string.phase3_mute,
+                    enabled = item != null,
+                    mutedHighlight = item?.muted == true,
+                ) { media("MUTE_TOGGLE") }
+            }
+
+            // Subtle hairline before volume bar
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.divider),
             )
+
+            // Slim Inline Volume Control
+            val value = if (sliding) volume else item?.volume?.toFloat() ?: 0f
+            val volumeDesc = stringResource(R.string.phase3_volume, value.roundToInt())
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (item?.muted == true || value.roundToInt() == 0) R.drawable.ic_phase_muted else R.drawable.ic_phase_sound,
+                    ),
+                    contentDescription = null,
+                    tint = if (item?.muted == true) colors.warning else colors.textMuted,
+                    modifier = Modifier.size(16.dp),
+                )
+                VaultVolumeSlider(
+                    value = value,
+                    valueRange = 0f..100f,
+                    enabled = item != null,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { contentDescription = volumeDesc },
+                    onValueChange = {
+                        volume = it
+                        sliding = true
+                        val now = SystemClock.elapsedRealtime()
+                        if (now - sentAt >= 50) {
+                            media("VOLUME_SET", it.roundToInt())
+                            sentAt = now
+                        }
+                    },
+                    onValueChangeFinished = {
+                        media("VOLUME_SET", volume.roundToInt())
+                        sliding = false
+                    },
+                )
+                Text(
+                    text = "${value.roundToInt()}%",
+                    style = VaultMonoStyle.copy(fontSize = 12.5.sp),
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    modifier = Modifier.widthIn(min = 38.dp),
+                )
+            }
         }
     }
 }
@@ -588,28 +636,34 @@ private fun MediaControlButton(
 ) {
     val colors = VaultTheme.colors
     val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.92f else 1f,
+        animationSpec = tween(durationMillis = 100, easing = VaultEaseOut),
+        label = "media_btn_scale",
+    )
     val bg = when {
         primary -> colors.accent
         mutedHighlight -> colors.warningSubtle
-        else -> colors.elevated
+        else -> Color.Transparent
     }
     val tint = when {
         primary -> colors.onAccent
         mutedHighlight -> colors.warning
         else -> colors.textPrimary
     }
-    val border = when {
-        primary -> null
-        mutedHighlight -> BorderStroke(1.dp, colors.warningBorder)
-        else -> BorderStroke(1.dp, colors.border)
-    }
 
-    Surface(
+    Box(
         modifier = Modifier
-            .size(if (primary) 50.dp else 44.dp)
-            .alpha(if (enabled) 1f else 0.4f)
+            .scale(scale)
+            .size(if (primary) 52.dp else 44.dp)
+            .alpha(if (enabled) 1f else 0.36f)
             .clip(CircleShape)
+            .background(bg)
             .clickable(
+                interactionSource = interaction,
+                indication = null,
                 enabled = enabled,
                 role = Role.Button,
                 onClickLabel = stringResource(label),
@@ -618,19 +672,14 @@ private fun MediaControlButton(
                     click()
                 },
             ),
-        shape = CircleShape,
-        color = bg,
-        border = border,
-        tonalElevation = 0.dp,
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = stringResource(label),
-                tint = tint,
-                modifier = Modifier.size(if (primary) 22.dp else 19.dp),
-            )
-        }
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = stringResource(label),
+            tint = tint,
+            modifier = Modifier.size(if (primary) 23.dp else 21.dp),
+        )
     }
 }
 
@@ -667,29 +716,24 @@ internal fun RemoteShortcuts(
     )
 
     if (state.phase != LanPhase.CONNECTED) {
-        VaultCard(elevated = true) {
+        VaultCard(
+            elevated = true,
+            contentPadding = PaddingValues(18.dp),
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(colors.accentSubtle, RoundedCornerShape(10.dp))
-                        .border(1.dp, colors.accentBorder, RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_link),
-                        contentDescription = null,
-                        tint = colors.accent,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_link),
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(22.dp),
+                )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = stringResource(R.string.ui_remote_disconnected_title),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                         color = colors.textPrimary,
                     )
                     Text(
@@ -720,30 +764,23 @@ internal fun RemoteShortcuts(
     if (!state.inputEnabled) {
         VaultCard(
             elevated = true,
+            contentPadding = PaddingValues(18.dp),
             borderColor = colors.warningBorder,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(colors.warningSubtle, RoundedCornerShape(10.dp))
-                        .border(1.dp, colors.warningBorder, RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_vault_alert),
-                        contentDescription = null,
-                        tint = colors.warning,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_vault_alert),
+                    contentDescription = null,
+                    tint = colors.warning,
+                    modifier = Modifier.size(22.dp),
+                )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = stringResource(R.string.ui_remote_blocked_title),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                         color = colors.textPrimary,
                     )
                     Text(
@@ -891,10 +928,7 @@ private fun TrackpadDialog(close: () -> Unit) {
                         )
                         Text(
                             text = "${(sensitivity * 100).roundToInt()}%",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = TechnicalFont,
-                                fontFeatureSettings = "tnum",
-                            ),
+                            style = VaultMonoStyle.copy(fontSize = 12.5.sp),
                             color = colors.textPrimary,
                         )
                     }

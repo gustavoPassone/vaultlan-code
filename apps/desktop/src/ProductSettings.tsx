@@ -4,7 +4,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Blog, type FeedLocale } from "./blog";
-import { Card, Select, Switch, useToast } from "./components/ui";
+import { InsetGroup, InsetRow, SectionHeading, Select, Switch, useToast } from "./components/ui";
 import { changeLanguage, languages, saveTheme, themePreference, themes, type Theme } from "./i18n";
 
 export function useTheme() {
@@ -90,13 +90,14 @@ export function ProductSettings({
   }));
 
   return (
-    <Card
-      title={t("ui.settingsAppearanceTitle")}
-      helpText={t("ui.helpAppearance")}
-      icon={<SlidersHorizontal size={17} strokeWidth={1.75} />}
-    >
-      <div className="grid gap-4">
-        <div className="grid gap-3 sm:grid-cols-2">
+    <section aria-label={t("ui.settingsAppearanceTitle")}>
+      <SectionHeading
+        title={t("ui.settingsAppearanceTitle")}
+        icon={<SlidersHorizontal size={16} strokeWidth={1.75} />}
+        helpText={t("ui.helpAppearance")}
+      />
+      <InsetGroup>
+        <InsetRow className="grid gap-3 sm:grid-cols-2">
           <Select
             label={t("language")}
             value={locale}
@@ -121,15 +122,18 @@ export function ProductSettings({
               }
             }}
           />
-        </div>
+        </InsetRow>
 
-        <div className="grid divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)] pt-2">
+        <InsetRow>
           <Switch
             checked={autostart ?? false}
             disabled={busy || autostart === undefined}
             label={t("phase4.autostart")}
             onChange={(enabled) => void changeAutostart(enabled)}
           />
+        </InsetRow>
+
+        <InsetRow>
           <Switch
             checked={blog.notify}
             disabled={blog.notifyBusy || !isTauri()}
@@ -138,8 +142,8 @@ export function ProductSettings({
               void blog.setNotify(enabled).then(() => toast.success(t("ui.settingsSaved")));
             }}
           />
-        </div>
-      </div>
-    </Card>
+        </InsetRow>
+      </InsetGroup>
+    </section>
   );
 }

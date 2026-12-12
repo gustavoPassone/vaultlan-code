@@ -23,7 +23,17 @@ import {
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, ConfirmModal, Modal, Select, useToast } from "../components/ui";
+import {
+  Badge,
+  Button,
+  ConfirmModal,
+  InsetGroup,
+  InsetRow,
+  Modal,
+  SectionHeading,
+  Select,
+  useToast,
+} from "../components/ui";
 import { errorKey, useTrustedPeers, type Grant, type Peer, type Policy, type Snapshot } from "./api";
 import type { ControlsState } from "./PhaseThree";
 
@@ -104,7 +114,7 @@ export function PairingPrompt({ snapshot }: { snapshot: Snapshot }) {
   );
 }
 
-function CopyField({
+function CopyListRow({
   label,
   displayValue,
   copyValue,
@@ -138,17 +148,15 @@ function CopyField({
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
+    <InsetRow className="flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <span className="block text-[0.71875rem] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          {label}
-        </span>
-        <span className="font-tabular mt-0.5 block truncate text-[0.96875rem] font-semibold text-[var(--text-primary)]">
+        <span className="block text-[0.71875rem] font-medium text-[var(--text-muted)]">{label}</span>
+        <span className="font-tabular mt-0.5 block truncate text-[0.96875rem] font-medium text-[var(--text-primary)]">
           {displayValue}
         </span>
       </div>
       <Button
-        variant="secondary"
+        variant="ghost"
         size="icon"
         data-copied={copied}
         title={copyAriaLabel}
@@ -160,7 +168,7 @@ function CopyField({
           <Check className="vault-copy-done" size={15} strokeWidth={1.85} aria-hidden="true" />
         </span>
       </Button>
-    </div>
+    </InsetRow>
   );
 }
 
@@ -205,58 +213,55 @@ export function TrustedDevicesCard({
   }
 
   return (
-    <>
-      <Card
+    <section className={className} aria-label={t("lan.trusted")}>
+      <SectionHeading
         title={t("lan.trusted")}
+        icon={<Smartphone size={16} strokeWidth={1.75} />}
         helpText={helpText}
-        icon={<Smartphone size={17} strokeWidth={1.75} />}
-        className={className}
-      >
+      />
+      <InsetGroup>
         {peers.length === 0 ? (
-          <p className="m-0 text-[0.84375rem] text-[var(--text-secondary)]">{t("lan.noPeers")}</p>
+          <InsetRow>
+            <p className="m-0 text-[0.84375rem] text-[var(--text-secondary)]">{t("lan.noPeers")}</p>
+          </InsetRow>
         ) : (
-          <ul className="grid list-none gap-2.5 p-0">
-            {peers.map((peer) => {
-              const isCurrent = snapshot.peer?.device_id === peer.device_id;
-              return (
-                <li
-                  key={peer.device_id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-3"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <strong className="truncate text-[0.875rem] font-semibold text-[var(--text-primary)]">
-                        {peer.device_name}
-                      </strong>
-                      {isCurrent && (
-                        <Badge variant="connected" dot>
-                          {t("ui.activeNow")}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="mt-0.5 mb-0 text-[0.75rem] text-[var(--text-secondary)]">
-                      {t("lan.pairedAt", { date: formatDate(peer.paired_at) })} ·{" "}
-                      {t("lan.lastSeen", { date: formatDate(peer.last_seen_at) })}
-                    </p>
+          peers.map((peer) => {
+            const isCurrent = snapshot.peer?.device_id === peer.device_id;
+            return (
+              <InsetRow key={peer.device_id} className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <strong className="truncate text-[0.875rem] font-semibold text-[var(--text-primary)]">
+                      {peer.device_name}
+                    </strong>
+                    {isCurrent && (
+                      <Badge variant="connected" dot>
+                        {t("ui.activeNow")}
+                      </Badge>
+                    )}
                   </div>
-                  <Button
-                    variant="danger-subtle"
-                    size="sm"
-                    disabled={pending}
-                    onClick={() => {
-                      setError(undefined);
-                      setSelected(peer);
-                    }}
-                  >
-                    <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
-                    {t("lan.revoke")}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
+                  <p className="mt-0.5 mb-0 text-[0.75rem] text-[var(--text-secondary)]">
+                    {t("lan.pairedAt", { date: formatDate(peer.paired_at) })} ·{" "}
+                    {t("lan.lastSeen", { date: formatDate(peer.last_seen_at) })}
+                  </p>
+                </div>
+                <Button
+                  variant="danger-subtle"
+                  size="sm"
+                  disabled={pending}
+                  onClick={() => {
+                    setError(undefined);
+                    setSelected(peer);
+                  }}
+                >
+                  <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
+                  {t("lan.revoke")}
+                </Button>
+              </InsetRow>
+            );
+          })
         )}
-      </Card>
+      </InsetGroup>
 
       <ConfirmModal
         open={!!selected}
@@ -271,7 +276,7 @@ export function TrustedDevicesCard({
         }}
         onConfirm={() => void confirmRevoke()}
       />
-    </>
+    </section>
   );
 }
 
@@ -378,117 +383,112 @@ export function PairingScreen({
       value,
     );
 
+  // CONNECTED: Clean Device Header + Quick Switch + Inset Grouped Authorized Devices
   if (isConnected && snapshot.peer) {
     const status = snapshot.deviceStatus;
     return (
-      <div className="grid gap-4">
-        <div className="grid gap-4 lg:grid-cols-12">
-          <Card
-            elevated
-            title={t("ui.activeSessionTitle")}
-            icon={<ShieldCheck size={17} strokeWidth={1.75} />}
-            className="lg:col-span-7"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
-              <div className="flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--status-connected-border)] bg-[var(--status-connected-subtle)] text-[var(--status-connected)]"
-                >
-                  <Smartphone size={20} strokeWidth={1.75} />
-                </span>
-                <div>
-                  <h3 className="m-0 font-[var(--font-display)] text-[1.0625rem] font-bold text-[var(--text-primary)]">
-                    {snapshot.peer.device_name}
-                  </h3>
-                  <p className="mt-0.5 mb-0 flex items-center gap-2 font-tabular text-[0.78125rem] text-[var(--text-secondary)]">
-                    <span>{t("ui.localIpLabel")}:</span>
-                    <span className="text-[var(--text-primary)]">{snapshot.peerIp ?? t("ui.localNetwork")}</span>
-                  </p>
+      <div className="grid gap-6">
+        <div className="grid items-start gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <SectionHeading title={t("ui.activeSessionTitle")} icon={<ShieldCheck size={16} strokeWidth={1.75} />} />
+            <InsetGroup elevated>
+              <InsetRow className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--status-connected-badge-bg)] text-[var(--status-connected-badge-text)]"
+                  >
+                    <Smartphone size={19} strokeWidth={1.75} />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="m-0 truncate font-[var(--font-display)] text-[1.0625rem] font-bold tracking-[-0.03em] text-[var(--text-primary)]">
+                      {snapshot.peer.device_name}
+                    </h3>
+                    <p className="mt-0.5 mb-0 font-tabular text-[0.78125rem] text-[var(--text-secondary)]">
+                      {snapshot.peerIp ?? t("ui.localNetwork")}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={sessionBusy}
+                    onClick={() => void runSessionAction("send_encrypted_ping")}
+                  >
+                    <Activity size={14} strokeWidth={1.75} aria-hidden="true" />
+                    {t("lan.testPing")}
+                  </Button>
+                  <Button
+                    variant="danger-subtle"
+                    size="sm"
+                    disabled={sessionBusy}
+                    onClick={() => void runSessionAction("disconnect_current")}
+                  >
+                    <Unplug size={14} strokeWidth={1.75} aria-hidden="true" />
+                    {t("ui.disconnectNow")}
+                  </Button>
+                </div>
+              </InsetRow>
+
+              <div className="grid grid-cols-3 divide-x divide-[var(--divider-subtle)] border-t border-[var(--divider-subtle)]">
+                <div className="px-4 py-3">
+                  <span className="block text-[0.71875rem] text-[var(--text-muted)]">{t("lan.battery")}</span>
+                  <span
+                    className={`font-tabular mt-0.5 block text-[1rem] font-medium ${
+                      status && status.batteryLevel < 15 ? "text-[var(--status-warning)]" : "text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {status
+                      ? new Intl.NumberFormat(locale, { style: "percent" }).format(status.batteryLevel / 100)
+                      : t("lan.pending")}
+                  </span>
+                </div>
+                <div className="px-4 py-3">
+                  <span className="block text-[0.71875rem] text-[var(--text-muted)]">{t("lan.space")}</span>
+                  <span className="font-tabular mt-0.5 block text-[1rem] font-medium text-[var(--text-primary)]">
+                    {status ? formatUnit(status.freeStorageBytes / 1e9, "gigabyte") : t("lan.pending")}
+                  </span>
+                </div>
+                <div className="px-4 py-3">
+                  <span className="block text-[0.71875rem] text-[var(--text-muted)]">{t("lan.latency")}</span>
+                  <span className="font-tabular mt-0.5 block text-[1rem] font-medium text-[var(--text-primary)]">
+                    {snapshot.latencyMs === null ? t("lan.pending") : formatUnit(snapshot.latencyMs, "millisecond")}
+                  </span>
                 </div>
               </div>
-              {snapshot.latencyMs !== null && (
-                <Badge variant="neutral">
-                  <Activity size={12} strokeWidth={1.75} aria-hidden="true" />
-                  <span className="font-tabular">{formatUnit(snapshot.latencyMs, "millisecond")}</span>
-                </Badge>
-              )}
-            </div>
+            </InsetGroup>
+          </div>
 
-            <div className="mt-3.5 grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-                <span className="text-[0.75rem] font-medium text-[var(--text-secondary)]">{t("lan.battery")}</span>
-                <p
-                  className={`font-tabular mt-1 mb-0 text-[1.0625rem] font-semibold ${
-                    status && status.batteryLevel < 15 ? "text-[var(--status-warning)]" : "text-[var(--text-primary)]"
-                  }`}
+          <div className="lg:col-span-5">
+            <SectionHeading title={t("ui.pairAnotherTitle")} icon={<QrCode size={16} strokeWidth={1.75} />} />
+            <InsetGroup>
+              <InsetRow>
+                <p className="mt-0 mb-3 text-[0.8125rem] leading-relaxed text-[var(--text-secondary)]">
+                  {t("ui.pairAnotherHint")}
+                </p>
+                <ol className="m-0 mb-4 grid list-none gap-2 p-0 text-[0.8125rem] text-[var(--text-secondary)]">
+                  {[t("ui.pairAnotherStep1"), t("ui.pairAnotherStep2"), t("ui.pairAnotherStep3")].map((step, i) => (
+                    <li key={step} className="flex items-start gap-2.5">
+                      <span className="font-tabular mt-0.5 text-[0.75rem] font-semibold text-[var(--accent-text)]">
+                        {i + 1}.
+                      </span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+                <Button
+                  variant="primary"
+                  className="w-full"
+                  disabled={sessionBusy}
+                  onClick={() => void runSessionAction("disconnect_current", true)}
                 >
-                  {status
-                    ? new Intl.NumberFormat(locale, { style: "percent" }).format(status.batteryLevel / 100)
-                    : t("lan.pending")}
-                  {status?.isCharging && (
-                    <span className="ml-1.5 text-[0.75rem] font-normal text-[var(--text-secondary)]">
-                      · {t("lan.charging")}
-                    </span>
-                  )}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-                <span className="text-[0.75rem] font-medium text-[var(--text-secondary)]">{t("lan.space")}</span>
-                <p className="font-tabular mt-1 mb-0 text-[1.0625rem] font-semibold text-[var(--text-primary)]">
-                  {status ? formatUnit(status.freeStorageBytes / 1e9, "gigabyte") : t("lan.pending")}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button
-                variant="secondary"
-                disabled={sessionBusy}
-                onClick={() => void runSessionAction("send_encrypted_ping")}
-              >
-                <Activity size={15} strokeWidth={1.75} aria-hidden="true" />
-                {t("lan.testPing")}
-              </Button>
-              <Button
-                variant="danger-subtle"
-                disabled={sessionBusy}
-                onClick={() => void runSessionAction("disconnect_current")}
-              >
-                <Unplug size={15} strokeWidth={1.75} aria-hidden="true" />
-                {t("ui.disconnectNow")}
-              </Button>
-            </div>
-          </Card>
-
-          <Card
-            title={t("ui.pairAnotherTitle")}
-            icon={<QrCode size={17} strokeWidth={1.75} />}
-            className="lg:col-span-5"
-          >
-            <p className="mt-0 mb-3 text-[0.8125rem] leading-relaxed text-[var(--text-secondary)]">
-              {t("ui.pairAnotherHint")}
-            </p>
-            <ol className="m-0 mb-4 grid list-none gap-2 p-0 text-[0.8125rem] text-[var(--text-secondary)]">
-              {[t("ui.pairAnotherStep1"), t("ui.pairAnotherStep2"), t("ui.pairAnotherStep3")].map((step, i) => (
-                <li key={step} className="flex items-start gap-2.5">
-                  <span className="font-tabular mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[0.71875rem] font-bold text-[var(--accent-text)]">
-                    {i + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-            <Button
-              variant="primary"
-              className="w-full"
-              disabled={sessionBusy}
-              onClick={() => void runSessionAction("disconnect_current", true)}
-            >
-              <RefreshCw size={15} strokeWidth={1.75} aria-hidden="true" />
-              {t("ui.disconnectAndPair")}
-            </Button>
-          </Card>
+                  <RefreshCw size={15} strokeWidth={1.75} aria-hidden="true" />
+                  {t("ui.disconnectAndPair")}
+                </Button>
+              </InsetRow>
+            </InsetGroup>
+          </div>
         </div>
 
         <TrustedDevicesCard snapshot={snapshot} peers={peers} onRevoke={removePeer} />
@@ -496,7 +496,7 @@ export function PairingScreen({
     );
   }
 
-  // DISCONNECTED STATE: 2-Column Layout Always Visible (QR Code Left + Manual Pairing Always Open Right)
+  // DISCONNECTED: Clean Side-by-Side Split Assistant (QR Left + Copyable Inset List Right)
   const seconds = Math.ceil(remaining / 1000);
   const clock = new Intl.NumberFormat(locale, {
     style: "unit",
@@ -507,11 +507,11 @@ export function PairingScreen({
   const issue = snapshot.pairingResult;
 
   return (
-    <div ref={pulseScope} className="grid gap-4">
+    <div ref={pulseScope} className="grid gap-6">
       {(!snapshot.hasLan || snapshot.phase !== "ready" || issue) && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-warning-subtle)] px-3.5 py-2.5 text-[0.8125rem] font-medium text-[var(--text-primary)]"
+          className="flex items-center gap-2.5 border-b border-[var(--status-warning-border)] pb-2.5 text-[0.8125rem] font-medium text-[var(--status-warning)]"
         >
           <span>
             {t(
@@ -531,157 +531,150 @@ export function PairingScreen({
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        {/* Left Column: Quick Pairing (QR Code) */}
-        <Card
-          elevated
-          title={t("ui.qrCardTitle")}
-          icon={<QrCode size={17} strokeWidth={1.75} />}
-          action={
-            <Button
-              variant={activeGrant ? "secondary" : "primary"}
-              size="sm"
-              disabled={!canGenerate || pending}
-              onClick={() => void generate()}
-            >
-              <RefreshCw
-                size={14}
-                strokeWidth={1.75}
-                aria-hidden="true"
-                className={pending ? "animate-spin" : undefined}
-              />
-              {t(grant ? "lan.regenerate" : "lan.generate")}
-            </Button>
-          }
-          className="lg:col-span-6"
-        >
-          <div className="flex flex-col items-center">
-            <div className="relative flex h-[220px] w-[220px] items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-white p-3 shadow-sm">
-              {activeGrant ? (
-                <QRCodeSVG
-                  value={JSON.stringify(activeGrant.qr)}
-                  title={t("lan.qrLabel")}
-                  width={192}
-                  height={192}
-                  marginSize={2}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        {/* Left: Quick Pairing (QR Code) */}
+        <div className="lg:col-span-6">
+          <SectionHeading
+            title={t("ui.qrCardTitle")}
+            icon={<QrCode size={16} strokeWidth={1.75} />}
+            action={
+              <Button
+                variant={activeGrant ? "secondary" : "primary"}
+                size="sm"
+                disabled={!canGenerate || pending}
+                onClick={() => void generate()}
+              >
+                <RefreshCw
+                  size={14}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className={pending ? "animate-spin" : undefined}
                 />
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-3 px-4 text-center text-[#111317]">
-                  <QrCode size={36} strokeWidth={1.5} className="text-[#6B7280]" aria-hidden="true" />
-                  <p className="m-0 text-[0.8125rem] font-medium text-[#4B5563]">
-                    {t(grant ? "lan.expired" : !snapshot.hasLan ? "lan.noLan" : "lan.scanHint")}
-                  </p>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabled={!canGenerate || pending}
-                    onClick={() => void generate()}
+                {t(grant ? "lan.regenerate" : "lan.generate")}
+              </Button>
+            }
+          />
+          <InsetGroup elevated>
+            <InsetRow className="flex flex-col items-center py-6">
+              <div className="flex h-[212px] w-[212px] items-center justify-center rounded-xl bg-white p-3">
+                {activeGrant ? (
+                  <QRCodeSVG
+                    value={JSON.stringify(activeGrant.qr)}
+                    title={t("lan.qrLabel")}
+                    width={188}
+                    height={188}
+                    marginSize={2}
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-3 px-4 text-center text-[#111317]">
+                    <QrCode size={34} strokeWidth={1.5} className="text-[#6B7280]" aria-hidden="true" />
+                    <p className="m-0 text-[0.8125rem] font-medium text-[#4B5563]">
+                      {t(grant ? "lan.expired" : !snapshot.hasLan ? "lan.noLan" : "lan.scanHint")}
+                    </p>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={!canGenerate || pending}
+                      onClick={() => void generate()}
+                    >
+                      <RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />
+                      {t(grant ? "lan.regenerate" : "lan.generate")}
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {activeGrant && (
+                <div className="mt-4 w-full max-w-[17rem]">
+                  <div className="mb-1.5 flex items-center justify-between text-[0.78125rem]">
+                    <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+                      <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+                        <span className="pairing-pulse-ring absolute inset-0 rounded-full bg-[var(--accent-primary)]" />
+                        <span className="relative h-2 w-2 rounded-full bg-[var(--accent-primary)]" />
+                      </span>
+                      {t("lan.expires")}
+                    </span>
+                    <span className="font-tabular font-medium text-[var(--text-primary)]">{clock}</span>
+                  </div>
+                  <div
+                    className="h-1 w-full overflow-hidden rounded-full bg-[var(--bg-surface-active)]"
+                    role="progressbar"
+                    aria-label={t("lan.expires")}
+                    aria-valuemin={0}
+                    aria-valuemax={60}
+                    aria-valuenow={seconds}
                   >
-                    <RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />
-                    {t(grant ? "lan.regenerate" : "lan.generate")}
-                  </Button>
+                    <div
+                      className="h-full origin-left rounded-full bg-[var(--accent-primary)] transition-transform duration-200 linear"
+                      style={{ transform: `scaleX(${remaining / 60_000})` }}
+                    />
+                  </div>
                 </div>
               )}
-            </div>
+            </InsetRow>
 
-            {activeGrant && (
-              <div className="mt-4 w-full max-w-[18rem]">
-                <div className="mb-1.5 flex items-center justify-between text-[0.78125rem]">
-                  <span className="flex items-center gap-2 text-[var(--text-secondary)]">
-                    <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-                      <span className="pairing-pulse-ring absolute inset-0 rounded-full bg-[var(--accent-primary)]" />
-                      <span className="relative h-2 w-2 rounded-full bg-[var(--accent-primary)]" />
+            <InsetRow>
+              <ol className="m-0 grid list-none gap-1.5 p-0 text-[0.8125rem] text-[var(--text-secondary)]">
+                {[t("ui.qrStep1"), t("ui.qrStep2"), t("ui.qrStep3")].map((step, index) => (
+                  <li key={step} className="flex items-start gap-2.5">
+                    <span className="font-tabular text-[0.75rem] font-semibold text-[var(--accent-text)]">
+                      {index + 1}.
                     </span>
-                    {t("lan.expires")}
-                  </span>
-                  <span className="font-tabular font-semibold text-[var(--text-primary)]">{clock}</span>
-                </div>
-                <div
-                  className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-active)]"
-                  role="progressbar"
-                  aria-label={t("lan.expires")}
-                  aria-valuemin={0}
-                  aria-valuemax={60}
-                  aria-valuenow={seconds}
-                >
-                  <div
-                    className="h-full origin-left rounded-full bg-[var(--accent-primary)] transition-transform duration-200 linear"
-                    style={{ transform: `scaleX(${remaining / 60_000})` }}
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </InsetRow>
+          </InsetGroup>
+        </div>
+
+        {/* Right: Manual Pairing (Always Open Copyable Inset List — Zero Stacked Boxes) */}
+        <div className="lg:col-span-6">
+          <SectionHeading title={t("ui.manualCardTitle")} icon={<KeyRound size={16} strokeWidth={1.75} />} />
+          <InsetGroup>
+            <InsetRow>
+              <p className="m-0 text-[0.8125rem] text-[var(--text-secondary)]">{t("ui.manualWhenToUse")}</p>
+            </InsetRow>
+
+            {activeGrant ? (
+              <>
+                {activeGrant.ips.map((ip) => (
+                  <CopyListRow
+                    key={ip}
+                    label={t("lan.address")}
+                    displayValue={ip}
+                    copyValue={ip}
+                    copyAriaLabel={t("lan.copyAddress", { ip })}
+                    toastMessage={t("ui.copiedIp")}
                   />
-                </div>
-                <p className="mt-2 mb-0 text-center text-[0.75rem] text-[var(--text-muted)]">
-                  {t("ui.qrWaitingPulse")}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <ol className="mt-5 mb-0 grid list-none gap-2 border-t border-[var(--border-hairline)] pt-4 p-0 text-[0.8125rem] text-[var(--text-secondary)]">
-            {[t("ui.qrStep1"), t("ui.qrStep2"), t("ui.qrStep3")].map((step, index) => (
-              <li key={step} className="flex items-start gap-2.5">
-                <span className="font-tabular mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[0.71875rem] font-bold text-[var(--accent-text)]">
-                  {index + 1}
-                </span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-        </Card>
-
-        {/* Right Column: Manual Pairing (ALWAYS OPEN — Never Hidden!) */}
-        <Card
-          title={t("ui.manualCardTitle")}
-          icon={<KeyRound size={17} strokeWidth={1.75} />}
-          className="lg:col-span-6"
-        >
-          <p className="mt-0 mb-3.5 text-[0.8125rem] leading-relaxed text-[var(--text-secondary)]">
-            {t("ui.manualWhenToUse")}
-          </p>
-
-          {activeGrant ? (
-            <div className="grid gap-2.5">
-              {activeGrant.ips.map((ip) => (
-                <CopyField
-                  key={ip}
-                  label={t("lan.address")}
-                  displayValue={ip}
-                  copyValue={ip}
-                  copyAriaLabel={t("lan.copyAddress", { ip })}
-                  toastMessage={t("ui.copiedIp")}
+                ))}
+                <CopyListRow
+                  label={t("lan.port")}
+                  displayValue={String(activeGrant.port)}
+                  copyValue={String(activeGrant.port)}
+                  copyAriaLabel={t("lan.copyPort")}
+                  toastMessage={t("ui.copiedPort")}
                 />
-              ))}
-              <CopyField
-                label={t("lan.port")}
-                displayValue={String(activeGrant.port)}
-                copyValue={String(activeGrant.port)}
-                copyAriaLabel={t("lan.copyPort")}
-                toastMessage={t("ui.copiedPort")}
-              />
-              <CopyField
-                label={t("lan.pin")}
-                displayValue={`${activeGrant.manualPin.slice(0, 3)}-${activeGrant.manualPin.slice(3)}`}
-                copyValue={activeGrant.manualPin}
-                copyAriaLabel={t("lan.copyPin")}
-                toastMessage={t("ui.copiedPin")}
-              />
-            </div>
-          ) : (
-            <div className="grid gap-2.5">
-              {[t("lan.address"), t("lan.port"), t("lan.pin")].map((fieldLabel) => (
-                <div
-                  key={fieldLabel}
-                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 opacity-60"
-                >
-                  <span className="block text-[0.71875rem] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                    {fieldLabel}
-                  </span>
-                  <span className="font-tabular mt-0.5 block text-[0.9375rem] text-[var(--text-muted)]">---</span>
-                </div>
-              ))}
-              <p className="mt-1 mb-0 text-[0.78125rem] text-[var(--text-secondary)]">{t("ui.manualUnavailable")}</p>
-            </div>
-          )}
-        </Card>
+                <CopyListRow
+                  label={t("lan.pin")}
+                  displayValue={`${activeGrant.manualPin.slice(0, 3)}-${activeGrant.manualPin.slice(3)}`}
+                  copyValue={activeGrant.manualPin}
+                  copyAriaLabel={t("lan.copyPin")}
+                  toastMessage={t("ui.copiedPin")}
+                />
+              </>
+            ) : (
+              <>
+                {[t("lan.address"), t("lan.port"), t("lan.pin")].map((fieldLabel) => (
+                  <InsetRow key={fieldLabel} className="opacity-55">
+                    <span className="block text-[0.71875rem] font-medium text-[var(--text-muted)]">{fieldLabel}</span>
+                    <span className="font-tabular mt-0.5 block text-[0.9375rem] text-[var(--text-muted)]">---</span>
+                  </InsetRow>
+                ))}
+              </>
+            )}
+          </InsetGroup>
+        </div>
       </div>
 
       {peers.length > 0 && <TrustedDevicesCard snapshot={snapshot} peers={peers} onRevoke={removePeer} />}
@@ -689,6 +682,7 @@ export function PairingScreen({
   );
 }
 
+// Subtle borderless Sidebar Footer Status (single 1px top hairline only!)
 export function ConnectionIndicator({ snapshot }: { snapshot: Snapshot }) {
   const { t, i18n } = useTranslation();
   const name = snapshot.peer?.device_name;
@@ -705,36 +699,36 @@ export function ConnectionIndicator({ snapshot }: { snapshot: Snapshot }) {
   return (
     <div
       aria-live="polite"
-      className="mt-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5"
+      className="mt-auto border-t border-[var(--divider-subtle)] px-2 pt-3 pb-1"
     >
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
           className={`h-2 w-2 shrink-0 rounded-full ${
-            name ? "bg-[var(--status-connected)]" : "bg-[var(--text-muted)]"
+            name ? "bg-[var(--status-connected-badge-dot)]" : "bg-[var(--text-muted)]"
           }`}
         />
         <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold text-[var(--text-primary)]">
           {name ?? t("lan.notConnected")}
         </span>
         {latencyText && (
-          <span className="font-tabular rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[0.6875rem] font-semibold text-[var(--text-secondary)]">
+          <span className="font-tabular text-[0.71875rem] font-medium text-[var(--text-secondary)]">
             {latencyText}
           </span>
         )}
       </div>
-      <div className="mt-1.5 flex items-center gap-1.5 text-[0.71875rem] text-[var(--text-secondary)]">
+      <div className="mt-1 flex items-center gap-1.5 text-[0.71875rem] text-[var(--text-muted)]">
         {name ? (
           <>
-            <ShieldCheck size={13} strokeWidth={1.75} className="shrink-0 text-[var(--status-connected)]" aria-hidden="true" />
+            <ShieldCheck size={12} strokeWidth={1.75} className="shrink-0 text-[var(--status-connected-badge-dot)]" aria-hidden="true" />
             <span className="truncate">{t("sidebar.tlsActive")}</span>
           </>
         ) : (
           <>
             {snapshot.hasLan ? (
-              <Wifi size={13} strokeWidth={1.75} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+              <Wifi size={12} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
             ) : (
-              <WifiOff size={13} strokeWidth={1.75} className="shrink-0 text-[var(--status-warning)]" aria-hidden="true" />
+              <WifiOff size={12} strokeWidth={1.75} className="shrink-0 text-[var(--status-warning)]" aria-hidden="true" />
             )}
             <span className="truncate">{t(snapshot.hasLan ? "sidebar.standby" : "lan.noLan")}</span>
           </>
@@ -744,6 +738,7 @@ export function ConnectionIndicator({ snapshot }: { snapshot: Snapshot }) {
   );
 }
 
+// Dashboard Top: ONE unified surface with Telemetry Strip separated by 1px vertical dividers (Zero 3 sub-cards!)
 export function ConnectedDeviceHero({
   snapshot,
   controls,
@@ -787,25 +782,28 @@ export function ConnectedDeviceHero({
   const battery = status ? Math.min(100, Math.max(0, status.batteryLevel)) : null;
   const batteryLow = battery !== null && battery < 15;
   const freeGb = status ? status.freeStorageBytes / 1e9 : null;
-  const storageFill = freeGb !== null ? Math.min(100, Math.max(8, (freeGb / 128) * 100)) : 0;
 
   return (
-    <Card elevated aria-label={t("lan.connection")}>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-center gap-3.5">
+    <InsetGroup elevated aria-label={t("lan.connection")}>
+      {/* Upper Band: Identity + Quick Session Actions */}
+      <InsetRow className="flex flex-wrap items-center justify-between gap-4 py-4">
+        <div className="flex min-w-0 items-center gap-3.5">
           <span
             aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--status-connected-border)] bg-[var(--status-connected-subtle)] text-[var(--status-connected)]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--status-connected-badge-bg)] text-[var(--status-connected-badge-text)]"
           >
-            <Smartphone size={22} strokeWidth={1.75} />
+            <Smartphone size={21} strokeWidth={1.75} />
           </span>
-          <div>
-            <h2 className="m-0 font-[var(--font-display)] text-[1.125rem] font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+          <div className="min-w-0">
+            <h2 className="m-0 truncate font-[var(--font-display)] text-[1.1875rem] font-bold tracking-[-0.03em] text-[var(--text-primary)]">
               {name}
             </h2>
-            <p className="mt-1 mb-0 font-tabular text-[0.78125rem] text-[var(--text-secondary)]">
-              {snapshot.peerIp ? `${t("ui.localIpLabel")}: ${snapshot.peerIp}` : t("sidebar.localOnly")}
-            </p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2 font-tabular text-[0.78125rem] text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--status-connected-badge-dot)]" />
+                <span>{snapshot.peerIp ?? t("sidebar.localOnly")}</span>
+              </span>
+            </div>
           </div>
         </div>
 
@@ -835,31 +833,30 @@ export function ConnectedDeviceHero({
             {t("lan.disconnect")}
           </Button>
         </div>
-      </div>
+      </InsetRow>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        {/* Battery Gauge */}
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-          <div className="flex items-center justify-between text-[0.75rem] text-[var(--text-secondary)]">
-            <span className="flex items-center gap-1.5 font-medium">
-              {status?.isCharging ? (
-                <BatteryCharging size={14} strokeWidth={1.75} className="text-[var(--status-connected)]" aria-hidden="true" />
-              ) : (
-                <Battery
-                  size={14}
-                  strokeWidth={1.75}
-                  className={batteryLow ? "text-[var(--status-warning)]" : "text-[var(--text-muted)]"}
-                  aria-hidden="true"
-                />
-              )}
-              {t("lan.battery")}
-            </span>
+      {/* Lower Band: Clean Telemetry Strip separated ONLY by subtle 1px vertical dividers */}
+      <div className="grid grid-cols-1 divide-y divide-[var(--divider-subtle)] border-t border-[var(--divider-subtle)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {/* Battery */}
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5 sm:block">
+          <div className="flex items-center gap-1.5 text-[0.75rem] font-medium text-[var(--text-muted)]">
+            {status?.isCharging ? (
+              <BatteryCharging size={14} strokeWidth={1.75} className="text-[var(--status-connected-badge-dot)]" aria-hidden="true" />
+            ) : (
+              <Battery
+                size={14}
+                strokeWidth={1.75}
+                className={batteryLow ? "text-[var(--status-warning)]" : "text-[var(--text-muted)]"}
+                aria-hidden="true"
+              />
+            )}
+            <span>{t("lan.battery")}</span>
             {status?.isCharging && (
-              <span className="text-[0.71875rem] font-medium text-[var(--status-connected)]">{t("lan.charging")}</span>
+              <span className="text-[0.71875rem] text-[var(--status-connected-badge-text)]">· {t("lan.charging")}</span>
             )}
           </div>
           <p
-            className={`font-tabular mt-1.5 mb-2 text-[1.125rem] font-semibold ${
+            className={`font-tabular m-0 text-[1.375rem] font-medium tracking-[-0.02em] sm:mt-1 ${
               batteryLow ? "text-[var(--status-warning)]" : "text-[var(--text-primary)]"
             }`}
           >
@@ -867,63 +864,31 @@ export function ConnectedDeviceHero({
               ? new Intl.NumberFormat(locale, { style: "percent" }).format(battery / 100)
               : t("lan.pending")}
           </p>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-active)]">
-            <div
-              className="h-full origin-left rounded-full transition-transform duration-300 ease-out"
-              style={{
-                transform: `scaleX(${(battery ?? 0) / 100})`,
-                background: batteryLow
-                  ? "var(--status-warning)"
-                  : status?.isCharging
-                    ? "var(--status-connected)"
-                    : "var(--accent-primary)",
-              }}
-            />
-          </div>
         </div>
 
-        {/* Free Storage Gauge */}
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-          <div className="flex items-center gap-1.5 text-[0.75rem] font-medium text-[var(--text-secondary)]">
-            <HardDrive size={14} strokeWidth={1.75} className="text-[var(--text-muted)]" aria-hidden="true" />
-            {t("lan.space")}
+        {/* Free Storage */}
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5 sm:block">
+          <div className="flex items-center gap-1.5 text-[0.75rem] font-medium text-[var(--text-muted)]">
+            <HardDrive size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>{t("lan.space")}</span>
           </div>
-          <p className="font-tabular mt-1.5 mb-2 text-[1.125rem] font-semibold text-[var(--text-primary)]">
+          <p className="font-tabular m-0 text-[1.375rem] font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:mt-1">
             {freeGb !== null ? formatUnit(freeGb, "gigabyte") : t("lan.pending")}
           </p>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-active)]">
-            <div
-              className="h-full origin-left rounded-full bg-[var(--accent-primary)] opacity-85 transition-transform duration-300 ease-out"
-              style={{ transform: `scaleX(${storageFill / 100})` }}
-            />
-          </div>
         </div>
 
-        {/* Latency Metric */}
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-          <div className="flex items-center justify-between text-[0.75rem] font-medium text-[var(--text-secondary)]">
-            <span className="flex items-center gap-1.5">
-              <Activity size={14} strokeWidth={1.75} className="text-[var(--text-muted)]" aria-hidden="true" />
-              {t("lan.latency")}
-            </span>
-            <span className="text-[0.6875rem] uppercase tracking-wider text-[var(--text-muted)]">LAN</span>
+        {/* Latency */}
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5 sm:block">
+          <div className="flex items-center gap-1.5 text-[0.75rem] font-medium text-[var(--text-muted)]">
+            <Activity size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>{t("lan.latency")}</span>
           </div>
-          <p className="font-tabular mt-1.5 mb-2 text-[1.125rem] font-semibold text-[var(--text-primary)]">
+          <p className="font-tabular m-0 text-[1.375rem] font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:mt-1">
             {snapshot.latencyMs === null ? t("lan.pending") : formatUnit(snapshot.latencyMs, "millisecond")}
           </p>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-active)]">
-            <div
-              className="h-full origin-left rounded-full bg-[var(--status-connected)] transition-transform duration-300 ease-out"
-              style={{
-                transform: `scaleX(${
-                  snapshot.latencyMs === null ? 0 : Math.max(0.18, 1 - Math.min(snapshot.latencyMs, 80) / 100)
-                })`,
-              }}
-            />
-          </div>
         </div>
       </div>
-    </Card>
+    </InsetGroup>
   );
 }
 
@@ -938,24 +903,24 @@ export function DashboardEmptyState({
   const { peers } = useTrustedPeers(snapshot);
 
   return (
-    <Card elevated>
-      <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+    <InsetGroup elevated>
+      <InsetRow className="flex flex-col items-start justify-between gap-5 py-5 sm:flex-row sm:items-center">
         <div className="flex items-start gap-4">
           <span
             aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-subtle)] text-[var(--accent-primary)]"
           >
-            <Link2 size={22} strokeWidth={1.75} />
+            <Link2 size={21} strokeWidth={1.75} />
           </span>
           <div className="min-w-0">
-            <h2 className="m-0 font-[var(--font-display)] text-[1.125rem] font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+            <h2 className="m-0 font-[var(--font-display)] text-[1.125rem] font-bold tracking-[-0.03em] text-[var(--text-primary)]">
               {t("ui.dashboardEmptyTitle")}
             </h2>
             <p className="mt-1 mb-0 max-w-xl text-[0.875rem] leading-relaxed text-[var(--text-secondary)]">
               {t("ui.dashboardEmptyHint")}
             </p>
             {peers.length > 0 && (
-              <p className="mt-2.5 mb-0 flex items-center gap-2 text-[0.8125rem] font-medium text-[var(--accent-text)]">
+              <p className="mt-2 mb-0 flex items-center gap-1.5 text-[0.8125rem] font-medium text-[var(--accent-text)]">
                 <Smartphone size={14} strokeWidth={1.75} aria-hidden="true" />
                 <span>{t("ui.dashboardSavedHint", { count: peers.length })}</span>
               </p>
@@ -966,21 +931,19 @@ export function DashboardEmptyState({
           <QrCode size={15} strokeWidth={1.75} aria-hidden="true" />
           {t("ui.goToPairing")}
         </Button>
-      </div>
+      </InsetRow>
 
       {peers.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-3.5">
-          <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            {t("lan.trusted")}:
-          </span>
+        <InsetRow className="flex flex-wrap items-center gap-2 py-3">
+          <span className="text-[0.75rem] font-medium text-[var(--text-muted)]">{t("lan.trusted")}:</span>
           {peers.map((peer) => (
             <Badge key={peer.device_id} variant="neutral">
               {peer.device_name}
             </Badge>
           ))}
-        </div>
+        </InsetRow>
       )}
-    </Card>
+    </InsetGroup>
   );
 }
 
@@ -1025,23 +988,27 @@ export function SecuritySettings({ snapshot }: { snapshot: Snapshot }) {
   ];
 
   return (
-    <div className="grid gap-4">
-      <Card
-        title={t("lan.security")}
-        helpText={t("ui.helpSecurity")}
-        icon={<ShieldCheck size={17} strokeWidth={1.75} />}
-        aria-label={t("lan.security")}
-      >
-        <Select
-          label={t("lan.policy")}
-          value={policy ?? ""}
-          placeholder={t("lan.pending")}
-          disabled={pending || !policy}
-          options={policyOptions}
-          className="max-w-sm"
-          onChange={(next) => void savePolicy(next as Policy)}
+    <div className="grid gap-6">
+      <section aria-label={t("lan.security")}>
+        <SectionHeading
+          title={t("lan.security")}
+          icon={<ShieldCheck size={16} strokeWidth={1.75} />}
+          helpText={t("ui.helpSecurity")}
         />
-      </Card>
+        <InsetGroup>
+          <InsetRow className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-[0.875rem] font-medium text-[var(--text-primary)]">{t("lan.policy")}</span>
+            <Select
+              value={policy ?? ""}
+              placeholder={t("lan.pending")}
+              disabled={pending || !policy}
+              options={policyOptions}
+              className="w-full sm:w-64"
+              onChange={(next) => void savePolicy(next as Policy)}
+            />
+          </InsetRow>
+        </InsetGroup>
+      </section>
 
       <TrustedDevicesCard
         snapshot={snapshot}

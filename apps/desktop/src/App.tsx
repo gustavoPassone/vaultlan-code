@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useBlog, type FeedLocale } from "./blog";
 import { TitleBar, ToastProvider, useToast } from "./components/ui";
 import { useLan, type Grant } from "./lan/api";
-import { DeviceControlsCard, ExchangeSettings, NotificationHistory, SendLinkCard, useExchange } from "./lan/ExchangeScreens";
+import { DeviceControlsList, ExchangeSettings, NotificationHistory, useExchange } from "./lan/ExchangeScreens";
 import { DesktopTransfers, DesktopTransferSettings, useControls } from "./lan/PhaseThree";
 import {
   ConnectedDeviceHero,
@@ -98,10 +98,10 @@ function AppShell() {
           { opacity: 0, y: 6 },
           { opacity: 1, y: 0, duration: 0.18, ease: "power3.out", clearProps: "transform,opacity" },
         );
-        const cards = workspaceRef.current?.querySelectorAll("[data-bento-card]");
-        if (cards && cards.length > 1) {
+        const groups = workspaceRef.current?.querySelectorAll("[data-bento-card]");
+        if (groups && groups.length > 1) {
           gsap.fromTo(
-            cards,
+            groups,
             { opacity: 0, y: 8 },
             {
               opacity: 1,
@@ -182,16 +182,15 @@ function AppShell() {
             </header>
 
             {section === "dashboard" && (
-              <div className="grid gap-4">
+              <div className="grid gap-6">
                 {isConnected ? (
                   <>
                     <ConnectedDeviceHero snapshot={snapshot} controls={controls} />
-                    <div className="grid items-start gap-4 lg:grid-cols-12">
-                      <div className="grid gap-4 lg:col-span-6">
-                        <DeviceControlsCard exchange={exchange} snapshot={snapshot} controls={controls} />
-                        <SendLinkCard snapshot={snapshot} />
+                    <div className="grid items-start gap-6 lg:grid-cols-12">
+                      <div className="lg:col-span-6">
+                        <DeviceControlsList exchange={exchange} snapshot={snapshot} controls={controls} />
                       </div>
-                      <div className="grid gap-4 lg:col-span-6">
+                      <div className="grid gap-6 lg:col-span-6">
                         <DesktopTransfers snapshot={snapshot} />
                         <Suspense fallback={null}>
                           <BlogDashboard blog={blog} open={() => navigate("news", true)} />
@@ -200,7 +199,7 @@ function AppShell() {
                     </div>
                   </>
                 ) : (
-                  <div className="grid gap-4">
+                  <div className="grid gap-6">
                     <DashboardEmptyState snapshot={snapshot} onOpenPairing={() => navigate("pairing", true)} />
                     <Suspense fallback={null}>
                       <BlogDashboard blog={blog} open={() => navigate("news", true)} />
@@ -220,12 +219,12 @@ function AppShell() {
             </Suspense>
 
             {section === "settings" && (
-              <div className="grid gap-4">
-                <div className="grid items-start gap-4 lg:grid-cols-2">
+              <div className="grid gap-6">
+                <div className="grid items-start gap-6 lg:grid-cols-2">
                   <ProductSettings locale={locale} theme={theme} onTheme={changeTheme} blog={blog} />
                   <ExchangeSettings exchange={exchange} />
                 </div>
-                <div className="grid items-start gap-4 lg:grid-cols-2">
+                <div className="grid items-start gap-6 lg:grid-cols-2">
                   <DesktopTransferSettings controls={controls} />
                 </div>
                 <SecuritySettings snapshot={snapshot} />

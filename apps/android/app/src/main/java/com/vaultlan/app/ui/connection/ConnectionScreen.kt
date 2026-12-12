@@ -70,10 +70,15 @@ import com.vaultlan.app.ui.components.VaultBadgeTone
 import com.vaultlan.app.ui.components.VaultButton
 import com.vaultlan.app.ui.components.VaultButtonVariant
 import com.vaultlan.app.ui.components.VaultCard
+import com.vaultlan.app.ui.components.VaultGroupedDivider
+import com.vaultlan.app.ui.components.VaultGroupedList
+import com.vaultlan.app.ui.components.VaultGroupedRow
 import com.vaultlan.app.ui.components.VaultSectionHeader
+import com.vaultlan.app.ui.components.VaultStatusDot
 import com.vaultlan.app.ui.components.VaultTextField
 import com.vaultlan.app.ui.findActivity
-import com.vaultlan.app.ui.theme.TechnicalFont
+import com.vaultlan.app.ui.theme.JetBrainsMonoFamily
+import com.vaultlan.app.ui.theme.VaultMonoStyle
 import com.vaultlan.app.ui.theme.VaultTheme
 
 @Composable
@@ -163,40 +168,29 @@ fun ConnectionScreen(model: ConnectionViewModel) {
         )
 
         if (state.phase == LanPhase.CONNECTED) {
-            // Section 1: Active Connection Card
+            // Section 1: Clean System-Status Active Session Header (no heavy card wrapper)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 VaultSectionHeader(title = stringResource(R.string.ui_section_session))
-                VaultCard(elevated = true) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = state.name.orEmpty(),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top,
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .background(colors.connectedSubtle, RoundedCornerShape(11.dp))
-                                .border(1.dp, colors.connectedBorder, RoundedCornerShape(11.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_vault_laptop),
-                                contentDescription = null,
-                                tint = colors.connected,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
-                            Text(
-                                text = state.name.orEmpty(),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
                             VaultBadge(
                                 text = stringResource(R.string.ui_tls_badge),
                                 tone = VaultBadgeTone.Connected,
@@ -205,29 +199,13 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                             state.latencyMs?.let { latency ->
                                 Text(
                                     text = stringResource(R.string.lan_latency, latency),
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = TechnicalFont,
-                                        fontFeatureSettings = "tnum",
-                                    ),
+                                    style = VaultMonoStyle.copy(fontSize = 12.5.sp),
                                     color = colors.textSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(colors.border),
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
                         VaultButton(
                             text = stringResource(R.string.lan_disconnect),
                             onClick = { confirmDisconnect = true },
@@ -237,12 +215,19 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                         )
                     }
                 }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .height(1.dp)
+                        .background(colors.divider),
+                )
             }
 
-            // Sections 2 & 3: Quick Actions (Grid 2x2) + PC Media Player + Transfers
+            // Sections 2 & 3: Quick Settings Tiles (2x2) + Native PC Media Player + Transfers
             ConnectedDashboardSections(model = model, state = state)
         } else {
-            // DISCONNECTED STATE
+            // DISCONNECTED STATE — Clean inline system status (no card wrapper)
             val statusText = when (state.phase) {
                 LanPhase.STARTING -> stringResource(R.string.lan_starting)
                 LanPhase.OFFLINE -> stringResource(R.string.lan_offline)
@@ -261,29 +246,27 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                 else -> VaultBadgeTone.Neutral
             }
 
-            VaultCard(
-                contentPadding = PaddingValues(14.dp),
-                borderColor = if (state.phase == LanPhase.ERROR || state.phase == LanPhase.OFFLINE) colors.warningBorder else colors.border,
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    VaultBadge(
-                        text = stringResource(
-                            when (state.phase) {
-                                LanPhase.OFFLINE -> R.string.phase4_offline
-                                LanPhase.CONNECTING, LanPhase.VERIFYING -> R.string.lan_connecting
-                                else -> R.string.ui_status_standby
-                            },
-                        ),
-                        tone = statusTone,
-                        dot = true,
-                        pulse = state.phase in listOf(LanPhase.STARTING, LanPhase.SEARCHING, LanPhase.CONNECTING),
-                    )
-                    Text(
-                        text = statusText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                }
+                VaultBadge(
+                    text = stringResource(
+                        when (state.phase) {
+                            LanPhase.OFFLINE -> R.string.phase4_offline
+                            LanPhase.CONNECTING, LanPhase.VERIFYING -> R.string.lan_connecting
+                            else -> R.string.ui_status_standby
+                        },
+                    ),
+                    tone = statusTone,
+                    dot = true,
+                    pulse = state.phase in listOf(LanPhase.STARTING, LanPhase.SEARCHING, LanPhase.CONNECTING),
+                )
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                )
                 if (state.phase == LanPhase.ERROR) {
                     VaultButton(
                         text = stringResource(R.string.lan_retry),
@@ -299,29 +282,24 @@ fun ConnectionScreen(model: ConnectionViewModel) {
             if (canPair) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     VaultSectionHeader(title = stringResource(R.string.ui_section_pairing))
-                    VaultCard(elevated = true) {
+                    VaultCard(
+                        elevated = true,
+                        contentPadding = PaddingValues(18.dp),
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .background(colors.accentSubtle, RoundedCornerShape(10.dp))
-                                    .border(1.dp, colors.accentBorder, RoundedCornerShape(10.dp)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_vault_qr),
-                                    contentDescription = null,
-                                    tint = colors.accent,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
+                            Icon(
+                                painter = painterResource(R.drawable.ic_vault_qr),
+                                contentDescription = null,
+                                tint = colors.accent,
+                                modifier = Modifier.size(26.dp),
+                            )
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     text = stringResource(R.string.lan_scan),
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
                                     color = colors.textPrimary,
                                 )
                                 Text(
@@ -331,6 +309,8 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                                 )
                             }
                         }
+
+                        Spacer(Modifier.height(2.dp))
 
                         VaultButton(
                             text = stringResource(R.string.lan_scan),
@@ -367,36 +347,19 @@ fun ConnectionScreen(model: ConnectionViewModel) {
         if (state.peers.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 VaultSectionHeader(title = stringResource(R.string.ui_section_saved_pcs))
-                state.peers.forEach { peer ->
-                    val isCurrent = state.phase == LanPhase.CONNECTED && state.name == peer.name
-                    VaultCard(contentPadding = PaddingValues(14.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                VaultGroupedList {
+                    state.peers.forEachIndexed { idx, peer ->
+                        val isCurrent = state.phase == LanPhase.CONNECTED && state.name == peer.name
+                        if (idx > 0) {
+                            VaultGroupedDivider(startIndent = 16.dp)
+                        }
+                        VaultGroupedRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .background(
-                                        if (isCurrent) colors.connectedSubtle else colors.elevated,
-                                        RoundedCornerShape(9.dp),
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (isCurrent) colors.connectedBorder else colors.border,
-                                        RoundedCornerShape(9.dp),
-                                    ),
-                                contentAlignment = Alignment.Center,
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_vault_laptop),
-                                    contentDescription = null,
-                                    tint = if (isCurrent) colors.connected else colors.textSecondary,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
                                     text = peer.name,
                                     style = MaterialTheme.typography.titleSmall,
@@ -405,35 +368,41 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 if (isCurrent) {
-                                    Text(
-                                        text = stringResource(R.string.lan_encrypted),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.connected,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        VaultStatusDot(color = colors.connected, size = 6.dp)
+                                        Text(
+                                            text = stringResource(R.string.lan_encrypted),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.connectedText,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                 }
                             }
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        ) {
-                            if (state.phase != LanPhase.CONNECTED) {
+                            Spacer(Modifier.height(4.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            ) {
+                                if (state.phase != LanPhase.CONNECTED) {
+                                    VaultButton(
+                                        text = stringResource(R.string.lan_connect),
+                                        onClick = { model.select(peer.id) },
+                                        variant = VaultButtonVariant.Secondary,
+                                        compact = true,
+                                    )
+                                }
                                 VaultButton(
-                                    text = stringResource(R.string.lan_connect),
-                                    onClick = { model.select(peer.id) },
-                                    variant = VaultButtonVariant.Secondary,
+                                    text = stringResource(R.string.lan_revoke),
+                                    onClick = { revoke = peer },
+                                    variant = VaultButtonVariant.DangerSubtle,
                                     compact = true,
                                 )
                             }
-                            VaultButton(
-                                text = stringResource(R.string.lan_revoke),
-                                onClick = { revoke = peer },
-                                variant = VaultButtonVariant.DangerSubtle,
-                                compact = true,
-                            )
                         }
                     }
                 }
@@ -519,9 +488,9 @@ fun ConnectionScreen(model: ConnectionViewModel) {
                     Text(
                         text = confirmation.sas,
                         style = MaterialTheme.typography.headlineLarge.copy(
-                            fontFamily = TechnicalFont,
+                            fontFamily = JetBrainsMonoFamily,
                             fontFeatureSettings = "tnum",
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             letterSpacing = 4.sp,
                         ),
                         color = colors.textPrimary,

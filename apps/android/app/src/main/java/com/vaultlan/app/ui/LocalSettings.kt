@@ -11,7 +11,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,7 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -36,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,13 +49,14 @@ import com.vaultlan.app.R
 import com.vaultlan.app.network.ExchangePreferences
 import com.vaultlan.app.ui.components.LocalVaultToast
 import com.vaultlan.app.ui.components.VaultAlertDialog
-import com.vaultlan.app.ui.components.VaultBadge
-import com.vaultlan.app.ui.components.VaultBadgeTone
 import com.vaultlan.app.ui.components.VaultBreadcrumbPath
 import com.vaultlan.app.ui.components.VaultButton
 import com.vaultlan.app.ui.components.VaultButtonVariant
-import com.vaultlan.app.ui.components.VaultCard
+import com.vaultlan.app.ui.components.VaultGroupedDivider
+import com.vaultlan.app.ui.components.VaultGroupedList
+import com.vaultlan.app.ui.components.VaultGroupedRow
 import com.vaultlan.app.ui.components.VaultSectionHeader
+import com.vaultlan.app.ui.components.VaultStatusDot
 import com.vaultlan.app.ui.components.VaultSwitch
 import com.vaultlan.app.ui.components.VaultTextField
 import com.vaultlan.app.ui.theme.VaultTheme
@@ -120,7 +121,7 @@ internal fun PermissionChecklist(alwaysShow: Boolean = false) {
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         VaultSectionHeader(title = stringResource(R.string.ui_section_permissions))
-        VaultCard {
+        VaultGroupedList {
             PermissionItem(
                 label = stringResource(R.string.permission_access),
                 granted = status.listener,
@@ -133,6 +134,8 @@ internal fun PermissionChecklist(alwaysShow: Boolean = false) {
                 ),
                 onEnable = { launch(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
             )
+
+            VaultGroupedDivider(startIndent = 16.dp)
 
             PermissionItem(
                 label = stringResource(R.string.permission_battery),
@@ -154,40 +157,44 @@ internal fun PermissionChecklist(alwaysShow: Boolean = false) {
                         launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                     }
                 },
+                extraContent = if ((alwaysShow || !status.battery) && vendorNote != null) {
+                    {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.warningSubtle)
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_vault_alert),
+                                contentDescription = null,
+                                tint = colors.warning,
+                                modifier = Modifier.size(15.dp).padding(top = 2.dp),
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = stringResource(R.string.permission_vendor_tip_title),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.warning,
+                                )
+                                Text(
+                                    text = stringResource(vendorNote),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textPrimary,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    null
+                },
             )
 
-            if ((alwaysShow || !status.battery) && vendorNote != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colors.warningSubtle, RoundedCornerShape(10.dp))
-                        .border(1.dp, colors.warningBorder, RoundedCornerShape(10.dp))
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_vault_alert),
-                        contentDescription = null,
-                        tint = colors.warning,
-                        modifier = Modifier.size(16.dp).padding(top = 2.dp),
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = stringResource(R.string.permission_vendor_tip_title),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.warning,
-                        )
-                        Text(
-                            text = stringResource(vendorNote),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textPrimary,
-                        )
-                    }
-                }
-            }
-
             if (Build.VERSION.SDK_INT >= 33) {
+                VaultGroupedDivider(startIndent = 16.dp)
                 PermissionItem(
                     label = stringResource(R.string.permission_service),
                     granted = status.service,
@@ -214,6 +221,7 @@ internal fun PermissionChecklist(alwaysShow: Boolean = false) {
             }
 
             if (alwaysShow || !status.camera) {
+                VaultGroupedDivider(startIndent = 16.dp)
                 PermissionItem(
                     label = stringResource(R.string.permission_camera),
                     granted = status.camera,
@@ -248,33 +256,38 @@ private fun PermissionItem(
     pathPrefix: String,
     pathSegments: List<String>,
     onEnable: () -> Unit,
+    extraContent: (@Composable () -> Unit)? = null,
 ) {
     val colors = VaultTheme.colors
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.canvas, RoundedCornerShape(10.dp))
-            .border(1.dp, if (granted) colors.border else colors.warningBorder, RoundedCornerShape(10.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    VaultGroupedRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.textPrimary,
                     maxLines = 2,
                 )
-                VaultBadge(
-                    text = stringResource(if (granted) R.string.permission_ready else R.string.permission_pending),
-                    tone = if (granted) VaultBadgeTone.Connected else VaultBadgeTone.Warning,
-                    dot = true,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    VaultStatusDot(
+                        color = if (granted) colors.connected else colors.warning,
+                        size = 6.dp,
+                    )
+                    Text(
+                        text = stringResource(if (granted) R.string.permission_ready else R.string.permission_pending),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (granted) colors.connectedText else colors.warning,
+                    )
+                }
             }
             if (!granted) {
                 VaultButton(
@@ -288,6 +301,7 @@ private fun PermissionItem(
         if (!granted) {
             VaultBreadcrumbPath(prefix = pathPrefix, segments = pathSegments)
         }
+        extraContent?.invoke()
     }
 }
 
@@ -304,40 +318,71 @@ internal fun ExchangeSettings() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         VaultSectionHeader(title = stringResource(R.string.ui_section_privacy))
 
-        VaultCard {
-            Text(
-                text = stringResource(R.string.permission_app_filter),
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.textPrimary,
-            )
-            Text(
-                text = stringResource(R.string.permission_app_filter_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-            )
-            VaultButton(
-                text = stringResource(R.string.permission_app_filter),
+        VaultGroupedList {
+            // Row 1: Native clickable App Filter row
+            VaultGroupedRow(
                 onClick = { showFilter = true },
-                variant = VaultButtonVariant.Secondary,
-                compact = true,
-            )
-        }
-
-        VaultCard {
-            Text(
-                text = stringResource(R.string.exchange_clipboard),
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.textPrimary,
-            )
-            ToggleRow(stringResource(R.string.exchange_clip_auto), automatic) { enabled ->
-                automatic = enabled
-                preferences.clipboardAuto = enabled
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = stringResource(R.string.permission_app_filter),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.textPrimary,
+                        )
+                        Text(
+                            text = stringResource(R.string.permission_app_filter_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_vault_chevron_right),
+                        contentDescription = null,
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
-            Text(
-                text = stringResource(R.string.exchange_clip_auto_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-            )
+
+            VaultGroupedDivider(startIndent = 16.dp)
+
+            // Row 2: Native Clipboard Sync Toggle Row
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .toggleable(
+                        value = automatic,
+                        role = Role.Switch,
+                        onValueChange = { enabled ->
+                            automatic = enabled
+                            preferences.clipboardAuto = enabled
+                        },
+                    )
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = stringResource(R.string.exchange_clip_auto),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textPrimary,
+                    )
+                    Text(
+                        text = stringResource(R.string.exchange_clip_auto_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                }
+                VaultSwitch(checked = automatic, onCheckedChange = null)
+            }
         }
     }
 
@@ -406,10 +451,12 @@ private fun AppFilterDialog(preferences: ExchangePreferences, close: () -> Unit)
                 )
                 else -> LazyColumn(
                     modifier = Modifier.heightIn(max = 320.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp),
                 ) {
-                    items(results, key = { it.id }) { app ->
+                    itemsIndexed(results, key = { _, app -> app.id }) { idx, app ->
+                        if (idx > 0) {
+                            VaultGroupedDivider(startIndent = 0.dp)
+                        }
                         ToggleRow(app.label, app.enabled) { enabled ->
                             preferences.enable(app.id, enabled)
                             apps = apps?.map { if (it.id == app.id) it.copy(enabled = enabled) else it }
@@ -435,14 +482,14 @@ internal fun ToggleRow(label: String, on: Boolean, change: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 46.dp)
+            .heightIn(min = 48.dp)
             .toggleable(on, role = Role.Switch, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.titleSmall,
             color = colors.textPrimary,
             modifier = Modifier.weight(1f),
         )

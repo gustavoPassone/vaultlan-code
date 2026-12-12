@@ -19,9 +19,17 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { siteLanguage, type Blog, type FeedLocale } from "./blog";
-import { Badge, Button, Card, Input, useToast } from "./components/ui";
+import { Badge, Button, Input, InsetGroup, SectionHeading, useToast } from "./components/ui";
 
-function SiteAction({ href, children, className = "vault-link" }: { href: string; children: ReactNode; className?: string }) {
+function SiteAction({
+  href,
+  children,
+  className = "vault-link",
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   return (
@@ -58,6 +66,7 @@ function loose(text: string) {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
 }
 
+// Clean Inset Grouped Accordion (1px horizontal dividers between guides — zero stacked boxes!)
 export function Documentation({ locale }: { locale: FeedLocale }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
@@ -95,22 +104,16 @@ export function Documentation({ locale }: { locale: FeedLocale }) {
       </div>
 
       {rows.length === 0 ? (
-        <Card>
-          <p role="status" className="m-0 text-[0.875rem] text-[var(--text-secondary)]">
-            {t("phase4.guidesEmpty")}
-          </p>
-        </Card>
+        <p role="status" className="m-0 py-6 text-[0.875rem] text-[var(--text-secondary)]">
+          {t("phase4.guidesEmpty")}
+        </p>
       ) : (
-        <div className="grid gap-2.5">
+        <InsetGroup className="divide-y divide-[var(--divider-subtle)]">
           {rows.map(({ slug, Icon, title, steps }) => {
             const expanded = open === slug;
             const panel = `guide-${slug}`;
             return (
-              <div
-                key={slug}
-                data-bento-card=""
-                className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]"
-              >
+              <div key={slug}>
                 <h2 className="m-0">
                   <button
                     type="button"
@@ -120,19 +123,15 @@ export function Documentation({ locale }: { locale: FeedLocale }) {
                       setAnimate(event.detail > 0);
                       setOpen(expanded ? "" : slug);
                     }}
-                    className="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-3.5 text-left transition-colors duration-150 hover:bg-[var(--bg-elevated)]"
+                    className="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-3.5 text-left transition-colors duration-140 hover:bg-[var(--bg-elevated)]"
                   >
-                    <span
+                    <Icon
+                      size={16}
+                      strokeWidth={1.75}
                       aria-hidden="true"
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
-                        expanded
-                          ? "border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]"
-                          : "border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      <Icon size={16} strokeWidth={1.75} />
-                    </span>
-                    <span className="min-w-0 flex-1 font-[var(--font-display)] text-[0.9375rem] font-semibold text-[var(--text-primary)]">
+                      className={`shrink-0 ${expanded ? "text-[var(--accent-primary)]" : "text-[var(--text-muted)]"}`}
+                    />
+                    <span className="min-w-0 flex-1 font-[var(--font-display)] text-[0.9375rem] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                       {title}
                     </span>
                     <ChevronDown
@@ -163,18 +162,18 @@ export function Documentation({ locale }: { locale: FeedLocale }) {
                           ease: [0.23, 1, 0.32, 1],
                         }}
                       >
-                        <div className="grid gap-3 border-t border-[var(--border-hairline)] px-4 pt-3.5 pb-4">
+                        <div className="grid gap-3 px-4 pt-1 pb-4 pl-11">
                           {steps.map((step, index) => (
                             <div key={step} className="flex items-start gap-2.5">
-                              <span className="font-tabular mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[0.71875rem] font-semibold text-[var(--text-secondary)]">
-                                {index + 1}
+                              <span className="font-tabular mt-0.5 text-[0.75rem] font-semibold text-[var(--accent-text)]">
+                                {index + 1}.
                               </span>
                               <p className="m-0 max-w-[65ch] text-[0.875rem] leading-relaxed text-[var(--text-secondary)]">
                                 {step}
                               </p>
                             </div>
                           ))}
-                          <div className="pt-1 pl-7">
+                          <div className="pt-1">
                             <SiteAction href={`${base}/${slug}`}>{t("phase4.guideLink")}</SiteAction>
                           </div>
                         </div>
@@ -185,7 +184,7 @@ export function Documentation({ locale }: { locale: FeedLocale }) {
               </div>
             );
           })}
-        </div>
+        </InsetGroup>
       )}
     </div>
   );
@@ -216,6 +215,7 @@ function category(name: string): Exclude<Filter, "all"> | "other" {
   }
 }
 
+// Editorial List with clean 1px horizontal dividers (zero card-per-post boxes!)
 export function BlogPage({ locale, blog }: { locale: FeedLocale; blog: Blog }) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<Filter>("all");
@@ -224,9 +224,9 @@ export function BlogPage({ locale, blog }: { locale: FeedLocale; blog: Blog }) {
   const format = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 
   return (
-    <div className="grid gap-4" aria-busy={blog.busy}>
+    <div className="grid gap-5" aria-busy={blog.busy}>
       {(blog.feed || blog.busy) && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--divider-subtle)] pb-3">
           {posts.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("phase4.categories")}>
               {filters.map((value) => {
@@ -240,7 +240,7 @@ export function BlogPage({ locale, blog }: { locale: FeedLocale; blog: Blog }) {
                     className={`min-h-8 cursor-pointer rounded-lg border px-3 py-1 text-[0.8125rem] font-medium transition-colors duration-140 ${
                       active
                         ? "border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-text)] font-semibold"
-                        : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                        : "border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {t(`phase4.${value}`)}
@@ -272,127 +272,108 @@ export function BlogPage({ locale, blog }: { locale: FeedLocale; blog: Blog }) {
         </div>
       )}
       {blog.failed && (
-        <p
-          role="alert"
-          className="m-0 rounded-xl border border-[var(--status-error-border)] bg-[var(--status-error-subtle)] px-3.5 py-2.5 text-[0.8125rem] font-medium text-[var(--status-error)]"
-        >
+        <p role="alert" className="m-0 text-[0.8125rem] font-medium text-[var(--status-error)]">
           {t("phase4.refreshError")}
         </p>
       )}
 
       {results.length === 0 && (!blog.busy || blog.feed) && (
-        <Card>
-          <div className="flex flex-col items-start gap-3">
-            <p className="m-0 text-[0.875rem] text-[var(--text-secondary)]">
-              {t(
-                !blog.feed && blog.offline
-                  ? "phase4.offlineEmpty"
-                  : filter !== "all" && posts.length
-                    ? "phase4.filteredEmpty"
-                    : "phase4.empty",
-              )}
-            </p>
-            {!blog.feed && (
-              <div className="flex flex-wrap items-center gap-3">
-                <Button variant="secondary" size="sm" disabled={blog.busy} onClick={() => void blog.refresh(true)}>
-                  {t("phase4.retry")}
-                </Button>
-                <SiteAction href="https://vaultlan.com/">{t("phase4.visit")}</SiteAction>
-              </div>
+        <div className="grid gap-3 py-6">
+          <p className="m-0 text-[0.875rem] text-[var(--text-secondary)]">
+            {t(
+              !blog.feed && blog.offline
+                ? "phase4.offlineEmpty"
+                : filter !== "all" && posts.length
+                  ? "phase4.filteredEmpty"
+                  : "phase4.empty",
             )}
-          </div>
-        </Card>
+          </p>
+          {!blog.feed && (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="secondary" size="sm" disabled={blog.busy} onClick={() => void blog.refresh(true)}>
+                {t("phase4.retry")}
+              </Button>
+              <SiteAction href="https://vaultlan.com/">{t("phase4.visit")}</SiteAction>
+            </div>
+          )}
+        </div>
       )}
 
       {results.length > 0 && (
-        <ul className="grid list-none gap-3 p-0">
+        <ul className="m-0 grid list-none divide-y divide-[var(--divider-subtle)] p-0">
           {results.map((post) => {
             const cat = category(post.category);
             return (
-              <li key={post.id}>
-                <Card>
-                  <div className="flex items-start gap-3.5">
-                    <span
-                      aria-hidden="true"
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]"
-                    >
-                      {cat === "security" ? <Shield size={20} strokeWidth={1.6} /> : <Newspaper size={20} strokeWidth={1.6} />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="accent">{t(`phase4.${cat}`)}</Badge>
-                        <time
-                          className="font-tabular text-[0.75rem] text-[var(--text-muted)]"
-                          dateTime={post.publishedAt}
-                        >
-                          {format.format(new Date(post.publishedAt))}
-                        </time>
-                      </div>
-                      <h2 className="mt-2 mb-0 font-[var(--font-display)] text-[1rem] font-bold tracking-[-0.015em] text-[var(--text-primary)]">
-                        {post.title}
-                      </h2>
-                      <p className="mt-1 mb-2.5 line-clamp-2 text-[0.84375rem] leading-relaxed text-[var(--text-secondary)]">
-                        {post.excerpt}
-                      </p>
-                      <SiteAction href={post.url}>{t("phase4.read")}</SiteAction>
-                    </div>
-                  </div>
-                </Card>
+              <li key={post.id} className="py-4 first:pt-1">
+                <div className="flex flex-wrap items-center gap-2.5 text-[0.75rem]">
+                  <span className="font-semibold text-[var(--accent-text)]">{t(`phase4.${cat}`)}</span>
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  <time className="font-tabular text-[var(--text-muted)]" dateTime={post.publishedAt}>
+                    {format.format(new Date(post.publishedAt))}
+                  </time>
+                </div>
+                <h2 className="mt-1.5 mb-0 font-[var(--font-display)] text-[1.0625rem] font-bold tracking-[-0.03em] text-[var(--text-primary)]">
+                  {post.title}
+                </h2>
+                <p className="mt-1 mb-2.5 max-w-[65ch] line-clamp-2 text-[0.875rem] leading-relaxed text-[var(--text-secondary)]">
+                  {post.excerpt}
+                </p>
+                <SiteAction href={post.url}>{t("phase4.read")}</SiteAction>
               </li>
             );
           })}
         </ul>
       )}
 
-      <Card
-        title={t("phase4.newsletter")}
-        description={t("phase4.newsletterCopy")}
-        icon={<Mail size={17} strokeWidth={1.75} />}
-      >
-        <SiteAction href={`https://vaultlan.com/${siteLanguage(locale)}/newsletter`}>{t("phase4.subscribe")}</SiteAction>
-      </Card>
+      <aside className="flex items-start gap-3 border-t border-[var(--divider-subtle)] pt-5">
+        <Mail size={17} strokeWidth={1.75} className="mt-0.5 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
+        <div>
+          <h2 className="m-0 font-[var(--font-display)] text-[0.9375rem] font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
+            {t("phase4.newsletter")}
+          </h2>
+          <p className="mt-1 mb-2 text-[0.8125rem] text-[var(--text-secondary)]">{t("phase4.newsletterCopy")}</p>
+          <SiteAction href={`https://vaultlan.com/${siteLanguage(locale)}/newsletter`}>{t("phase4.subscribe")}</SiteAction>
+        </div>
+      </aside>
     </div>
   );
 }
 
+// Dashboard Editorial Blog List (NO closed card boxes around posts or offline notice!)
 export function BlogDashboard({ blog, open }: { blog: Blog; open: () => void }) {
   const { t } = useTranslation();
   const posts = blog.feed?.posts.slice(0, 3) ?? [];
 
   return (
-    <Card
-      title={t("phase4.latest")}
-      icon={<Newspaper size={17} strokeWidth={1.75} />}
-      action={
-        <Button variant="ghost" size="sm" onClick={open}>
-          {t("phase4.viewAll")}
-        </Button>
-      }
-    >
+    <section aria-label={t("phase4.latest")}>
+      <SectionHeading
+        title={t("phase4.latest")}
+        icon={<Newspaper size={16} strokeWidth={1.75} />}
+        action={
+          <Button variant="ghost" size="sm" onClick={open}>
+            {t("phase4.viewAll")}
+          </Button>
+        }
+      />
       {posts.length > 0 ? (
-        <ul className="m-0 grid list-none gap-2 p-0">
+        <ul className="m-0 grid list-none divide-y divide-[var(--divider-subtle)] border-t border-[var(--divider-subtle)] p-0">
           {posts.map((post) => (
-            <li
-              key={post.id}
-              className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 transition-colors duration-140 hover:border-[var(--border-strong)]"
-            >
-              <div className="mb-1 flex items-center gap-2">
-                <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                  {t(`phase4.${category(post.category)}`)}
-                </span>
-              </div>
-              <SiteAction href={post.url} className="vault-link text-[0.84375rem] text-[var(--text-primary)]">
+            <li key={post.id} className="py-2.5">
+              <span className="mb-0.5 block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--accent-text)]">
+                {t(`phase4.${category(post.category)}`)}
+              </span>
+              <SiteAction href={post.url} className="vault-link text-[0.875rem] font-medium text-[var(--text-primary)]">
                 {post.title}
               </SiteAction>
             </li>
           ))}
         </ul>
       ) : (
-        <div className="flex items-center gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-3 text-[0.8125rem] text-[var(--text-secondary)]">
-          <CircleHelp size={16} strokeWidth={1.75} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+        <div className="flex items-center gap-2 border-t border-[var(--divider-subtle)] py-3 text-[0.8125rem] text-[var(--text-muted)]">
+          <CircleHelp size={15} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
           <span>{t(blog.offline ? "phase4.offline" : "phase4.empty")}</span>
         </div>
       )}
-    </Card>
+    </section>
   );
 }

@@ -3,13 +3,13 @@ package com.vaultlan.app.ui
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,14 +33,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import com.vaultlan.app.R
 import com.vaultlan.app.ui.components.VaultAlertDialog
 import com.vaultlan.app.ui.components.VaultButton
 import com.vaultlan.app.ui.components.VaultButtonVariant
-import com.vaultlan.app.ui.components.VaultCard
 import com.vaultlan.app.ui.components.VaultEaseOut
+import com.vaultlan.app.ui.components.VaultGroupedDivider
+import com.vaultlan.app.ui.components.VaultGroupedList
+import com.vaultlan.app.ui.components.VaultGroupedRow
 import com.vaultlan.app.ui.components.VaultSectionHeader
 import com.vaultlan.app.ui.theme.VaultTheme
 
@@ -77,19 +79,22 @@ internal fun ProductSettings(
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         VaultSectionHeader(title = stringResource(R.string.phase4_general))
-        VaultCard {
-            // Segmented Theme Picker
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        VaultGroupedList {
+            // Row 1: Segmented Theme Picker
+            VaultGroupedRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            ) {
                 Text(
                     text = stringResource(R.string.phase4_theme),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.titleSmall,
                     color = colors.textPrimary,
                 )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(colors.canvas, RoundedCornerShape(10.dp))
-                        .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+                        .padding(top = 4.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.canvas)
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -123,53 +128,56 @@ internal fun ProductSettings(
                                 ),
                                 color = if (selected) colors.accentText else colors.textSecondary,
                                 textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
             }
 
-            // Language Selector Row
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.phase4_language),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.textPrimary,
-                )
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 46.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(role = Role.Button) { showLanguagePicker = true },
-                    shape = RoundedCornerShape(10.dp),
-                    color = colors.canvas,
-                    border = BorderStroke(1.dp, colors.borderStrong),
-                    tonalElevation = 0.dp,
+            VaultGroupedDivider(startIndent = 16.dp)
+
+            // Row 2: Native Clickable Language Row
+            VaultGroupedRow(
+                onClick = { showLanguagePicker = true },
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = stringResource(currentLanguage.second),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                            color = colors.textPrimary,
-                        )
-                        Icon(
-                            painter = painterResource(R.drawable.ic_phase4_chevron),
-                            contentDescription = null,
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.phase4_language),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = stringResource(currentLanguage.second),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.ic_vault_chevron_right),
+                        contentDescription = null,
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
             }
 
-            ToggleRow(stringResource(R.string.phase4_notify), notify, onNotify)
+            VaultGroupedDivider(startIndent = 16.dp)
+
+            // Row 3: Blog Notifications Toggle
+            VaultGroupedRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                ToggleRow(stringResource(R.string.phase4_notify), notify, onNotify)
+            }
         }
     }
 
@@ -179,28 +187,24 @@ internal fun ProductSettings(
             icon = R.drawable.ic_settings,
             onDismissRequest = { showLanguagePicker = false },
             body = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    languages.forEach { option ->
+                VaultGroupedList {
+                    languages.forEachIndexed { idx, option ->
                         val selected = option.first == currentLanguage.first
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(role = Role.RadioButton) {
-                                    showLanguagePicker = false
-                                    AppCompatDelegate.setApplicationLocales(
-                                        LocaleListCompat.forLanguageTags(option.first),
-                                    )
-                                },
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (selected) colors.accentSubtle else colors.canvas,
-                            border = BorderStroke(1.dp, if (selected) colors.accentBorder else colors.border),
-                            tonalElevation = 0.dp,
+                        if (idx > 0) {
+                            VaultGroupedDivider(startIndent = 16.dp)
+                        }
+                        VaultGroupedRow(
+                            onClick = {
+                                showLanguagePicker = false
+                                AppCompatDelegate.setApplicationLocales(
+                                    LocaleListCompat.forLanguageTags(option.first),
+                                )
+                            },
+                            role = Role.RadioButton,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp),
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {

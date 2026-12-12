@@ -3,7 +3,6 @@ package com.vaultlan.app.ui.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -13,14 +12,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import com.vaultlan.app.R
 
 @Immutable
 internal data class VaultPalette(
@@ -32,6 +24,7 @@ internal data class VaultPalette(
     val bottomBar: Color,
     val border: Color,
     val borderStrong: Color,
+    val divider: Color,
     val topSpecular: Color,
     val textPrimary: Color,
     val textSecondary: Color,
@@ -43,6 +36,7 @@ internal data class VaultPalette(
     val onAccent: Color,
     val accentText: Color,
     val connected: Color,
+    val connectedText: Color,
     val connectedSubtle: Color,
     val connectedBorder: Color,
     val warning: Color,
@@ -62,6 +56,7 @@ private val DarkVaultPalette = VaultPalette(
     bottomBar = GraphiteBottomBar,
     border = BorderSubtle,
     borderStrong = BorderStrong,
+    divider = DividerSubtleDark,
     topSpecular = TopSpecularDark,
     textPrimary = TextPrimary,
     textSecondary = TextSecondary,
@@ -73,8 +68,9 @@ private val DarkVaultPalette = VaultPalette(
     onAccent = GraphiteCanvas,
     accentText = VaultOrangeHover,
     connected = StatusConnected,
-    connectedSubtle = StatusConnected.copy(alpha = 0.14f),
-    connectedBorder = StatusConnected.copy(alpha = 0.28f),
+    connectedText = StatusConnectedTextDark,
+    connectedSubtle = StatusConnected.copy(alpha = 0.11f),
+    connectedBorder = StatusConnected.copy(alpha = 0.22f),
     warning = StatusWarning,
     warningSubtle = StatusWarning.copy(alpha = 0.14f),
     warningBorder = StatusWarning.copy(alpha = 0.30f),
@@ -92,6 +88,7 @@ private val LightVaultPalette = VaultPalette(
     bottomBar = LightSurface,
     border = LightBorder,
     borderStrong = LightBorderStrong,
+    divider = DividerSubtleLight,
     topSpecular = Color.White.copy(alpha = 0.9f),
     textPrimary = LightText,
     textSecondary = LightTextSecondary,
@@ -102,9 +99,10 @@ private val LightVaultPalette = VaultPalette(
     accentBorder = VaultOrangeLightBorder,
     onAccent = Color.White,
     accentText = VaultOrangeLightHover,
-    connected = StatusConnectedLight,
-    connectedSubtle = StatusConnected.copy(alpha = 0.12f),
-    connectedBorder = StatusConnected.copy(alpha = 0.28f),
+    connected = StatusConnected,
+    connectedText = StatusConnectedLight,
+    connectedSubtle = StatusConnected.copy(alpha = 0.10f),
+    connectedBorder = StatusConnected.copy(alpha = 0.22f),
     warning = StatusWarningLight,
     warningSubtle = StatusWarning.copy(alpha = 0.12f),
     warningBorder = StatusWarning.copy(alpha = 0.28f),
@@ -183,46 +181,6 @@ private val VaultLanShapes = Shapes(
     medium = RoundedCornerShape(12.dp),
     large = RoundedCornerShape(16.dp),
     extraLarge = RoundedCornerShape(16.dp),
-)
-
-@OptIn(ExperimentalTextApi::class)
-private fun variableFont(resourceId: Int, vararg weights: FontWeight) = FontFamily(
-    weights.map { weight ->
-        Font(
-            resId = resourceId,
-            weight = weight,
-            variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
-        )
-    },
-)
-
-private val headings = variableFont(R.font.plus_jakarta_sans, FontWeight.SemiBold, FontWeight.Bold)
-private val body = variableFont(R.font.inter, FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold)
-internal val TechnicalFont = FontFamily(Font(R.font.jetbrains_mono))
-private val defaults = Typography()
-
-private fun androidx.compose.ui.text.TextStyle.heading() = copy(
-    fontFamily = headings,
-    fontWeight = FontWeight.SemiBold,
-    letterSpacing = (-0.025f).em,
-)
-
-private val VaultLanTypography = Typography(
-    displayLarge = defaults.displayLarge.heading(),
-    displayMedium = defaults.displayMedium.heading(),
-    displaySmall = defaults.displaySmall.heading(),
-    headlineLarge = defaults.headlineLarge.heading(),
-    headlineMedium = defaults.headlineMedium.heading(),
-    headlineSmall = defaults.headlineSmall.heading(),
-    titleLarge = defaults.titleLarge.heading(),
-    titleMedium = defaults.titleMedium.heading(),
-    titleSmall = defaults.titleSmall.heading(),
-    bodyLarge = defaults.bodyLarge.copy(fontFamily = body),
-    bodyMedium = defaults.bodyMedium.copy(fontFamily = body),
-    bodySmall = defaults.bodySmall.copy(fontFamily = body),
-    labelLarge = defaults.labelLarge.copy(fontFamily = body, fontWeight = FontWeight.SemiBold),
-    labelMedium = defaults.labelMedium.copy(fontFamily = body, fontWeight = FontWeight.Medium),
-    labelSmall = defaults.labelSmall.copy(fontFamily = body, fontWeight = FontWeight.Medium),
 )
 
 @Composable

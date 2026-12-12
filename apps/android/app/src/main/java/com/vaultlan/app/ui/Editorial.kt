@@ -33,7 +33,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -66,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vaultlan.app.R
 import com.vaultlan.app.blog.BlogPost
 import com.vaultlan.app.blog.BlogView
@@ -75,9 +76,11 @@ import com.vaultlan.app.ui.components.VaultBadge
 import com.vaultlan.app.ui.components.VaultBadgeTone
 import com.vaultlan.app.ui.components.VaultButton
 import com.vaultlan.app.ui.components.VaultButtonVariant
-import com.vaultlan.app.ui.components.VaultCard
 import com.vaultlan.app.ui.components.VaultEaseOut
+import com.vaultlan.app.ui.components.VaultGroupedDivider
+import com.vaultlan.app.ui.components.VaultGroupedList
 import com.vaultlan.app.ui.components.VaultTextField
+import com.vaultlan.app.ui.theme.VaultMonoStyle
 import com.vaultlan.app.ui.theme.VaultTheme
 import java.text.Normalizer
 import java.time.ZoneId
@@ -238,7 +241,7 @@ private fun Guides(language: String, modifier: Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             VaultTextField(
@@ -251,114 +254,95 @@ private fun Guides(language: String, modifier: Modifier) {
         item { SiteLinkRow(base, R.string.phase4_guide_link) }
         if (rows.isEmpty()) {
             item {
-                VaultCard {
-                    Text(
-                        text = stringResource(R.string.phase4_guides_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.phase4_guides_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
             }
-        }
-        items(rows, key = { it.guide.slug }) { row ->
-            val expanded = opened == row.guide.slug
-            val chevronRotation by animateFloatAsState(
-                targetValue = if (expanded) 180f else 0f,
-                animationSpec = tween(180, easing = VaultEaseOut),
-                label = "guide_chevron",
-            )
-            VaultCard(
-                contentPadding = PaddingValues(0.dp),
-                borderColor = if (expanded) colors.accentBorder else colors.border,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .clickable {
-                            focus.clearFocus()
-                            keyboard?.hide()
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                            opened = if (expanded) null else row.guide.slug
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .background(
-                                if (expanded) colors.accentSubtle else colors.elevated,
-                                RoundedCornerShape(8.dp),
-                            )
-                            .border(
-                                1.dp,
-                                if (expanded) colors.accentBorder else colors.border,
-                                RoundedCornerShape(8.dp),
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(row.guide.icon),
-                            contentDescription = null,
-                            tint = if (expanded) colors.accent else colors.textSecondary,
-                            modifier = Modifier.size(17.dp),
+        } else {
+            item {
+                // Single continuous grouped accordion (zero card-per-guide soup)
+                VaultGroupedList {
+                    rows.forEachIndexed { idx, row ->
+                        val expanded = opened == row.guide.slug
+                        val chevronRotation by animateFloatAsState(
+                            targetValue = if (expanded) 180f else 0f,
+                            animationSpec = tween(180, easing = VaultEaseOut),
+                            label = "guide_chevron_${row.guide.slug}",
                         )
-                    }
-                    Text(
-                        text = row.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary,
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                    )
-                    Icon(
-                        painter = painterResource(R.drawable.ic_phase4_chevron),
-                        contentDescription = stringResource(
-                            if (expanded) R.string.phase4_collapse else R.string.phase4_expand,
-                        ),
-                        tint = if (expanded) colors.accent else colors.textSecondary,
-                        modifier = Modifier.size(18.dp).rotate(chevronRotation),
-                    )
-                }
-
-                AnimatedVisibility(
-                    visible = expanded,
-                    enter = expandVertically(tween(180, easing = VaultEaseOut)) + fadeIn(tween(180)),
-                    exit = shrinkVertically(tween(140, easing = VaultEaseOut)) + fadeOut(tween(140)),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        row.steps.forEachIndexed { idx, step ->
+                        if (idx > 0) {
+                            VaultGroupedDivider(startIndent = 16.dp)
+                        }
+                        Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.Top,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 56.dp)
+                                    .clickable {
+                                        focus.clearFocus()
+                                        keyboard?.hide()
+                                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                        opened = if (expanded) null else row.guide.slug
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(top = 2.dp)
-                                        .size(20.dp)
-                                        .background(colors.canvas, RoundedCornerShape(999.dp))
-                                        .border(1.dp, colors.borderStrong, RoundedCornerShape(999.dp)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = "${idx + 1}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.textSecondary,
-                                    )
-                                }
+                                Icon(
+                                    painter = painterResource(row.guide.icon),
+                                    contentDescription = null,
+                                    tint = if (expanded) colors.accent else colors.textMuted,
+                                    modifier = Modifier.size(19.dp),
+                                )
                                 Text(
-                                    text = step,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.textSecondary,
-                                    modifier = Modifier.weight(1f),
+                                    text = row.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.weight(1f).semantics { heading() },
+                                )
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_phase4_chevron),
+                                    contentDescription = stringResource(
+                                        if (expanded) R.string.phase4_collapse else R.string.phase4_expand,
+                                    ),
+                                    tint = if (expanded) colors.accent else colors.textMuted,
+                                    modifier = Modifier.size(18.dp).rotate(chevronRotation),
                                 )
                             }
+
+                            AnimatedVisibility(
+                                visible = expanded,
+                                enter = expandVertically(tween(180, easing = VaultEaseOut)) + fadeIn(tween(180)),
+                                exit = shrinkVertically(tween(140, easing = VaultEaseOut)) + fadeOut(tween(140)),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(start = 47.dp, end = 16.dp, bottom = 16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    row.steps.forEachIndexed { stepIdx, step ->
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.Top,
+                                        ) {
+                                            Text(
+                                                text = "${stepIdx + 1}.",
+                                                style = VaultMonoStyle.copy(fontSize = 12.5.sp),
+                                                color = colors.accentText,
+                                            )
+                                            Text(
+                                                text = step,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = colors.textSecondary,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                    }
+                                    SiteLinkRow("$base/${row.guide.slug}", R.string.phase4_guide_link)
+                                }
+                            }
                         }
-                        SiteLinkRow("$base/${row.guide.slug}", R.string.phase4_guide_link)
                     }
                 }
             }
@@ -382,11 +366,12 @@ private fun News(state: BlogView, refresh: () -> Unit, language: String, modifie
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             if (posts.isNotEmpty()) {
                 item {
                     FlowRow(
+                        modifier = Modifier.padding(bottom = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -417,11 +402,13 @@ private fun News(state: BlogView, refresh: () -> Unit, language: String, modifie
 
             if ((state.issue.offline || !state.online) && state.issue.feed != null) {
                 item {
-                    VaultBadge(
-                        text = stringResource(R.string.phase4_offline),
-                        tone = VaultBadgeTone.Warning,
-                        dot = true,
-                    )
+                    Box(modifier = Modifier.padding(bottom = 10.dp)) {
+                        VaultBadge(
+                            text = stringResource(R.string.phase4_offline),
+                            tone = VaultBadgeTone.Warning,
+                            dot = true,
+                        )
+                    }
                 }
             }
 
@@ -431,6 +418,7 @@ private fun News(state: BlogView, refresh: () -> Unit, language: String, modifie
                         text = stringResource(R.string.phase4_refresh_error),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.error,
+                        modifier = Modifier.padding(bottom = 10.dp),
                     )
                 }
             }
@@ -443,16 +431,21 @@ private fun News(state: BlogView, refresh: () -> Unit, language: String, modifie
                         filter != Filter.All && posts.isNotEmpty() -> R.string.phase4_filtered_empty
                         else -> R.string.phase4_empty
                     }
-                    VaultCard {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
                         Text(
                             text = stringResource(message),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.textSecondary,
                         )
                         if (uncached) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 VaultButton(
                                     text = stringResource(R.string.phase4_retry),
@@ -461,29 +454,47 @@ private fun News(state: BlogView, refresh: () -> Unit, language: String, modifie
                                     enabled = !state.refreshing,
                                     compact = true,
                                     icon = R.drawable.ic_vault_refresh,
+                                    modifier = Modifier.align(Alignment.CenterVertically),
                                 )
-                                SiteLinkRow("https://vaultlan.com/", R.string.phase4_visit)
+                                Box(modifier = Modifier.align(Alignment.CenterVertically)) {
+                                    SiteLinkRow("https://vaultlan.com/", R.string.phase4_visit)
+                                }
                             }
                         }
                     }
                 }
             }
 
-            items(shown, key = BlogPost::id) { BlogCard(it) }
+            // Clean borderless editorial list separated by subtle 1.dp hairlines
+            itemsIndexed(shown, key = { _, post -> post.id }) { idx, post ->
+                if (idx > 0) {
+                    VaultGroupedDivider(startIndent = 0.dp)
+                }
+                BlogArticleRow(post)
+            }
 
             item {
-                VaultCard {
-                    Text(
-                        text = stringResource(R.string.phase4_newsletter),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    VaultGroupedDivider(
+                        startIndent = 0.dp,
+                        modifier = Modifier.padding(top = 6.dp, bottom = 16.dp),
                     )
-                    Text(
-                        text = stringResource(R.string.phase4_newsletter_copy),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                    SiteLinkRow("https://vaultlan.com/$language/newsletter", R.string.phase4_subscribe)
+                    Column(
+                        modifier = Modifier.padding(bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.phase4_newsletter),
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
+                            color = colors.textPrimary,
+                        )
+                        Text(
+                            text = stringResource(R.string.phase4_newsletter_copy),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                        SiteLinkRow("https://vaultlan.com/$language/newsletter", R.string.phase4_subscribe)
+                    }
                 }
             }
         }
@@ -491,66 +502,56 @@ private fun News(state: BlogView, refresh: () -> Unit, language: String, modifie
 }
 
 @Composable
-private fun BlogCard(post: BlogPost) {
+private fun BlogArticleRow(post: BlogPost) {
     val colors = VaultTheme.colors
     val cat = category(post.category)
     val locale = LocalConfiguration.current.locales[0]
     val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
         .withZone(ZoneId.systemDefault()).format(post.publishedAt)
 
-    VaultCard(contentPadding = PaddingValues(14.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .background(colors.accentSubtle, RoundedCornerShape(10.dp))
-                    .border(1.dp, colors.accentBorder, RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(if (cat == Filter.Security) R.drawable.ic_phase_lock else R.drawable.ic_book_open),
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.size(19.dp),
-                )
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    VaultBadge(
-                        text = stringResource(cat.label),
-                        tone = VaultBadgeTone.Accent,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-                    Text(
-                        text = date,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.textMuted,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-                }
-                Text(
-                    text = post.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = post.excerpt,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                )
-                SiteLinkRow(post.url, R.string.phase4_read)
-            }
+            Text(
+                text = stringResource(cat.label),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.accentText,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
+            Text(
+                text = "·",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textMuted,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
+            Text(
+                text = date,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textMuted,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
         }
+        Text(
+            text = post.title,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
+            color = colors.textPrimary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = post.excerpt,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+        )
+        SiteLinkRow(post.url, R.string.phase4_read)
     }
 }
 

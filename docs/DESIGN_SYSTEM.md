@@ -16,8 +16,9 @@
   - **Operate (`apps/desktop`, `apps/android`, `apps/web/studio`):** Scanability, tactile speed, spatial stability, and functional restraint come first.
   - **Read (`apps/web/docs`, `apps/web/blog`, in-app Docs):** Editorial typography, generous measure, effortless comprehension.
   - **Persuade (`apps/web` marketing landing pages):** Editorial storytelling, high-contrast focal points, and intentional GSAP + Lenis scroll choreography.
-- **Hard Anti-Slop Bans (Forbidden Everywhere):**
+- **Hard Anti-Slop & Anti-"Card Soup" Bans (Forbidden Everywhere):**
   - Strictly **ZERO Unicode emojis** in UI components, buttons, notifications, headings, empty states, or documentation.
+  - **ZERO "Card-in-Card" Nesting:** Never nest bordered boxes inside bordered boxes. Use at most **one** surface tier per logical group, relying on generous spacing, crisp typography, and subtle `1px` horizontal/vertical hairlines (`rgba(255, 255, 255, 0.07)` Dark / `rgba(15, 23, 42, 0.07)` Light) instead of boxing every item.
   - Zero glowing neon cards, purple/blue/rainbow AI gradients, floating ambient orbs/blobs, glassmorphism soup, or generic default template chrome.
 
 ---
@@ -114,11 +115,29 @@ Light surfaces pair clean fills (`#FFFFFF`) and hairline borders with exact laye
 
 ## 4. Typography
 
-- **Headings & Display:** `Plus Jakarta Sans` — tight tracking (`-0.025em` for page/hero headings, `-0.015em` for section titles), weight `600–700`.
-- **UI & Body Controls:** `Inter` — optimized legibility at `13px–16px`, weight `400–600`, clean optical line-height (`1.45–1.55`).
-- **Technical & Cryptographic Data:** `JetBrains Mono` with `font-variant-numeric: tabular-nums` — mandatory for IP addresses, port numbers, 6-digit manual PINs, SAS verification codes (`DDD-DDD`), SHA-256 certificate fingerprints, file sizes, transfer rates, latency (`ms`), and keyboard shortcuts.
-- **Editorial Reading (`apps/web` Blog & Docs):** `17px` body size, `1.7` line-height, `68ch` max measure for effortless long-form scanning.
-- **Offline Fallbacks:** Bundled font assets locally in Desktop & Android; graceful system sans/mono fallback only until bundled faces render.
+VaultLAN uses a deliberate three-voice type system embedded 100% offline across Desktop, Android, and Web (never relying on external CDNs inside native apps):
+
+- **Headings (`H1`, `H2`, `H3`) & `VaultLAN` Wordmark:** `Space Grotesk` — weights `600` (SemiBold) and `700` (Bold), tight tracking `-0.03em`.
+- **Body, Navigation, Labels & Buttons:** `Plus Jakarta Sans` — weights `400` (Regular), `500` (Medium), and `600` (SemiBold), optimized legibility at `13px–16px`, clean optical line-height (`1.45–1.55`).
+- **Technical & Cryptographic Data:** `JetBrains Mono` — weights `400` and `500` with `font-variant-numeric: tabular-nums` (`fontFeatureSettings = "tnum"` on Android). Mandatory for latency (`78 ms`), IP addresses, port numbers, 6-digit manual PINs, SAS verification codes (`DDD-DDD`), SHA-256 fingerprints, file sizes, transfer rates, and keyboard shortcuts.
+- **Editorial Reading (`apps/web` Blog & Docs):** `Plus Jakarta Sans` `17px` body, `1.7` line-height, `68ch` max measure for effortless long-form reading.
+- **Offline Bundling:** Desktop bundles `@fontsource/space-grotesk`, `@fontsource/plus-jakarta-sans`, and `@fontsource/jetbrains-mono`; Android bundles official static `.ttf` weights in `app/src/main/res/font/`.
+
+---
+
+## 4.1 Native Familiar Pattern Language (Anti-"Card Soup" Mandate)
+
+Guided by Apple Human Interface Guidelines (`apple-design`) and Material Design 3 (`mobile-android-design`), every screen adopts the native pattern users already recognize instead of repeating identical grids of bordered boxes:
+
+| Surface / Purpose | Mandatory Familiar Pattern | Forbidden Anti-Pattern |
+|---|---|---|
+| **Settings & Controls** | **Inset Grouped List:** Quiet section heading above a single continuous surface with thin `1px` horizontal dividers (`rgba(255,255,255,0.07)`) between rows (macOS / iOS / Android Settings). | Wrapping every single toggle or control row in its own separate bordered card. |
+| **Device Metrics** | **Clean Telemetry Strip:** Unified top surface pairing device identity + session actions above a single metric row separated by subtle `1px` vertical dividers (`75%`, `31.2 GB`, `78 ms`). | Three separate nested sub-cards with thick borders inside an outer card. |
+| **Pairing** | **Split Assistant (Disconnected):** Crisp QR code + timer left, clean copyable `IP` / `Port` / `PIN` list right separated by hairlines. **Device Header + Grouped List (Connected):** Unified session header + inset grouped authorized-device rows. | Stacked box-in-box fields or empty blank states. |
+| **Transfers & Dropzone** | **Direct Surface Dropzone:** The drop target IS the primary surface itself, with transfer rows separated by thin `1px` hairlines below. | A dashed box trapped inside an outer bordered card. |
+| **Blog, Docs & Notifications** | **Editorial List / Clean Accordion:** Continuous readable list with `1px` horizontal dividers and clear typographic rhythm. | Boxing every single article link or offline status line into nested cards. |
+| **Android Quick Actions & Media** | **Quick Settings Tiles & Native Media Widget:** 48dp+ tactile tiles with prominent icon + 1-line label; clean media player with track/artist contrast, centered transport bar, and slim Signal Orange `VaultVolumeSlider`. | Uniform tall outlined buttons or raw Material green sliders. |
+| **Desktop Window Chrome** | **Seamless Unified Shell:** Frameless `TitleBar` and `Sidebar` share one seamless surface (`--bg-chrome`, zero divider lines between them or the recessed `12px`-rounded canvas); sidebar connection status sits subtly in the footer behind a single top `1px` hairline. | Heavy boxed sidebar footers or double borders between title bar, nav, and workspace. |
 
 ---
 
@@ -157,7 +176,7 @@ Every UI and motion decision follows an exact division of responsibility across 
 
 | Skill Family | Installed Skills | Exact Scope & Platform Ownership |
 |---|---|---|
-| **Visual Architecture & Anti-Slop** | **`MengTo/Skills`** (`no-ai-design-slop`, `design-first-ui-prompting`, `beautiful-shadows`) + **`impeccable`** (`layout`, `typeset`, `quieter`, `distill`, `onboard`, `harden`, `critique`, `polish`) | Visual architecture, layout rhythm, typographic hierarchy, contrast verification, layered neutral shadows (`beautiful-shadows`), onboarding & empty states, copy clarity, and passive anti-AI-slop quality gating across **Desktop, Android, and Web**. |
+| **Visual Architecture, Native Familiarity & Anti-Slop** | **`apple-design`** + **`mobile-android-design`** + **`MengTo/Skills`** (`no-ai-design-slop`, `design-first-ui-prompting`, `beautiful-shadows`) + **`impeccable`** (`layout`, `typeset`, `quieter`, `distill`, `onboard`, `harden`, `critique`, `polish`) | Visual architecture, anti-"card soup" Inset Grouped Lists, Telemetry Strips, Android Quick Settings Tiles, typographic hierarchy (`Space Grotesk` + `Plus Jakarta Sans` + `JetBrains Mono`), contrast verification, layered neutral shadows (`beautiful-shadows`), onboarding & empty states, copy clarity, and passive anti-AI-slop quality gating across **Desktop, Android, and Web**. |
 | **Tactile Micro-Interactions** | **`emilkowalski/skills`** (`emil-design-eng`, `animate`, `choreograph`, `gestures`, `review-animations`, `animation-performance`, `remove-animations`, `ask-sonner`) | Tactile interaction polish across **Desktop & Web** (and interaction blueprint for Android): button press (`scale(0.97)`), Copy -> Check icon morph, input focus states, origin-aware popovers (`transform-origin: var(--transform-origin)`), centered modals (`scale(0.96)` -> `1`), interruptible CSS transitions, momentum swipe-to-dismiss, and strict animation removal on high-frequency actions. |
 | **State & Timeline Choreography** | **`greensock/gsap-skills`** (`gsap-core`, `gsap-timeline`, `gsap-react`, `gsap-performance`) | **Desktop (`apps/desktop`, React 19):** Stateful UI transitions, mDNS LAN discovery radar/pulse rings, invalid PIN/IP validation horizontal shake, file dropzone magnetic/accept feedback, and toast timeline choreography (always via `useGSAP()` / `gsap.context()` and `gsap.matchMedia()`). **Web (`apps/web`):** Interactive product demos and multi-step UI animations. **Android (`apps/android`, Kotlin):** Replicate identical curves, timings, and choreographies natively via Jetpack Compose Animations (`Animatable`, `AnimatedContent`, `Transition`) + vector `Canvas` + Android haptics. |
 | **Cinematic Editorial Scroll** | **`MengTo/Skills`** (`cinematic-gsap-lenis-motion-system`, `cinematic-scroll-storytelling`, `landing-page`) | **EXCLUSIVELY in `apps/web` (public marketing pages):** Smooth Lenis scrolling synced to GSAP ticker + `ScrollTrigger` editorial reveals, pinned product storytelling scenes, and conversion-focused landing choreography. **STRICTLY FORBIDDEN** inside utility apps (`apps/desktop`, `apps/android`, and `/studio` CMS). |

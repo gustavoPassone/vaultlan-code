@@ -10,6 +10,7 @@
   --bg-surface-active: #232732;
   --border-hairline: rgba(255, 255, 255, 0.08);
   --border-subtle: rgba(255, 255, 255, 0.08);
+  --divider-subtle: rgba(255, 255, 255, 0.07);
   --border-strong: rgba(255, 255, 255, 0.14);
   --surface-top-highlight: rgba(255, 255, 255, 0.05);
   --text-primary: #F4F4F6;
@@ -48,7 +49,7 @@
   --radius-control: 8px;
   --radius-panel: 12px;
   --radius-container: 16px;
-  --tracking-heading: -0.025em;
+  --tracking-heading: -0.03em;
   --titlebar-height: 38px;
   --press-duration: 110ms;
   --enter-duration: 180ms;
@@ -68,6 +69,7 @@
   --bg-surface-active: #E4E4E7;
   --border-hairline: rgba(15, 23, 42, 0.08);
   --border-subtle: rgba(15, 23, 42, 0.08);
+  --divider-subtle: rgba(15, 23, 42, 0.07);
   --border-strong: rgba(15, 23, 42, 0.15);
   --surface-top-highlight: rgba(255, 255, 255, 0.9);
   --text-primary: #111317;
@@ -102,9 +104,9 @@
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", system-ui, -apple-system, sans-serif;
-  --font-display: "Plus Jakarta Sans Variable", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-elevated: var(--bg-elevated);
@@ -208,8 +210,8 @@ code, kbd, samp, pre, .font-tabular {
 .vault-titlebar-name {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 0.84rem;
-  letter-spacing: -0.02em;
+  font-size: 0.875rem;
+  letter-spacing: -0.03em;
   color: var(--text-primary);
 }
 
@@ -386,7 +388,7 @@ code, kbd, samp, pre, .font-tabular {
   max-width: 62ch;
 }
 
-/* Surfaces & Cards */
+/* Surfaces, Inset Grouped Lists & Cards */
 .vault-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
@@ -395,8 +397,46 @@ code, kbd, samp, pre, .font-tabular {
   padding: 1.125rem 1.25rem;
 }
 
-:root[data-theme="light"] .vault-card {
+.vault-group {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.vault-group-elevated {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-elevated);
+}
+
+:root[data-theme="light"] .vault-card,
+:root[data-theme="light"] .vault-group,
+:root[data-theme="light"] .vault-group-elevated {
   border-color: transparent;
+}
+
+.vault-group-row {
+  padding: 0.875rem 1.125rem;
+}
+
+.vault-group-row + .vault-group-row {
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.vault-dropzone-surface {
+  background: var(--bg-surface);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+  padding: 1.25rem;
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.vault-dropzone-surface[data-hover="true"] {
+  border-color: var(--accent-primary);
+  background: var(--accent-subtle);
 }
 
 .vault-card-elevated {

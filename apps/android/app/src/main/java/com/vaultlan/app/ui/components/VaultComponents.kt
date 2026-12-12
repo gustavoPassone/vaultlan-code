@@ -100,7 +100,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.vaultlan.app.R
 import com.vaultlan.app.ui.Destination
-import com.vaultlan.app.ui.theme.TechnicalFont
+import com.vaultlan.app.ui.theme.JetBrainsMonoFamily
 import com.vaultlan.app.ui.theme.VaultTheme
 import kotlinx.coroutines.delay
 
@@ -160,6 +160,108 @@ internal fun VaultCard(
             content = content,
         )
     }
+}
+
+/**
+ * Native Android/iOS Inset Grouped List container.
+ * Uses a single continuous surface tier with subtle 1.dp hairlines between rows (zero card-in-card).
+ */
+@Composable
+internal fun VaultGroupedList(
+    modifier: Modifier = Modifier,
+    elevated: Boolean = false,
+    borderColor: Color? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = VaultTheme.colors
+    val shape = RoundedCornerShape(14.dp)
+    val fill = if (elevated) colors.elevated else colors.surface
+    val stroke = borderColor ?: colors.border
+    val specular = colors.topSpecular
+    val lightShadow = if (!colors.isDark) {
+        Modifier.shadow(
+            elevation = if (elevated) 4.dp else 1.5.dp,
+            shape = shape,
+            ambientColor = Color.Black.copy(alpha = 0.06f),
+            spotColor = Color.Black.copy(alpha = 0.06f),
+        )
+    } else {
+        Modifier
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(lightShadow)
+            .drawWithContent {
+                drawContent()
+                if (colors.isDark) {
+                    val inset = 14.dp.toPx()
+                    drawLine(
+                        color = specular,
+                        start = Offset(inset, 1.dp.toPx()),
+                        end = Offset(size.width - inset, 1.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                }
+            },
+        shape = shape,
+        color = fill,
+        border = BorderStroke(1.dp, stroke),
+        tonalElevation = 0.dp,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun VaultGroupedDivider(
+    modifier: Modifier = Modifier,
+    startIndent: Dp = 16.dp,
+) {
+    val colors = VaultTheme.colors
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = startIndent)
+            .height(1.dp)
+            .background(colors.divider),
+    )
+}
+
+@Composable
+internal fun VaultGroupedRow(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    role: Role = Role.Button,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 13.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val view = LocalView.current
+    val clickMod = if (onClick != null) {
+        Modifier.clickable(
+            role = role,
+            onClick = {
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                onClick()
+            },
+        )
+    } else {
+        Modifier
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 50.dp)
+            .then(clickMod)
+            .padding(contentPadding),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        content = content,
+    )
 }
 
 @Composable
@@ -306,7 +408,8 @@ internal fun VaultActionTile(
         label = "vault_tile_scale",
     )
 
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(14.dp)
+    val specular = colors.topSpecular
     val bg = when {
         warningTone -> colors.warningSubtle
         highlighted -> colors.accentSubtle
@@ -317,11 +420,6 @@ internal fun VaultActionTile(
         highlighted -> colors.accentBorder
         else -> colors.border
     }
-    val iconBoxBg = when {
-        warningTone -> colors.warning.copy(alpha = 0.2f)
-        highlighted -> colors.accent.copy(alpha = 0.2f)
-        else -> colors.elevated
-    }
     val iconTint = when {
         warningTone -> colors.warning
         highlighted -> colors.accent
@@ -331,8 +429,8 @@ internal fun VaultActionTile(
     Surface(
         modifier = modifier
             .scale(scale)
-            .alpha(if (enabled) 1f else 0.48f)
-            .heightIn(min = 92.dp)
+            .alpha(if (enabled) 1f else 0.45f)
+            .heightIn(min = 84.dp)
             .clip(shape)
             .clickable(
                 interactionSource = interaction,
@@ -343,7 +441,19 @@ internal fun VaultActionTile(
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     onClick()
                 },
-            ),
+            )
+            .drawWithContent {
+                drawContent()
+                if (colors.isDark && !highlighted && !warningTone) {
+                    val inset = 14.dp.toPx()
+                    drawLine(
+                        color = specular,
+                        start = Offset(inset, 1.dp.toPx()),
+                        end = Offset(size.width - inset, 1.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                }
+            },
         shape = shape,
         color = bg,
         border = BorderStroke(1.dp, border),
@@ -352,29 +462,21 @@ internal fun VaultActionTile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(iconBoxBg, RoundedCornerShape(9.dp))
-                    .border(1.dp, if (highlighted) colors.accentBorder else colors.border, RoundedCornerShape(9.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp),
+            )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp),
                     color = colors.textPrimary,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {
@@ -436,7 +538,7 @@ internal fun VaultVolumeSlider(
             .pointerInput(enabled, valueRange) {
                 if (!enabled) return@pointerInput
                 detectTapGestures { offset ->
-                    val radiusPx = 10.dp.toPx()
+                    val radiusPx = 9.dp.toPx()
                     val next = mapOffsetToValue(offset.x, size.width.toFloat(), radiusPx)
                     latestOnChange(next)
                     latestOnFinished?.invoke()
@@ -447,7 +549,7 @@ internal fun VaultVolumeSlider(
                 detectHorizontalDragGestures(
                     onDragStart = { offset ->
                         dragging = true
-                        val radiusPx = 10.dp.toPx()
+                        val radiusPx = 9.dp.toPx()
                         latestOnChange(mapOffsetToValue(offset.x, size.width.toFloat(), radiusPx))
                     },
                     onDragEnd = {
@@ -460,7 +562,7 @@ internal fun VaultVolumeSlider(
                     },
                     onHorizontalDrag = { change, _ ->
                         change.consume()
-                        val radiusPx = 10.dp.toPx()
+                        val radiusPx = 9.dp.toPx()
                         latestOnChange(mapOffsetToValue(change.position.x, size.width.toFloat(), radiusPx))
                     },
                 )
@@ -472,8 +574,8 @@ internal fun VaultVolumeSlider(
                 .fillMaxWidth()
                 .height(36.dp),
         ) {
-            val trackHeight = 8.dp.toPx()
-            val thumbRadius = 10.dp.toPx()
+            val trackHeight = 6.dp.toPx()
+            val thumbRadius = 9.dp.toPx()
             val centerY = size.height / 2f
             val startX = thumbRadius
             val endX = (size.width - thumbRadius).coerceAtLeast(startX + 1f)
@@ -519,7 +621,7 @@ internal fun VaultVolumeSlider(
             // Clean inner circle
             drawCircle(
                 color = thumbFill,
-                radius = (scaledRadius - 2.5.dp.toPx()).coerceAtLeast(2f),
+                radius = (scaledRadius - 2.2.dp.toPx()).coerceAtLeast(2f),
                 center = Offset(thumbCenterX, centerY),
             )
         }
@@ -653,7 +755,7 @@ internal fun VaultTextField(
         label = "vault_input_border",
     )
     val textStyle = (if (monospace) {
-        MaterialTheme.typography.bodyLarge.copy(fontFamily = TechnicalFont, fontFeatureSettings = "tnum")
+        MaterialTheme.typography.bodyLarge.copy(fontFamily = JetBrainsMonoFamily, fontFeatureSettings = "tnum")
     } else {
         MaterialTheme.typography.bodyLarge
     }).copy(color = colors.textPrimary, fontSize = 15.sp)
@@ -761,7 +863,7 @@ internal fun VaultBadge(
     val (bg, border, fg, dotTint) = when (tone) {
         VaultBadgeTone.Neutral -> listOf(colors.elevated, colors.border, colors.textSecondary, colors.textMuted)
         VaultBadgeTone.Accent -> listOf(colors.accentSubtle, colors.accentBorder, colors.accentText, colors.accent)
-        VaultBadgeTone.Connected -> listOf(colors.connectedSubtle, colors.connectedBorder, colors.connected, colors.connected)
+        VaultBadgeTone.Connected -> listOf(colors.connectedSubtle, colors.connectedBorder, colors.connectedText, colors.connected)
         VaultBadgeTone.Warning -> listOf(colors.warningSubtle, colors.warningBorder, colors.warning, colors.warning)
         VaultBadgeTone.Error -> listOf(colors.errorSubtle, colors.errorBorder, colors.error, colors.error)
     }
@@ -815,15 +917,14 @@ internal fun VaultBreadcrumbPath(
     prefix: String? = null,
 ) {
     val colors = VaultTheme.colors
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = colors.canvas,
-        border = BorderStroke(1.dp, colors.border),
-        tonalElevation = 0.dp,
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (colors.isDark) colors.elevated.copy(alpha = 0.65f) else colors.elevated)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         FlowRow(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -832,8 +933,7 @@ internal fun VaultBreadcrumbPath(
                     modifier = Modifier
                         .align(Alignment.CenterVertically)
                         .padding(end = 4.dp)
-                        .background(colors.accentSubtle, RoundedCornerShape(6.dp))
-                        .border(1.dp, colors.accentBorder, RoundedCornerShape(6.dp))
+                        .background(colors.accentSubtle, RoundedCornerShape(5.dp))
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 ) {
                     Text(

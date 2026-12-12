@@ -5,6 +5,7 @@ export { Card, type CardProps } from "./Card";
 export { ConfirmModal, Modal } from "./ConfirmModal";
 export { HelpTooltip } from "./HelpTooltip";
 export { Input, type InputProps } from "./Input";
+export { InsetGroup, InsetRow, SectionHeading } from "./InsetGroup";
 export { Select, type SelectOption, type SelectProps } from "./Select";
 export { Switch } from "./Switch";
 export { TitleBar } from "./TitleBar";

@@ -14,7 +14,17 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, ConfirmModal, Input, Switch, useToast } from "../components/ui";
+import {
+  Badge,
+  Button,
+  ConfirmModal,
+  Input,
+  InsetGroup,
+  InsetRow,
+  SectionHeading,
+  Switch,
+  useToast,
+} from "../components/ui";
 import { errorKey, type Snapshot } from "./api";
 import type { ControlsState } from "./PhaseThree";
 
@@ -98,7 +108,8 @@ function isValidHttpUrl(raw: string): boolean {
   }
 }
 
-export function DeviceControlsCard({
+// Unified Inset Grouped List for Dashboard Left Column (Zero duplicate cards!)
+export function DeviceControlsList({
   exchange,
   snapshot,
   controls,
@@ -108,23 +119,46 @@ export function DeviceControlsCard({
   controls?: ControlsState;
 }) {
   const { t, i18n } = useTranslation();
+  const toast = useToast();
   const { pending, run } = useExchangeCommand();
+  const [url, setUrl] = useState("");
+  const [urlError, setUrlError] = useState<string>();
+  const [shakeKey, setShakeKey] = useState(0);
+
   const features = snapshot.deviceStatus?.features ?? [];
   const inputSupported = features.includes("input");
   const clipboardSupported = features.includes("clipboard");
+  const linksSupported = features.includes("links");
   const focusActive = !!exchange?.focusUntil;
   const focusTime = exchange?.focusUntil
     ? new Intl.DateTimeFormat(i18n.resolvedLanguage, { timeStyle: "short" }).format(exchange.focusUntil)
     : null;
 
+  async function handleSendLink(event: React.FormEvent) {
+    event.preventDefault();
+    if (pending || !linksSupported) return;
+    const trimmed = url.trim();
+    if (!trimmed || !isValidHttpUrl(trimmed)) {
+      const message = t("exchange.invalidLink");
+      setUrlError(message);
+      setShakeKey((value) => value + 1);
+      toast.warning(message);
+      return;
+    }
+    setUrlError(undefined);
+    const sent = await run("send_link", { url: trimmed }, "exchange.linkSent");
+    if (sent) {
+      setUrl("");
+    } else {
+      setShakeKey((value) => value + 1);
+    }
+  }
+
   return (
-    <Card
-      title={t("phase3.devices")}
-      icon={<Sliders size={17} strokeWidth={1.75} />}
-      aria-label={t("phase3.devices")}
-    >
-      <div className="grid divide-y divide-[var(--border-hairline)]">
-        <div className="pb-2.5">
+    <section aria-label={t("phase3.devices")}>
+      <SectionHeading title={t("phase3.devices")} icon={<Sliders size={16} strokeWidth={1.75} />} />
+      <InsetGroup>
+        <InsetRow>
           <Switch
             id="allow-remote-control"
             checked={controls?.input ?? false}
@@ -139,10 +173,10 @@ export function DeviceControlsCard({
               )
             }
           />
-        </div>
+        </InsetRow>
 
-        <div className="py-2.5">
-          <div className="flex items-start justify-between gap-3">
+        <InsetRow>
+          <div className="flex items-start justify-between gap-4 py-1">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[0.875rem] font-medium text-[var(--text-primary)]">
@@ -176,10 +210,10 @@ export function DeviceControlsCard({
               <span className="vault-switch-thumb" aria-hidden="true" />
             </button>
           </div>
-        </div>
+        </InsetRow>
 
-        <div className="pt-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <InsetRow>
+          <div className="flex flex-wrap items-center justify-between gap-3 py-0.5">
             <div className="min-w-0">
               <p className="m-0 text-[0.875rem] font-medium text-[var(--text-primary)]">
                 {t("ui.clipboardActionTitle")}
@@ -201,79 +235,45 @@ export function DeviceControlsCard({
           {snapshot.peer && !features.length && (
             <p className="mt-2 mb-0 text-[0.78125rem] text-[var(--status-warning)]">{t("exchange.updatePeer")}</p>
           )}
-        </div>
-      </div>
-    </Card>
-  );
-}
+        </InsetRow>
 
-export function SendLinkCard({ snapshot }: { snapshot: Snapshot }) {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const [url, setUrl] = useState("");
-  const [urlError, setUrlError] = useState<string>();
-  const [shakeKey, setShakeKey] = useState(0);
-  const { pending, run } = useExchangeCommand();
-  const linksSupported = snapshot.deviceStatus?.features?.includes("links") ?? false;
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (pending || !linksSupported) return;
-    const trimmed = url.trim();
-    if (!trimmed || !isValidHttpUrl(trimmed)) {
-      const message = t("exchange.invalidLink");
-      setUrlError(message);
-      setShakeKey((value) => value + 1);
-      toast.warning(message);
-      return;
-    }
-    setUrlError(undefined);
-    const sent = await run("send_link", { url: trimmed }, "exchange.linkSent");
-    if (sent) {
-      setUrl("");
-    } else {
-      setShakeKey((value) => value + 1);
-    }
-  }
-
-  return (
-    <Card
-      title={t("exchange.openLink")}
-      icon={<Link2 size={17} strokeWidth={1.75} />}
-      aria-label={t("exchange.openLink")}
-    >
-      <form className="grid gap-3" noValidate onSubmit={(event) => void handleSubmit(event)}>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-          <Input
-            id="send-phone-link"
-            type="url"
-            autoComplete="off"
-            maxLength={2048}
-            value={url}
-            disabled={!linksSupported || pending}
-            placeholder={t("ui.sendLinkPlaceholder")}
-            aria-label={t("exchange.openLink")}
-            leadingIcon={<ExternalLink size={15} strokeWidth={1.75} />}
-            error={urlError}
-            shakeKey={shakeKey}
-            className="flex-1"
-            onChange={(event) => {
-              setUrl(event.currentTarget.value);
-              if (urlError) setUrlError(undefined);
-            }}
-          />
-          <Button
-            variant="primary"
-            type="submit"
-            disabled={pending || !linksSupported}
-            className="sm:h-[2.45rem]"
-          >
-            <Link2 size={15} strokeWidth={1.75} aria-hidden="true" />
-            {t("exchange.sendLink")}
-          </Button>
-        </div>
-      </form>
-    </Card>
+        <InsetRow>
+          <form className="grid gap-2.5 py-0.5" noValidate onSubmit={(event) => void handleSendLink(event)}>
+            <label htmlFor="send-phone-link" className="text-[0.875rem] font-medium text-[var(--text-primary)]">
+              {t("exchange.openLink")}
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+              <Input
+                id="send-phone-link"
+                type="url"
+                autoComplete="off"
+                maxLength={2048}
+                value={url}
+                disabled={!linksSupported || pending}
+                placeholder={t("ui.sendLinkPlaceholder")}
+                leadingIcon={<ExternalLink size={15} strokeWidth={1.75} />}
+                error={urlError}
+                shakeKey={shakeKey}
+                className="flex-1"
+                onChange={(event) => {
+                  setUrl(event.currentTarget.value);
+                  if (urlError) setUrlError(undefined);
+                }}
+              />
+              <Button
+                variant="primary"
+                type="submit"
+                disabled={pending || !linksSupported}
+                className="sm:h-[2.45rem]"
+              >
+                <Link2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                {t("exchange.sendLink")}
+              </Button>
+            </div>
+          </form>
+        </InsetRow>
+      </InsetGroup>
+    </section>
   );
 }
 
@@ -288,13 +288,15 @@ export function NotificationHistory({ exchange, connected }: { exchange: Exchang
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--status-connected-border)] bg-[var(--status-connected-subtle)] px-3.5 py-2.5">
-        <div className="flex items-center gap-2.5 text-[0.8125rem] font-medium text-[var(--text-primary)]">
-          <ShieldCheck size={16} strokeWidth={1.75} className="shrink-0 text-[var(--status-connected)]" aria-hidden="true" />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--divider-subtle)] pb-3">
+        <div className="flex items-center gap-2 text-[0.8125rem] text-[var(--text-secondary)]">
+          <ShieldCheck size={15} strokeWidth={1.75} className="shrink-0 text-[var(--status-connected-badge-dot)]" aria-hidden="true" />
           <span>{t("ui.privacy2faBanner")}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="neutral">{t("ui.notificationsCount", { count: records.length })}</Badge>
+        <div className="flex items-center gap-2.5">
+          <span className="font-tabular text-[0.75rem] font-medium text-[var(--text-muted)]">
+            {t("ui.notificationsCount", { count: records.length })}
+          </span>
           <Button
             variant="secondary"
             size="sm"
@@ -308,120 +310,111 @@ export function NotificationHistory({ exchange, connected }: { exchange: Exchang
       </div>
 
       {records.length === 0 ? (
-        <Card>
-          <div className="flex flex-col items-center gap-2.5 py-8 text-center">
-            <span
-              aria-hidden="true"
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
-            >
-              <Bell size={20} strokeWidth={1.75} />
-            </span>
-            <p className="m-0 max-w-md text-[0.875rem] text-[var(--text-secondary)]">
-              {t(connected ? "exchange.empty" : "exchange.disconnected")}
-            </p>
-          </div>
-        </Card>
+        <div className="flex flex-col items-center gap-2.5 py-12 text-center">
+          <Bell size={22} strokeWidth={1.5} className="text-[var(--text-muted)]" aria-hidden="true" />
+          <p className="m-0 max-w-md text-[0.875rem] text-[var(--text-secondary)]">
+            {t(connected ? "exchange.empty" : "exchange.disconnected")}
+          </p>
+        </div>
       ) : (
-        <ul className="grid list-none gap-3 p-0">
+        <InsetGroup>
           {records.map((notice) => {
             const isMuted = exchange?.muted.includes(notice.appPackage) ?? false;
             return (
-              <li key={notice.notifId}>
-                <Card>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Badge variant="neutral">{notice.appName}</Badge>
-                    <time
-                      className="font-tabular text-[0.75rem] text-[var(--text-muted)]"
-                      dateTime={new Date(notice.receivedAt).toISOString()}
-                    >
-                      {timeFormat.format(notice.receivedAt)}
-                    </time>
-                  </div>
-                  {notice.title && (
-                    <h3 className="mt-2.5 mb-0 font-[var(--font-display)] text-[0.9375rem] font-semibold text-[var(--text-primary)]">
-                      {notice.title}
-                    </h3>
-                  )}
-                  {notice.body && (
-                    <p className="mt-1 mb-0 whitespace-pre-wrap text-[0.84375rem] leading-relaxed text-[var(--text-secondary)]">
-                      {notice.body}
-                    </p>
-                  )}
+              <InsetRow key={notice.notifId}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[0.75rem] font-semibold text-[var(--accent-text)]">{notice.appName}</span>
+                  <time
+                    className="font-tabular text-[0.75rem] text-[var(--text-muted)]"
+                    dateTime={new Date(notice.receivedAt).toISOString()}
+                  >
+                    {timeFormat.format(notice.receivedAt)}
+                  </time>
+                </div>
+                {notice.title && (
+                  <h3 className="mt-1.5 mb-0 font-[var(--font-display)] text-[0.9375rem] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+                    {notice.title}
+                  </h3>
+                )}
+                {notice.body && (
+                  <p className="mt-1 mb-0 whitespace-pre-wrap text-[0.84375rem] leading-relaxed text-[var(--text-secondary)]">
+                    {notice.body}
+                  </p>
+                )}
 
-                  <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                    {notice.canReply && (
-                      <Button
-                        variant={replyTo === notice.notifId ? "primary" : "secondary"}
-                        size="sm"
-                        disabled={pending}
-                        aria-expanded={replyTo === notice.notifId}
-                        onClick={() => {
-                          setDraft("");
-                          setReplyTo(replyTo === notice.notifId ? undefined : notice.notifId);
-                        }}
-                      >
-                        <MessageSquare size={14} strokeWidth={1.75} aria-hidden="true" />
-                        {t("exchange.reply")}
-                      </Button>
-                    )}
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  {notice.canReply && (
                     <Button
-                      variant="secondary"
+                      variant={replyTo === notice.notifId ? "primary" : "secondary"}
                       size="sm"
                       disabled={pending}
-                      onClick={() => void run("act_on_notification", { id: notice.notifId, action: "DISMISS" })}
-                    >
-                      <X size={14} strokeWidth={1.75} aria-hidden="true" />
-                      {t("exchange.dismiss")}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={pending || isMuted}
-                      onClick={() =>
-                        void run("set_app_muted", { package: notice.appPackage, muted: true }, "exchange.muted")
-                      }
-                    >
-                      <BellOff size={14} strokeWidth={1.75} aria-hidden="true" />
-                      {t(isMuted ? "exchange.mutedLabel" : "exchange.mute")}
-                    </Button>
-                  </div>
-
-                  {replyTo === notice.notifId && (
-                    <form
-                      className="mt-3 flex flex-col gap-2 border-t border-[var(--border-hairline)] pt-3 sm:flex-row sm:items-end"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        if (draft.trim() && !pending) {
-                          void run(
-                            "act_on_notification",
-                            { id: notice.notifId, action: "REPLY", reply: draft.trim() },
-                            "exchange.replied",
-                          ).then((ok) => {
-                            if (ok) {
-                              setReplyTo(undefined);
-                              setDraft("");
-                            }
-                          });
-                        }
+                      aria-expanded={replyTo === notice.notifId}
+                      onClick={() => {
+                        setDraft("");
+                        setReplyTo(replyTo === notice.notifId ? undefined : notice.notifId);
                       }}
                     >
-                      <Input
-                        label={t("exchange.replyLabel")}
-                        maxLength={1024}
-                        value={draft}
-                        className="flex-1"
-                        onChange={(event) => setDraft(event.currentTarget.value)}
-                      />
-                      <Button variant="primary" type="submit" disabled={pending || !draft.trim()}>
-                        {t("exchange.sendReply")}
-                      </Button>
-                    </form>
+                      <MessageSquare size={14} strokeWidth={1.75} aria-hidden="true" />
+                      {t("exchange.reply")}
+                    </Button>
                   )}
-                </Card>
-              </li>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={pending}
+                    onClick={() => void run("act_on_notification", { id: notice.notifId, action: "DISMISS" })}
+                  >
+                    <X size={14} strokeWidth={1.75} aria-hidden="true" />
+                    {t("exchange.dismiss")}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={pending || isMuted}
+                    onClick={() =>
+                      void run("set_app_muted", { package: notice.appPackage, muted: true }, "exchange.muted")
+                    }
+                  >
+                    <BellOff size={14} strokeWidth={1.75} aria-hidden="true" />
+                    {t(isMuted ? "exchange.mutedLabel" : "exchange.mute")}
+                  </Button>
+                </div>
+
+                {replyTo === notice.notifId && (
+                  <form
+                    className="mt-3 flex flex-col gap-2 border-t border-[var(--divider-subtle)] pt-3 sm:flex-row sm:items-end"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (draft.trim() && !pending) {
+                        void run(
+                          "act_on_notification",
+                          { id: notice.notifId, action: "REPLY", reply: draft.trim() },
+                          "exchange.replied",
+                        ).then((ok) => {
+                          if (ok) {
+                            setReplyTo(undefined);
+                            setDraft("");
+                          }
+                        });
+                      }
+                    }}
+                  >
+                    <Input
+                      label={t("exchange.replyLabel")}
+                      maxLength={1024}
+                      value={draft}
+                      className="flex-1"
+                      onChange={(event) => setDraft(event.currentTarget.value)}
+                    />
+                    <Button variant="primary" type="submit" disabled={pending || !draft.trim()}>
+                      {t("exchange.sendReply")}
+                    </Button>
+                  </form>
+                )}
+              </InsetRow>
             );
           })}
-        </ul>
+        </InsetGroup>
       )}
 
       <ConfirmModal
@@ -450,31 +443,32 @@ export function ExchangeSettings({ exchange }: { exchange: Exchange | null }) {
   const { pending, run } = useExchangeCommand();
 
   return (
-    <Card
-      title={t("exchange.clipboardPrivacy")}
-      helpText={t("ui.helpClipboard")}
-      icon={<Clipboard size={17} strokeWidth={1.75} />}
-      aria-label={t("exchange.clipboardPrivacy")}
-    >
-      <Switch
-        checked={exchange?.clipboardAuto ?? false}
-        disabled={!exchange || pending}
-        label={t("exchange.autoClipboard")}
-        description={t("exchange.autoClipboardHint")}
-        onChange={(enabled) => void run("set_clipboard_auto", { enabled }, "ui.settingsSaved")}
+    <section aria-label={t("exchange.clipboardPrivacy")}>
+      <SectionHeading
+        title={t("exchange.clipboardPrivacy")}
+        icon={<Clipboard size={16} strokeWidth={1.75} />}
+        helpText={t("ui.helpClipboard")}
       />
+      <InsetGroup>
+        <InsetRow>
+          <Switch
+            checked={exchange?.clipboardAuto ?? false}
+            disabled={!exchange || pending}
+            label={t("exchange.autoClipboard")}
+            description={t("exchange.autoClipboardHint")}
+            onChange={(enabled) => void run("set_clipboard_auto", { enabled }, "ui.settingsSaved")}
+          />
+        </InsetRow>
 
-      {exchange && exchange.muted.length > 0 && (
-        <div className="mt-4 border-t border-[var(--border-hairline)] pt-3.5">
-          <h3 className="m-0 mb-2 text-[0.8125rem] font-semibold text-[var(--text-secondary)]">
-            {t("exchange.mutedApps")}
-          </h3>
-          <ul className="grid list-none gap-2 p-0">
+        {exchange && exchange.muted.length > 0 && (
+          <>
+            <InsetRow className="py-2.5">
+              <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                {t("exchange.mutedApps")}
+              </span>
+            </InsetRow>
             {exchange.muted.map((id) => (
-              <li
-                key={id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2"
-              >
+              <InsetRow key={id} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-tabular text-[0.8125rem] text-[var(--text-primary)]">{id}</span>
                 <Button
                   variant="secondary"
@@ -484,11 +478,11 @@ export function ExchangeSettings({ exchange }: { exchange: Exchange | null }) {
                 >
                   {t("exchange.unmute")}
                 </Button>
-              </li>
+              </InsetRow>
             ))}
-          </ul>
-        </div>
-      )}
-    </Card>
+          </>
+        )}
+      </InsetGroup>
+    </section>
   );
 }

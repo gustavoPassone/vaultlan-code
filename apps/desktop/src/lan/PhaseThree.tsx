@@ -6,7 +6,7 @@ import gsap from "gsap";
 import { FileUp, FolderOpen, HardDrive, Lock, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Card, Select, Switch, useToast } from "../components/ui";
+import { Badge, Button, InsetGroup, InsetRow, SectionHeading, Select, Switch, useToast } from "../components/ui";
 import { errorKey, type Snapshot } from "./api";
 
 gsap.registerPlugin(useGSAP);
@@ -145,6 +145,7 @@ function formatBytes(value: number, language?: string) {
   }).format(value / divisor);
 }
 
+// Direct Surface Dropzone (NOT a dashed card nested inside an outer card!)
 export function DesktopTransfers({ snapshot }: { snapshot: Snapshot }) {
   const { t, i18n } = useTranslation();
   const rows = useTransfers();
@@ -236,59 +237,57 @@ export function DesktopTransfers({ snapshot }: { snapshot: Snapshot }) {
   );
 
   return (
-    <Card
-      title={t("phase3.files")}
-      icon={<FileUp size={17} strokeWidth={1.75} />}
-      action={
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={working}
-          onClick={() => void run("transfer_open_folder")}
-        >
-          <FolderOpen size={14} strokeWidth={1.75} aria-hidden="true" />
-          {t("phase3.openFolder")}
-        </Button>
-      }
-      aria-label={t("phase3.files")}
-    >
-      <div ref={dropContainerRef} className="vault-dropzone" data-hover={hover && supported}>
-        <div className="flex flex-col items-center gap-2.5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
-          <div className="flex items-center gap-3">
-            <span
-              ref={dropIconRef}
-              aria-hidden="true"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
-                hover && supported
-                  ? "border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]"
-                  : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-              }`}
-            >
-              <Upload size={18} strokeWidth={1.75} />
-            </span>
-            <div className="min-w-0">
-              <p className="m-0 text-[0.875rem] font-semibold text-[var(--text-primary)]">
-                {t(hover && supported ? "ui.dropzoneActive" : "ui.dropzoneTitle")}
-              </p>
-              <p className="mt-0.5 mb-0 text-[0.78125rem] text-[var(--text-secondary)]">
-                {t(supported ? "ui.dropzoneSub" : "phase3.offline")}
-              </p>
+    <section aria-label={t("phase3.files")} className="grid gap-3">
+      <div>
+        <SectionHeading
+          title={t("phase3.files")}
+          icon={<FileUp size={16} strokeWidth={1.75} />}
+          action={
+            <Button variant="ghost" size="sm" disabled={working} onClick={() => void run("transfer_open_folder")}>
+              <FolderOpen size={14} strokeWidth={1.75} aria-hidden="true" />
+              {t("phase3.openFolder")}
+            </Button>
+          }
+        />
+
+        <div ref={dropContainerRef} data-bento-card="" className="vault-dropzone-surface" data-hover={hover && supported}>
+          <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+            <div className="flex items-center gap-3">
+              <span
+                ref={dropIconRef}
+                aria-hidden="true"
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                  hover && supported
+                    ? "bg-[var(--accent-subtle)] text-[var(--accent-primary)]"
+                    : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                }`}
+              >
+                <Upload size={18} strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0">
+                <p className="m-0 text-[0.875rem] font-semibold text-[var(--text-primary)]">
+                  {t(hover && supported ? "ui.dropzoneActive" : "ui.dropzoneTitle")}
+                </p>
+                <p className="mt-0.5 mb-0 text-[0.78125rem] text-[var(--text-secondary)]">
+                  {t(supported ? "ui.dropzoneSub" : "phase3.offline")}
+                </p>
+              </div>
             </div>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={!supported || working}
+              onClick={() => void run("transfer_pick")}
+            >
+              <FileUp size={14} strokeWidth={1.75} aria-hidden="true" />
+              {t(working ? "phase3.preparing" : "phase3.pick")}
+            </Button>
           </div>
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={!supported || working}
-            onClick={() => void run("transfer_pick")}
-          >
-            <FileUp size={14} strokeWidth={1.75} aria-hidden="true" />
-            {t(working ? "phase3.preparing" : "phase3.pick")}
-          </Button>
         </div>
       </div>
 
       {rows.length > 0 && (
-        <ul className="mt-3.5 grid list-none gap-2.5 p-0">
+        <InsetGroup>
           {rows.map((row) => {
             const fraction = row.stage === "complete" ? 1 : row.size ? Math.min(1, row.bytes / row.size) : 0;
             const percent = Math.floor(fraction * 100);
@@ -311,10 +310,7 @@ export function DesktopTransfers({ snapshot }: { snapshot: Snapshot }) {
                       : "neutral";
 
             return (
-              <li
-                key={row.id}
-                className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3"
-              >
+              <InsetRow key={row.id}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong className="min-w-0 flex-1 truncate text-[0.84375rem] font-semibold text-[var(--text-primary)]">
                     {row.name}
@@ -336,7 +332,7 @@ export function DesktopTransfers({ snapshot }: { snapshot: Snapshot }) {
                       transform: `scaleX(${fraction})`,
                       background:
                         row.stage === "complete"
-                          ? "var(--status-connected)"
+                          ? "var(--status-connected-badge-dot)"
                           : row.stage === "failed"
                             ? "var(--status-error)"
                             : "var(--accent-primary)",
@@ -355,7 +351,7 @@ export function DesktopTransfers({ snapshot }: { snapshot: Snapshot }) {
                   </span>
                   {row.stage === "complete" ? (
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       size="sm"
                       disabled={working}
                       onClick={() => void run("transfer_reveal", { id: row.id })}
@@ -377,12 +373,12 @@ export function DesktopTransfers({ snapshot }: { snapshot: Snapshot }) {
                     )
                   )}
                 </div>
-              </li>
+              </InsetRow>
             );
           })}
-        </ul>
+        </InsetGroup>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -411,70 +407,78 @@ export function DesktopTransferSettings({ controls }: { controls?: ControlsState
 
   return (
     <>
-      <Card
-        title={t("phase3.receiveFolder")}
-        helpText={t("ui.helpReceiveFolder")}
-        icon={<HardDrive size={17} strokeWidth={1.75} />}
-        aria-label={t("phase3.receiveFolder")}
-      >
-        {folder && (
-          <div className="mb-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-tabular text-[0.8125rem] break-all text-[var(--text-primary)]">
-            {folder}
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!folder || working}
-            onClick={() => void run("transfer_open_folder")}
-          >
-            <FolderOpen size={14} strokeWidth={1.75} aria-hidden="true" />
-            {t("phase3.openFolder")}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!folder || working}
-            onClick={() =>
-              void run<string>("transfer_choose_folder", undefined, "ui.folderUpdated").then((next) => {
-                if (next) setFolder(next);
-              })
-            }
-          >
-            {t("phase3.changeFolder")}
-          </Button>
-        </div>
-      </Card>
+      <section aria-label={t("phase3.receiveFolder")}>
+        <SectionHeading
+          title={t("phase3.receiveFolder")}
+          icon={<HardDrive size={16} strokeWidth={1.75} />}
+          helpText={t("ui.helpReceiveFolder")}
+        />
+        <InsetGroup>
+          {folder && (
+            <InsetRow>
+              <span className="font-tabular block break-all text-[0.8125rem] text-[var(--text-secondary)]">
+                {folder}
+              </span>
+            </InsetRow>
+          )}
+          <InsetRow className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!folder || working}
+              onClick={() => void run("transfer_open_folder")}
+            >
+              <FolderOpen size={14} strokeWidth={1.75} aria-hidden="true" />
+              {t("phase3.openFolder")}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!folder || working}
+              onClick={() =>
+                void run<string>("transfer_choose_folder", undefined, "ui.folderUpdated").then((next) => {
+                  if (next) setFolder(next);
+                })
+              }
+            >
+              {t("phase3.changeFolder")}
+            </Button>
+          </InsetRow>
+        </InsetGroup>
+      </section>
 
-      <Card
-        title={t("phase3.proximity")}
-        helpText={t("ui.helpProximity")}
-        icon={<Lock size={17} strokeWidth={1.75} />}
-        aria-label={t("phase3.proximity")}
-      >
-        <div className="grid gap-3">
-          <Switch
-            checked={controls?.autoLock ?? false}
-            disabled={!controls || working}
-            label={t("phase3.lockWhenAway")}
-            onChange={(enabled) => {
-              if (!controls) return;
-              void run("auto_lock_preferences", { enabled, grace: controls.grace }, "ui.settingsSaved");
-            }}
-          />
-          <Select
-            label={t("phase3.grace")}
-            value={String(controls?.grace ?? 60)}
-            disabled={!controls?.autoLock || working}
-            options={graceOptions}
-            className="max-w-xs"
-            onChange={(value) => {
-              void run("auto_lock_preferences", { enabled: true, grace: Number(value) }, "ui.settingsSaved");
-            }}
-          />
-        </div>
-      </Card>
+      <section aria-label={t("phase3.proximity")}>
+        <SectionHeading
+          title={t("phase3.proximity")}
+          icon={<Lock size={16} strokeWidth={1.75} />}
+          helpText={t("ui.helpProximity")}
+        />
+        <InsetGroup>
+          <InsetRow>
+            <Switch
+              checked={controls?.autoLock ?? false}
+              disabled={!controls || working}
+              label={t("phase3.lockWhenAway")}
+              onChange={(enabled) => {
+                if (!controls) return;
+                void run("auto_lock_preferences", { enabled, grace: controls.grace }, "ui.settingsSaved");
+              }}
+            />
+          </InsetRow>
+          <InsetRow className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-[0.875rem] font-medium text-[var(--text-primary)]">{t("phase3.grace")}</span>
+            <Select
+              value={String(controls?.grace ?? 60)}
+              disabled={!controls?.autoLock || working}
+              options={graceOptions}
+              className="w-full sm:w-52"
+              onChange={(value) => {
+                void run("auto_lock_preferences", { enabled: true, grace: Number(value) }, "ui.settingsSaved");
+              }}
+            />
+          </InsetRow>
+        </InsetGroup>
+      </section>
     </>
   );
 }

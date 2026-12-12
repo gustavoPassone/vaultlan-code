@@ -56,6 +56,7 @@ import com.vaultlan.app.ui.components.VaultToastHost
 import com.vaultlan.app.ui.connection.ConnectionScreen
 import com.vaultlan.app.ui.connection.ConnectionViewModel
 import com.vaultlan.app.ui.theme.VaultTheme
+import com.vaultlan.app.ui.theme.VaultWordmarkStyle
 
 @Composable
 internal fun VaultLanApp(
@@ -188,7 +189,7 @@ private fun BrandHeader(connectedName: String?, searching: Boolean) {
             )
             Text(
                 text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.titleMedium,
+                style = VaultWordmarkStyle,
                 color = colors.textPrimary,
                 maxLines = 1,
             )
