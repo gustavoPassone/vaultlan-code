@@ -6,9 +6,21 @@ import android.text.format.Formatter
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,10 +33,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -53,6 +71,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -70,6 +89,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,7 +109,6 @@ import com.vaultlan.app.transfer.TransferStorage
 import com.vaultlan.app.transferMessage
 import com.vaultlan.app.ui.components.LocalVaultToast
 import com.vaultlan.app.ui.components.VaultActionTile
-import com.vaultlan.app.ui.components.VaultAlertDialog
 import com.vaultlan.app.ui.components.VaultBadge
 import com.vaultlan.app.ui.components.VaultBadgeTone
 import com.vaultlan.app.ui.components.VaultBreadcrumbPath
@@ -99,8 +119,10 @@ import com.vaultlan.app.ui.components.VaultEaseOut
 import com.vaultlan.app.ui.components.VaultGroupedDivider
 import com.vaultlan.app.ui.components.VaultGroupedList
 import com.vaultlan.app.ui.components.VaultGroupedRow
+import com.vaultlan.app.ui.components.VaultIconButton
 import com.vaultlan.app.ui.components.VaultProgressBar
 import com.vaultlan.app.ui.components.VaultSectionHeader
+import com.vaultlan.app.ui.components.VaultStatusDot
 import com.vaultlan.app.ui.components.VaultTextFieldValue
 import com.vaultlan.app.ui.components.VaultVolumeSlider
 import com.vaultlan.app.ui.connection.ConnectionViewModel
@@ -137,44 +159,22 @@ internal fun ConnectedDashboardSections(model: ConnectionViewModel, state: LanVi
         }
     }
 
-    if (state.ringing) {
-        VaultCard(
-            backgroundColor = colors.warningSubtle,
-            borderColor = colors.warningBorder,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(colors.warning.copy(alpha = 0.2f), RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_vault_bell),
-                        contentDescription = null,
-                        tint = colors.warning,
-                        modifier = Modifier.size(20.dp),
+    val seenStages = remember { mutableStateMapOf<java.util.UUID, TransferStage>() }
+    LaunchedEffect(rows) {
+        rows.forEach { row ->
+            val previous = seenStages[row.id]
+            if (previous != null && previous != row.stage) {
+                when (row.stage) {
+                    TransferStage.COMPLETE -> toast.success(
+                        context.getString(R.string.ui_toast_transfer_complete, row.name),
                     )
+                    TransferStage.FAILED -> toast.error(
+                        context.getString(R.string.ui_toast_transfer_failed, row.name),
+                    )
+                    else -> Unit
                 }
-                Text(
-                    text = stringResource(R.string.phase3_ring_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.textPrimary,
-                    modifier = Modifier.weight(1f),
-                )
             }
-            VaultButton(
-                text = stringResource(R.string.phase3_ring_stop),
-                onClick = {
-                    model.stopAlarm()
-                    toast.info(context.getString(R.string.ui_toast_alarm_stopped))
-                },
-                variant = VaultButtonVariant.Primary,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            seenStages[row.id] = row.stage
         }
     }
 
@@ -183,7 +183,7 @@ internal fun ConnectedDashboardSections(model: ConnectionViewModel, state: LanVi
         val inputSupported = "input" in state.features
         val mediaSupported = "media" in state.features
 
-        // Section 2: Quick Actions (Grid 2x2)
+        // Section 2: Balanced Quick Actions (Grid 2x2 — uniform neutral surface, orange icon, press highlight only)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             VaultSectionHeader(title = stringResource(R.string.ui_section_quick_actions))
 
@@ -231,7 +231,6 @@ internal fun ConnectedDashboardSections(model: ConnectionViewModel, state: LanVi
                         null
                     },
                     enabled = inputSupported,
-                    highlighted = inputSupported && state.inputEnabled,
                     onClick = {
                         if (state.inputEnabled) {
                             showRemoteGuide = false
@@ -262,12 +261,7 @@ internal fun ConnectedDashboardSections(model: ConnectionViewModel, state: LanVi
                         } else if (state.inputEnabled) {
                             showRemoteGuide = false
                             input("MACRO", JSONObject().put("macroId", "LOCK_PC"))
-                            toast.success(
-                                context.getString(
-                                    R.string.ui_toast_shortcut_sent,
-                                    context.getString(R.string.phase3_lock),
-                                ),
-                            )
+                            toast.success(context.getString(R.string.ui_toast_macro_lock))
                         } else {
                             showRemoteGuide = true
                             toast.warning(context.getString(R.string.phase3_enable_pc))
@@ -277,7 +271,11 @@ internal fun ConnectedDashboardSections(model: ConnectionViewModel, state: LanVi
                 )
             }
 
-            if (showRemoteGuide && !state.inputEnabled) {
+            AnimatedVisibility(
+                visible = showRemoteGuide && !state.inputEnabled,
+                enter = expandVertically(tween(180, easing = VaultEaseOut)) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(140, easing = VaultEaseOut)) + fadeOut(tween(140)),
+            ) {
                 VaultCard(
                     contentPadding = PaddingValues(14.dp),
                     borderColor = colors.warningBorder,
@@ -302,7 +300,7 @@ internal fun ConnectedDashboardSections(model: ConnectionViewModel, state: LanVi
             }
         }
 
-        // Section 3: PC Media Player with Custom VaultVolumeSlider
+        // Section 3: PC Media Player with Clean 3-Button Transport + Single Clickable Volume Mute
         if (mediaSupported) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 VaultSectionHeader(title = stringResource(R.string.ui_section_media))
@@ -311,12 +309,19 @@ internal fun ConnectedDashboardSections(model: ConnectionViewModel, state: LanVi
         }
     }
 
-    if (rows.isNotEmpty()) {
+    AnimatedVisibility(
+        visible = rows.isNotEmpty(),
+        enter = expandVertically(tween(180, easing = VaultEaseOut)) + fadeIn(tween(180)),
+        exit = shrinkVertically(tween(140, easing = VaultEaseOut)) + fadeOut(tween(140)),
+    ) {
         TransferCards(rows, model::cancelTransfer)
     }
 
     if (trackpad && state.inputEnabled) {
-        TrackpadDialog { trackpad = false }
+        TrackpadScreen(
+            pcName = state.name.orEmpty(),
+            onClose = { trackpad = false },
+        )
     }
 }
 
@@ -491,7 +496,7 @@ private fun MediaCard(item: PcMedia?) {
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Track Info Row
+            // Track Info Row — full width freed (no redundant mute badge)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -516,7 +521,7 @@ private fun MediaCard(item: PcMedia?) {
                         text = item?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.phase3_no_media),
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp),
                         color = colors.textPrimary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     item?.artist?.takeIf { it.isNotBlank() }?.let { artist ->
@@ -529,15 +534,12 @@ private fun MediaCard(item: PcMedia?) {
                         )
                     }
                 }
-                if (item?.muted == true) {
-                    VaultBadge(text = stringResource(R.string.phase3_mute), tone = VaultBadgeTone.Warning)
-                }
             }
 
-            // Centered Native Transport Bar
+            // Centered 3-Control Native Transport Bar (Prev · Play/Pause · Next)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MediaControlButton(
@@ -558,13 +560,6 @@ private fun MediaCard(item: PcMedia?) {
                     label = R.string.phase3_next,
                     enabled = hasTrack,
                 ) { media("NEXT") }
-
-                MediaControlButton(
-                    icon = if (item?.muted == true) R.drawable.ic_phase_muted else R.drawable.ic_phase_sound,
-                    label = if (item?.muted == true) R.string.phase3_unmute else R.string.phase3_mute,
-                    enabled = item != null,
-                    mutedHighlight = item?.muted == true,
-                ) { media("MUTE_TOGGLE") }
             }
 
             // Subtle hairline before volume bar
@@ -575,21 +570,34 @@ private fun MediaCard(item: PcMedia?) {
                     .background(colors.divider),
             )
 
-            // Slim Inline Volume Control
+            // Slim Inline Volume Row: Single clickable Mute/Unmute (44.dp target) + Slider + Mono %
             val value = if (sliding) volume else item?.volume?.toFloat() ?: 0f
+            val isMuted = item?.muted == true
             val volumeDesc = stringResource(R.string.phase3_volume, value.roundToInt())
+            val muteBg by animateColorAsState(
+                targetValue = if (isMuted) colors.warningSubtle else Color.Transparent,
+                animationSpec = tween(150, easing = VaultEaseOut),
+                label = "media_mute_bg",
+            )
+            val muteTint by animateColorAsState(
+                targetValue = if (isMuted) colors.warning else colors.textSecondary,
+                animationSpec = tween(150, easing = VaultEaseOut),
+                label = "media_mute_tint",
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(
-                    painter = painterResource(
-                        if (item?.muted == true || value.roundToInt() == 0) R.drawable.ic_phase_muted else R.drawable.ic_phase_sound,
-                    ),
-                    contentDescription = null,
-                    tint = if (item?.muted == true) colors.warning else colors.textMuted,
-                    modifier = Modifier.size(16.dp),
+                VaultIconButton(
+                    icon = if (isMuted || value.roundToInt() == 0) R.drawable.ic_phase_muted else R.drawable.ic_phase_sound,
+                    contentDescription = stringResource(if (isMuted) R.string.phase3_unmute else R.string.phase3_mute),
+                    onClick = { media("MUTE_TOGGLE") },
+                    enabled = item != null,
+                    tint = muteTint,
+                    backgroundColor = muteBg,
+                    size = 44.dp,
+                    iconSize = 18.dp,
                 )
                 VaultVolumeSlider(
                     value = value,
@@ -631,7 +639,6 @@ private fun MediaControlButton(
     label: Int,
     enabled: Boolean,
     primary: Boolean = false,
-    mutedHighlight: Boolean = false,
     click: () -> Unit,
 ) {
     val colors = VaultTheme.colors
@@ -643,21 +650,13 @@ private fun MediaControlButton(
         animationSpec = tween(durationMillis = 100, easing = VaultEaseOut),
         label = "media_btn_scale",
     )
-    val bg = when {
-        primary -> colors.accent
-        mutedHighlight -> colors.warningSubtle
-        else -> Color.Transparent
-    }
-    val tint = when {
-        primary -> colors.onAccent
-        mutedHighlight -> colors.warning
-        else -> colors.textPrimary
-    }
+    val bg = if (primary) colors.accent else Color.Transparent
+    val tint = if (primary) colors.onAccent else colors.textPrimary
 
     Box(
         modifier = Modifier
             .scale(scale)
-            .size(if (primary) 52.dp else 44.dp)
+            .size(if (primary) 54.dp else 48.dp)
             .alpha(if (enabled) 1f else 0.36f)
             .clip(CircleShape)
             .background(bg)
@@ -678,7 +677,7 @@ private fun MediaControlButton(
             painter = painterResource(icon),
             contentDescription = stringResource(label),
             tint = tint,
-            modifier = Modifier.size(if (primary) 23.dp else 21.dp),
+            modifier = Modifier.size(if (primary) 24.dp else 22.dp),
         )
     }
 }
@@ -687,15 +686,15 @@ private fun input(kind: String, payload: JSONObject = JSONObject()) {
     ExchangePort.send(MessageType.INPUT_EVENT, payload.put("kind", kind))
 }
 
-private data class Shortcut(val label: Int, val icon: Int, val macro: String)
+private data class Shortcut(val label: Int, val icon: Int, val macro: String, val feedback: Int)
 
 private val shortcuts = listOf(
-    Shortcut(R.string.phase3_lock, R.drawable.ic_phase_lock, "LOCK_PC"),
-    Shortcut(R.string.phase3_slide_prev, R.drawable.ic_phase_prev, "SLIDE_PREV"),
-    Shortcut(R.string.phase3_slide_next, R.drawable.ic_phase_next, "SLIDE_NEXT"),
-    Shortcut(R.string.phase3_mic, R.drawable.ic_phase_mic, "MUTE_MIC"),
-    Shortcut(R.string.phase3_capture, R.drawable.ic_phase_capture, "SCREENSHOT"),
-    Shortcut(R.string.phase3_calc, R.drawable.ic_phase_calc, "OPEN_CALC"),
+    Shortcut(R.string.phase3_lock, R.drawable.ic_phase_lock, "LOCK_PC", R.string.ui_toast_macro_lock),
+    Shortcut(R.string.phase3_slide_prev, R.drawable.ic_phase_prev, "SLIDE_PREV", R.string.ui_toast_macro_slide_prev),
+    Shortcut(R.string.phase3_slide_next, R.drawable.ic_phase_next, "SLIDE_NEXT", R.string.ui_toast_macro_slide_next),
+    Shortcut(R.string.phase3_mic, R.drawable.ic_phase_mic, "MUTE_MIC", R.string.ui_toast_macro_mic),
+    Shortcut(R.string.phase3_capture, R.drawable.ic_phase_capture, "SCREENSHOT", R.string.ui_toast_macro_capture),
+    Shortcut(R.string.phase3_calc, R.drawable.ic_phase_calc, "OPEN_CALC", R.string.ui_toast_macro_calc),
 )
 
 @Composable
@@ -800,18 +799,9 @@ internal fun RemoteShortcuts(
         return
     }
 
-    // Active 2x3 Tactile Macro Grid
+    // Active 2x3 Tactile Macro Grid (no redundant PC badge — already displayed in BrandHeader)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        VaultSectionHeader(
-            title = stringResource(R.string.ui_section_shortcuts),
-            trailing = {
-                VaultBadge(
-                    text = state.name.orEmpty(),
-                    tone = VaultBadgeTone.Connected,
-                    dot = true,
-                )
-            },
-        )
+        VaultSectionHeader(title = stringResource(R.string.ui_section_shortcuts))
         shortcuts.chunked(2).forEach { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -824,7 +814,7 @@ internal fun RemoteShortcuts(
                         icon = item.icon,
                         onClick = {
                             input("MACRO", JSONObject().put("macroId", item.macro))
-                            toast.success(context.getString(R.string.ui_toast_shortcut_sent, actionName))
+                            toast.success(context.getString(item.feedback))
                         },
                         modifier = Modifier.weight(1f),
                     )
@@ -837,30 +827,225 @@ internal fun RemoteShortcuts(
 private fun click(button: String) = input("MOUSE_CLICK", JSONObject().put("button", button))
 
 @Composable
-private fun TrackpadDialog(close: () -> Unit) {
+internal fun FindPhoneOverlay(onStop: () -> Unit) {
+    val colors = VaultTheme.colors
+    val infinite = rememberInfiniteTransition(label = "ring_pulse")
+    val pulse by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        label = "ring_pulse_val",
+    )
+
+    Dialog(
+        onDismissRequest = {},
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.canvas.copy(alpha = 0.96f))
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+        ) {
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(156.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val minR = 38.dp.toPx()
+                        val maxR = size.minDimension / 2f
+                        val r1 = minR + (maxR - minR) * pulse
+                        val alpha1 = (1f - pulse) * 0.45f
+                        drawCircle(
+                            color = colors.accent.copy(alpha = alpha1),
+                            radius = r1,
+                            center = center,
+                            style = Stroke(width = 2.dp.toPx()),
+                        )
+                        val p2 = (pulse + 0.5f) % 1f
+                        val r2 = minR + (maxR - minR) * p2
+                        val alpha2 = (1f - p2) * 0.35f
+                        drawCircle(
+                            color = colors.accent.copy(alpha = alpha2),
+                            radius = r2,
+                            center = center,
+                            style = Stroke(width = 1.5.dp.toPx()),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(74.dp)
+                            .clip(CircleShape)
+                            .background(colors.accentSubtle)
+                            .border(1.5.dp, colors.accentBorder, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_vault_bell),
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(32.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.phase3_ring_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.textPrimary,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(R.string.ui_ring_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = 300.dp),
+                )
+            }
+
+            VaultButton(
+                text = stringResource(R.string.phase3_ring_stop),
+                onClick = onStop,
+                variant = VaultButtonVariant.Primary,
+                icon = R.drawable.ic_vault_bell,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(54.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TrackpadScreen(pcName: String, onClose: () -> Unit) {
     var sensitivity by rememberSaveable { mutableFloatStateOf(1f) }
     val currentSensitivity by rememberUpdatedState(sensitivity)
     var keyboard by rememberSaveable { mutableStateOf(false) }
+    var touched by remember { mutableStateOf(false) }
+    val hintsAlpha by animateFloatAsState(
+        targetValue = if (touched) 0f else 1f,
+        animationSpec = tween(220, easing = VaultEaseOut),
+        label = "trackpad_hints_alpha",
+    )
     val touch = LocalView.current
     val colors = VaultTheme.colors
 
-    VaultAlertDialog(
-        title = stringResource(if (keyboard) R.string.phase3_keyboard else R.string.phase3_trackpad),
-        icon = if (keyboard) R.drawable.ic_vault_keyboard else R.drawable.ic_vault_trackpad,
-        onDismissRequest = close,
-        body = {
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.canvas)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Clean Top Bar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                VaultIconButton(
+                    icon = R.drawable.ic_vault_arrow_back,
+                    contentDescription = stringResource(R.string.ui_back),
+                    onClick = onClose,
+                    tint = colors.textPrimary,
+                    backgroundColor = colors.surface,
+                    size = 44.dp,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(if (keyboard) R.string.phase3_keyboard else R.string.phase3_trackpad),
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (pcName.isNotBlank()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            VaultStatusDot(color = colors.connected, size = 6.dp)
+                            Text(
+                                text = pcName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
             if (!keyboard) {
-                val shape = RoundedCornerShape(12.dp)
+                // Compact Sensitivity Bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.border, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.phase3_sensitivity),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textSecondary,
+                    )
+                    VaultVolumeSlider(
+                        value = sensitivity,
+                        onValueChange = { sensitivity = it },
+                        valueRange = 0.5f..2f,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "${(sensitivity * 100).roundToInt()}%",
+                        style = VaultMonoStyle.copy(fontSize = 12.sp),
+                        color = colors.textPrimary,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.widthIn(min = 40.dp),
+                    )
+                }
+
+                // Spacious Matte Touch Surface
+                val shape = RoundedCornerShape(18.dp)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(184.dp)
+                        .weight(1f)
                         .clip(shape)
-                        .background(colors.canvas)
-                        .border(1.dp, colors.borderStrong, shape)
+                        .background(colors.surface)
+                        .border(1.dp, colors.border, shape)
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
+                                if (!touched) touched = true
                                 var fingers = 1
                                 var delta = Offset.Zero
                                 var motion = 0f
@@ -908,73 +1093,86 @@ private fun TrackpadDialog(close: () -> Unit) {
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = stringResource(R.string.phase3_gestures),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textMuted,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.phase3_sensitivity),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.textSecondary,
-                        )
-                        Text(
-                            text = "${(sensitivity * 100).roundToInt()}%",
-                            style = VaultMonoStyle.copy(fontSize = 12.5.sp),
-                            color = colors.textPrimary,
-                        )
+                    if (hintsAlpha > 0.01f) {
+                        Column(
+                            modifier = Modifier
+                                .alpha(hintsAlpha)
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_vault_trackpad),
+                                contentDescription = null,
+                                tint = colors.textMuted.copy(alpha = 0.6f),
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.ui_trackpad_hint_move),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textMuted,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = stringResource(R.string.ui_trackpad_hint_click),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textMuted.copy(alpha = 0.85f),
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = stringResource(R.string.ui_trackpad_hint_scroll),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textMuted.copy(alpha = 0.85f),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
-                    VaultVolumeSlider(
-                        value = sensitivity,
-                        onValueChange = { sensitivity = it },
-                        valueRange = 0.5f..2f,
-                    )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Bottom Physical Controls: Left Click · Right Click · Keyboard
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     VaultButton(
                         text = stringResource(R.string.phase3_left),
                         onClick = { click("LEFT") },
                         variant = VaultButtonVariant.Secondary,
-                        compact = true,
                         modifier = Modifier.weight(1f),
                     )
                     VaultButton(
                         text = stringResource(R.string.phase3_right),
                         onClick = { click("RIGHT") },
                         variant = VaultButtonVariant.Secondary,
-                        compact = true,
                         modifier = Modifier.weight(1f),
+                    )
+                    VaultButton(
+                        text = stringResource(R.string.phase3_keyboard),
+                        onClick = { keyboard = true },
+                        variant = VaultButtonVariant.Primary,
+                        icon = R.drawable.ic_vault_keyboard,
                     )
                 }
             } else {
-                RemoteText()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(top = 8.dp),
+                ) {
+                    RemoteText()
+                }
+                VaultButton(
+                    text = stringResource(R.string.phase3_trackpad),
+                    onClick = { keyboard = false },
+                    variant = VaultButtonVariant.Secondary,
+                    icon = R.drawable.ic_vault_trackpad,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-        },
-        actions = {
-            VaultButton(
-                text = stringResource(if (keyboard) R.string.phase3_trackpad else R.string.phase3_keyboard),
-                onClick = { keyboard = !keyboard },
-                variant = VaultButtonVariant.Secondary,
-                icon = if (keyboard) R.drawable.ic_vault_trackpad else R.drawable.ic_vault_keyboard,
-                compact = true,
-            )
-            VaultButton(
-                text = stringResource(R.string.permission_done),
-                onClick = close,
-                variant = VaultButtonVariant.Primary,
-                compact = true,
-            )
-        },
-    )
+        }
+    }
 }
 
 @Composable

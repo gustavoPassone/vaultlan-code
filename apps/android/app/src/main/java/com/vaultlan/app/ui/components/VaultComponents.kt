@@ -388,13 +388,62 @@ internal fun VaultButton(
 }
 
 @Composable
+internal fun VaultIconButton(
+    @DrawableRes icon: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    tint: Color = VaultTheme.colors.textPrimary,
+    backgroundColor: Color = Color.Transparent,
+    size: Dp = 44.dp,
+    iconSize: Dp = 20.dp,
+) {
+    val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.92f else 1f,
+        animationSpec = tween(durationMillis = 100, easing = VaultEaseOut),
+        label = "vault_icon_btn_scale",
+    )
+
+    Box(
+        modifier = modifier
+            .scale(scale)
+            .size(size)
+            .alpha(if (enabled) 1f else 0.4f)
+            .clip(CircleShape)
+            .background(backgroundColor)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = contentDescription,
+                onClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    onClick()
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+}
+
+@Composable
 internal fun VaultActionTile(
     label: String,
     @DrawableRes icon: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    highlighted: Boolean = false,
     warningTone: Boolean = false,
     subtitle: String? = null,
 ) {
@@ -404,33 +453,39 @@ internal fun VaultActionTile(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && enabled) 0.97f else 1f,
-        animationSpec = tween(durationMillis = 100, easing = VaultEaseOut),
+        animationSpec = tween(durationMillis = 110, easing = VaultEaseOut),
         label = "vault_tile_scale",
     )
 
     val shape = RoundedCornerShape(14.dp)
     val specular = colors.topSpecular
-    val bg = when {
+    val targetBg = when {
         warningTone -> colors.warningSubtle
-        highlighted -> colors.accentSubtle
+        pressed && enabled -> colors.elevated
         else -> colors.surface
     }
-    val border = when {
+    val targetBorder = when {
         warningTone -> colors.warningBorder
-        highlighted -> colors.accentBorder
+        pressed && enabled -> colors.accentBorder
         else -> colors.border
     }
-    val iconTint = when {
-        warningTone -> colors.warning
-        highlighted -> colors.accent
-        else -> colors.accent
-    }
+    val bg by animateColorAsState(
+        targetValue = targetBg,
+        animationSpec = tween(durationMillis = 140, easing = VaultEaseOut),
+        label = "vault_tile_bg",
+    )
+    val border by animateColorAsState(
+        targetValue = targetBorder,
+        animationSpec = tween(durationMillis = 140, easing = VaultEaseOut),
+        label = "vault_tile_border",
+    )
+    val iconTint = if (warningTone) colors.warning else colors.accent
 
     Surface(
         modifier = modifier
             .scale(scale)
             .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = 84.dp)
+            .heightIn(min = 86.dp)
             .clip(shape)
             .clickable(
                 interactionSource = interaction,
@@ -444,7 +499,7 @@ internal fun VaultActionTile(
             )
             .drawWithContent {
                 drawContent()
-                if (colors.isDark && !highlighted && !warningTone) {
+                if (colors.isDark && !warningTone) {
                     val inset = 14.dp.toPx()
                     drawLine(
                         color = specular,
@@ -741,6 +796,7 @@ internal fun VaultTextField(
     label: String,
     modifier: Modifier = Modifier,
     placeholder: String? = null,
+    error: String? = null,
     monospace: Boolean = false,
     @DrawableRes leadingIcon: Int? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -749,8 +805,13 @@ internal fun VaultTextField(
     val colors = VaultTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val hasError = !error.isNullOrBlank()
     val border by animateColorAsState(
-        targetValue = if (focused) colors.accent else colors.borderStrong,
+        targetValue = when {
+            hasError -> colors.error
+            focused -> colors.accent
+            else -> colors.borderStrong
+        },
         animationSpec = tween(150, easing = VaultEaseOut),
         label = "vault_input_border",
     )
@@ -764,14 +825,14 @@ internal fun VaultTextField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = colors.textSecondary,
+            color = if (hasError) colors.error else colors.textSecondary,
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .background(colors.canvas, RoundedCornerShape(10.dp))
-                .border(if (focused) 1.5.dp else 1.dp, border, RoundedCornerShape(10.dp))
+                .border(if (focused || hasError) 1.5.dp else 1.dp, border, RoundedCornerShape(10.dp))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -780,7 +841,11 @@ internal fun VaultTextField(
                 Icon(
                     painter = painterResource(leadingIcon),
                     contentDescription = null,
-                    tint = if (focused) colors.accent else colors.textMuted,
+                    tint = when {
+                        hasError -> colors.error
+                        focused -> colors.accent
+                        else -> colors.textMuted
+                    },
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -800,6 +865,13 @@ internal fun VaultTextField(
                     keyboardActions = keyboardActions,
                 )
             }
+        }
+        if (hasError) {
+            Text(
+                text = error!!,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                color = colors.error,
+            )
         }
     }
 }
@@ -1110,8 +1182,8 @@ internal fun VaultToastHost(
 
     AnimatedVisibility(
         visible = item != null,
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-        enter = slideInVertically(tween(200, easing = VaultEaseOut)) { it / 2 } + fadeIn(tween(180)),
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        enter = slideInVertically(tween(180, easing = VaultEaseOut)) { it / 2 } + fadeIn(tween(180)),
         exit = slideOutVertically(tween(140, easing = VaultEaseOut)) { it / 2 } + fadeOut(tween(140)),
     ) {
         val current = item ?: return@AnimatedVisibility

@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -81,6 +82,7 @@ internal fun VaultLanApp(
     }
 
     val colors = VaultTheme.colors
+    val context = LocalContext.current
 
     CompositionLocalProvider(LocalVaultToast provides toastController) {
         Scaffold(
@@ -122,8 +124,8 @@ internal fun VaultLanApp(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 18.dp, vertical = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                                .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 28.dp),
+                            verticalArrangement = Arrangement.spacedBy(20.dp),
                         ) {
                             BrandHeader(
                                 connectedName = if (lanState.phase == LanPhase.CONNECTED) lanState.name else null,
@@ -142,6 +144,11 @@ internal fun VaultLanApp(
                                         color = colors.textPrimary,
                                         modifier = Modifier.semantics { heading() },
                                     )
+                                    ExchangeSettings()
+                                    SecuritySettingsSection(
+                                        savedCount = lanState.peers.size,
+                                        onManageSaved = { viewModel.navigate(Destination.Connection) },
+                                    )
                                     ProductSettings(theme, onTheme, blogState.notify, blog::setNotify)
                                     if (blogState.failed) {
                                         Text(
@@ -150,7 +157,6 @@ internal fun VaultLanApp(
                                             color = colors.error,
                                         )
                                     }
-                                    ExchangeSettings()
                                 }
                                 Destination.Guides -> Unit
                             }
@@ -163,6 +169,15 @@ internal fun VaultLanApp(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
+        }
+
+        if (lanState.ringing) {
+            FindPhoneOverlay(
+                onStop = {
+                    connection.stopAlarm()
+                    toastController.info(context.getString(R.string.ui_toast_alarm_stopped))
+                },
+            )
         }
     }
 }

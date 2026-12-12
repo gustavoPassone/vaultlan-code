@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -72,13 +73,13 @@ import com.vaultlan.app.blog.BlogPost
 import com.vaultlan.app.blog.BlogView
 import com.vaultlan.app.blog.siteUrl
 import com.vaultlan.app.ui.components.LocalVaultToast
-import com.vaultlan.app.ui.components.VaultBadge
-import com.vaultlan.app.ui.components.VaultBadgeTone
 import com.vaultlan.app.ui.components.VaultButton
 import com.vaultlan.app.ui.components.VaultButtonVariant
+import com.vaultlan.app.ui.components.VaultCard
 import com.vaultlan.app.ui.components.VaultEaseOut
 import com.vaultlan.app.ui.components.VaultGroupedDivider
 import com.vaultlan.app.ui.components.VaultGroupedList
+import com.vaultlan.app.ui.components.VaultStatusDot
 import com.vaultlan.app.ui.components.VaultTextField
 import com.vaultlan.app.ui.theme.VaultMonoStyle
 import com.vaultlan.app.ui.theme.VaultTheme
@@ -149,14 +150,15 @@ internal fun EditorialPage(
                 color = colors.textPrimary,
                 modifier = Modifier.semantics { heading() },
             )
-            // Custom Segmented Tab Switcher (Signal Orange Active)
+            // Apple/iOS-inspired Segmented Control (smooth elevated active thumb)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colors.surface, RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (colors.isDark) colors.surface else colors.elevated)
                     .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 SegmentedTab(
                     label = stringResource(R.string.phase4_docs_tab),
@@ -188,23 +190,35 @@ private fun SegmentedTab(
     modifier: Modifier = Modifier,
 ) {
     val colors = VaultTheme.colors
+    val view = LocalView.current
+    val activeBg = if (colors.isDark) colors.elevated else colors.surface
     val bg by animateColorAsState(
-        targetValue = if (selected) colors.accentSubtle else Color.Transparent,
-        animationSpec = tween(160, easing = VaultEaseOut),
+        targetValue = if (selected) activeBg else Color.Transparent,
+        animationSpec = tween(170, easing = VaultEaseOut),
         label = "seg_tab_bg",
     )
     val border by animateColorAsState(
-        targetValue = if (selected) colors.accentBorder else Color.Transparent,
-        animationSpec = tween(160, easing = VaultEaseOut),
+        targetValue = if (selected && colors.isDark) colors.borderStrong else Color.Transparent,
+        animationSpec = tween(170, easing = VaultEaseOut),
         label = "seg_tab_border",
     )
+    val shadowMod = if (selected && !colors.isDark) {
+        Modifier.shadow(2.dp, RoundedCornerShape(9.dp), ambientColor = Color.Black.copy(0.08f), spotColor = Color.Black.copy(0.08f))
+    } else {
+        Modifier
+    }
+
     Box(
         modifier = modifier
             .heightIn(min = 40.dp)
+            .then(shadowMod)
             .clip(RoundedCornerShape(9.dp))
             .background(bg)
             .border(1.dp, border, RoundedCornerShape(9.dp))
-            .clickable(role = Role.Tab, onClick = onClick)
+            .clickable(role = Role.Tab) {
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                onClick()
+            }
             .padding(horizontal = 12.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -213,8 +227,10 @@ private fun SegmentedTab(
             style = MaterialTheme.typography.labelLarge.copy(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             ),
-            color = if (selected) colors.accentText else colors.textSecondary,
+            color = if (selected) colors.textPrimary else colors.textSecondary,
             textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -240,7 +256,7 @@ private fun Guides(language: String, modifier: Modifier) {
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -365,7 +381,7 @@ private fun News(state: BlogView, refresh: () -> Unit, language: String, modifie
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             if (posts.isNotEmpty()) {
@@ -402,11 +418,22 @@ private fun News(state: BlogView, refresh: () -> Unit, language: String, modifie
 
             if ((state.issue.offline || !state.online) && state.issue.feed != null) {
                 item {
-                    Box(modifier = Modifier.padding(bottom = 10.dp)) {
-                        VaultBadge(
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 10.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.warningSubtle)
+                            .border(1.dp, colors.warningBorder, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        VaultStatusDot(color = colors.warning, size = 7.dp)
+                        Text(
                             text = stringResource(R.string.phase4_offline),
-                            tone = VaultBadgeTone.Warning,
-                            dot = true,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.warning,
                         )
                     }
                 }
@@ -474,14 +501,10 @@ private fun News(state: BlogView, refresh: () -> Unit, language: String, modifie
             }
 
             item {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    VaultGroupedDivider(
-                        startIndent = 0.dp,
-                        modifier = Modifier.padding(top = 6.dp, bottom = 16.dp),
-                    )
-                    Column(
-                        modifier = Modifier.padding(bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                Box(modifier = Modifier.padding(top = 12.dp)) {
+                    VaultCard(
+                        elevated = true,
+                        contentPadding = PaddingValues(16.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.phase4_newsletter),

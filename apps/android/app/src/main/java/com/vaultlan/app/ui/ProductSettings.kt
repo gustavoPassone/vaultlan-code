@@ -78,7 +78,7 @@ internal fun ProductSettings(
     var showLanguagePicker by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        VaultSectionHeader(title = stringResource(R.string.phase4_general))
+        VaultSectionHeader(title = stringResource(R.string.ui_section_appearance_language))
         VaultGroupedList {
             // Row 1: Segmented Theme Picker
             VaultGroupedRow(
@@ -94,7 +94,7 @@ internal fun ProductSettings(
                         .fillMaxWidth()
                         .padding(top = 4.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(colors.canvas)
+                        .background(if (colors.isDark) colors.canvas else colors.elevated)
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
