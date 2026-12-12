@@ -5,7 +5,8 @@ export type BadgeVariant = "neutral" | "accent" | "connected" | "warning" | "dan
 const styles: Record<BadgeVariant, string> = {
   neutral: "border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]",
   accent: "border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-text)]",
-  connected: "border-[var(--status-connected-border)] bg-[var(--status-connected-subtle)] text-[var(--status-connected)]",
+  connected:
+    "border-[var(--status-connected-badge-border)] bg-[var(--status-connected-badge-bg)] text-[var(--status-connected-badge-text)]",
   warning: "border-[var(--status-warning-border)] bg-[var(--status-warning-subtle)] text-[var(--status-warning)]",
   danger: "border-[var(--status-error-border)] bg-[var(--status-error-subtle)] text-[var(--status-error)]",
 };
@@ -13,7 +14,7 @@ const styles: Record<BadgeVariant, string> = {
 const dotColor: Record<BadgeVariant, string> = {
   neutral: "bg-[var(--text-muted)]",
   accent: "bg-[var(--accent-primary)]",
-  connected: "bg-[var(--status-connected)]",
+  connected: "bg-[var(--status-connected-badge-dot)]",
   warning: "bg-[var(--status-warning)]",
   danger: "bg-[var(--status-error)]",
 };

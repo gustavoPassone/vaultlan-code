@@ -78,9 +78,21 @@ export function ProductSettings({
     }
   }
 
+  const languageOptions = languages.map((code) => ({
+    value: code,
+    label: t(`languageNames.${code}`),
+    lang: code,
+  }));
+
+  const themeOptions = themes.map((value) => ({
+    value,
+    label: t(`phase4.${value}`),
+  }));
+
   return (
     <Card
       title={t("ui.settingsAppearanceTitle")}
+      helpText={t("ui.helpAppearance")}
       icon={<SlidersHorizontal size={17} strokeWidth={1.75} />}
     >
       <div className="grid gap-4">
@@ -88,37 +100,27 @@ export function ProductSettings({
           <Select
             label={t("language")}
             value={locale}
-            onChange={(event) => {
-              void changeLanguage(event.currentTarget.value)
+            options={languageOptions}
+            onChange={(value) => {
+              void changeLanguage(value)
                 .then(() => toast.success(t("ui.settingsSaved")))
                 .catch(() => toast.error(t("phase4.settingError")));
             }}
-          >
-            {languages.map((code) => (
-              <option key={code} value={code} lang={code}>
-                {t(`languageNames.${code}`)}
-              </option>
-            ))}
-          </Select>
+          />
 
           <Select
             label={t("phase4.theme")}
             value={theme}
-            onChange={(event) => {
-              const selected = themes.find((value) => value === event.currentTarget.value);
+            options={themeOptions}
+            onChange={(value) => {
+              const selected = themes.find((item) => item === value);
               if (selected) {
                 void onTheme(selected)
                   .then(() => toast.success(t("ui.settingsSaved")))
                   .catch(() => toast.error(t("phase4.settingError")));
               }
             }}
-          >
-            {themes.map((value) => (
-              <option key={value} value={value}>
-                {t(`phase4.${value}`)}
-              </option>
-            ))}
-          </Select>
+          />
         </div>
 
         <div className="grid divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)] pt-2">

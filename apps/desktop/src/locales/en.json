@@ -163,7 +163,7 @@
     "manualCardTitle": "Manual pairing",
     "manualWhenToUse": "No camera? Enter these three fields in VaultLAN on your phone.",
     "manualUnavailable": "Generate a code to view IP, port and PIN.",
-    "activeNow": "Connected now",
+    "activeNow": "Connected",
     "dashboardEmptyTitle": "No phone connected",
     "dashboardEmptyHint": "Connect your Android phone on the same Wi-Fi to mirror notifications, transfer files and control media.",
     "dashboardSavedHint": "{{count}} authorized phone saved. Keep both on the same Wi-Fi to reconnect.",
@@ -181,7 +181,13 @@
     "privacy2faBanner": "2FA verification codes stay on your phone and are never auto-copied.",
     "notificationsCount": "{{count}} in session",
     "searchDocsPlaceholder": "Search pairing, transfers, shortcuts…",
-    "settingsAppearanceTitle": "Appearance & Language"
+    "settingsAppearanceTitle": "Appearance & Language",
+    "helpAppearance": "Choose app theme, display language, Windows startup, and blog alerts.",
+    "helpClipboard": "Controls automatic clipboard sharing and manages apps whose notifications are muted.",
+    "helpReceiveFolder": "Sets the folder on this PC where files sent from your phone are saved.",
+    "helpProximity": "Automatically locks Windows if your phone unexpectedly disconnects from Wi-Fi.",
+    "helpSecurity": "Sets how long a paired phone stays trusted before requiring a new confirmation.",
+    "helpTrusted": "Phones already paired with this PC that can reconnect automatically on your local Wi-Fi."
   },
   "tray": {
     "blogNotice": "New from the VaultLAN blog",

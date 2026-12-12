@@ -1,14 +1,6 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ChevronDown } from "lucide-react";
-import {
-  forwardRef,
-  useId,
-  useRef,
-  type InputHTMLAttributes,
-  type ReactNode,
-  type SelectHTMLAttributes,
-} from "react";
+import { forwardRef, useId, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 
 gsap.registerPlugin(useGSAP);
 
@@ -85,32 +77,3 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     </div>
   );
 });
-
-export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
-  label?: string;
-}
-
-export function Select({ label, id, className = "", children, ...props }: SelectProps) {
-  const autoId = useId();
-  const selectId = id ?? autoId;
-  return (
-    <div className={`grid gap-1.5 ${className}`.trim()}>
-      {label && (
-        <label htmlFor={selectId} className="text-[0.8125rem] font-medium text-[var(--text-secondary)]">
-          {label}
-        </label>
-      )}
-      <div className="relative flex items-center">
-        <select id={selectId} className="vault-select" {...props}>
-          {children}
-        </select>
-        <ChevronDown
-          size={15}
-          strokeWidth={1.75}
-          aria-hidden="true"
-          className="pointer-events-none absolute right-2.5 text-[var(--text-secondary)]"
-        />
-      </div>
-    </div>
-  );
-}

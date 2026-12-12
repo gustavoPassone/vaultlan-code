@@ -163,7 +163,7 @@
     "manualCardTitle": "Pareamento manual",
     "manualWhenToUse": "Sem câmera? Preencha os três campos abaixo no celular.",
     "manualUnavailable": "Gere um código para ver IP, porta e PIN.",
-    "activeNow": "Conectado agora",
+    "activeNow": "Conectado",
     "dashboardEmptyTitle": "Nenhum celular conectado",
     "dashboardEmptyHint": "Conecte seu Android no mesmo Wi-Fi para espelhar notificações, transferir arquivos e controlar mídia.",
     "dashboardSavedHint": "{{count}} celular autorizado salvo. Mantenha ambos no mesmo Wi-Fi para reconectar.",
@@ -181,7 +181,13 @@
     "privacy2faBanner": "Códigos 2FA permanecem no celular e nunca são copiados automaticamente.",
     "notificationsCount": "{{count}} na sessão",
     "searchDocsPlaceholder": "Buscar pareamento, transferências, atalhos…",
-    "settingsAppearanceTitle": "Aparência e Idioma"
+    "settingsAppearanceTitle": "Aparência e Idioma",
+    "helpAppearance": "Escolha o tema, o idioma, a inicialização com o Windows e avisos do blog.",
+    "helpClipboard": "Define se textos copiados são sincronizados automaticamente e gerencia apps silenciados.",
+    "helpReceiveFolder": "Escolha a pasta deste PC onde os arquivos enviados pelo celular serão salvos.",
+    "helpProximity": "Bloqueia o Windows automaticamente se o celular desconectar do Wi-Fi de forma inesperada.",
+    "helpSecurity": "Define por quanto tempo um pareamento continua válido antes de pedir nova confirmação.",
+    "helpTrusted": "Celulares já pareados com este PC que reconectam automaticamente na sua rede Wi-Fi."
   },
   "tray": {
     "blogNotice": "Novidades do blog VaultLAN",

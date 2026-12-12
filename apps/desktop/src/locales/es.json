@@ -163,7 +163,7 @@
     "manualCardTitle": "Vinculación manual",
     "manualWhenToUse": "¿Sin cámara? Introduce los tres campos abajo en tu teléfono.",
     "manualUnavailable": "Genera un código para ver IP, puerto y PIN.",
-    "activeNow": "Conectado ahora",
+    "activeNow": "Conectado",
     "dashboardEmptyTitle": "Ningún teléfono conectado",
     "dashboardEmptyHint": "Conecta tu Android en el mismo Wi-Fi para reflejar notificaciones, transferir archivos y controlar multimedia.",
     "dashboardSavedHint": "{{count}} teléfono autorizado guardado. Mantén ambos en el mismo Wi-Fi para reconectar.",
@@ -181,7 +181,13 @@
     "privacy2faBanner": "Los códigos 2FA se quedan en el teléfono y nunca se copian automáticamente.",
     "notificationsCount": "{{count}} en la sesión",
     "searchDocsPlaceholder": "Buscar vinculación, transferencias, atajos…",
-    "settingsAppearanceTitle": "Apariencia e idioma"
+    "settingsAppearanceTitle": "Apariencia e idioma",
+    "helpAppearance": "Elige el tema, el idioma, el inicio con Windows y los avisos del blog.",
+    "helpClipboard": "Define si el texto copiado se sincroniza automáticamente y gestiona apps silenciadas.",
+    "helpReceiveFolder": "Elige la carpeta de este PC donde se guardarán los archivos enviados desde tu teléfono.",
+    "helpProximity": "Bloquea Windows automáticamente si tu teléfono se desconecta del Wi-Fi de forma inesperada.",
+    "helpSecurity": "Define cuánto tiempo sigue siendo válida una vinculación antes de pedir confirmación.",
+    "helpTrusted": "Teléfonos ya vinculados con este PC que se reconectan automáticamente en tu red Wi-Fi."
   },
   "tray": {
     "blogNotice": "Novedades del blog de VaultLAN",

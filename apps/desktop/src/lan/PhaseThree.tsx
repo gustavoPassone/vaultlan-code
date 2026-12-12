@@ -404,10 +404,16 @@ export function DesktopTransferSettings({ controls }: { controls?: ControlsState
     };
   }, []);
 
+  const graceOptions = [30, 60, 180, 300].map((value) => ({
+    value: String(value),
+    label: t(`phase3.grace${value}`),
+  }));
+
   return (
     <>
       <Card
         title={t("phase3.receiveFolder")}
+        helpText={t("ui.helpReceiveFolder")}
         icon={<HardDrive size={17} strokeWidth={1.75} />}
         aria-label={t("phase3.receiveFolder")}
       >
@@ -443,6 +449,7 @@ export function DesktopTransferSettings({ controls }: { controls?: ControlsState
 
       <Card
         title={t("phase3.proximity")}
+        helpText={t("ui.helpProximity")}
         icon={<Lock size={17} strokeWidth={1.75} />}
         aria-label={t("phase3.proximity")}
       >
@@ -458,23 +465,14 @@ export function DesktopTransferSettings({ controls }: { controls?: ControlsState
           />
           <Select
             label={t("phase3.grace")}
-            value={controls?.grace ?? 60}
+            value={String(controls?.grace ?? 60)}
             disabled={!controls?.autoLock || working}
+            options={graceOptions}
             className="max-w-xs"
-            onChange={(event) => {
-              void run(
-                "auto_lock_preferences",
-                { enabled: true, grace: Number(event.currentTarget.value) },
-                "ui.settingsSaved",
-              );
+            onChange={(value) => {
+              void run("auto_lock_preferences", { enabled: true, grace: Number(value) }, "ui.settingsSaved");
             }}
-          >
-            {[30, 60, 180, 300].map((value) => (
-              <option key={value} value={value}>
-                {t(`phase3.grace${value}`)}
-              </option>
-            ))}
-          </Select>
+          />
         </div>
       </Card>
     </>

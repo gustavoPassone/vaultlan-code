@@ -452,6 +452,7 @@ export function ExchangeSettings({ exchange }: { exchange: Exchange | null }) {
   return (
     <Card
       title={t("exchange.clipboardPrivacy")}
+      helpText={t("ui.helpClipboard")}
       icon={<Clipboard size={17} strokeWidth={1.75} />}
       aria-label={t("exchange.clipboardPrivacy")}
     >

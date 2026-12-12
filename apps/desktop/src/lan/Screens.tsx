@@ -168,11 +168,13 @@ export function TrustedDevicesCard({
   snapshot,
   peers,
   onRevoke,
+  helpText,
   className = "",
 }: {
   snapshot: Snapshot;
   peers: Peer[];
   onRevoke: (deviceId: string) => Promise<void>;
+  helpText?: string;
   className?: string;
 }) {
   const { t, i18n } = useTranslation();
@@ -206,6 +208,7 @@ export function TrustedDevicesCard({
     <>
       <Card
         title={t("lan.trusted")}
+        helpText={helpText}
         icon={<Smartphone size={17} strokeWidth={1.75} />}
         className={className}
       >
@@ -220,33 +223,21 @@ export function TrustedDevicesCard({
                   key={peer.device_id}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-3"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
-                        isCurrent
-                          ? "border-[var(--status-connected-border)] bg-[var(--status-connected-subtle)] text-[var(--status-connected)]"
-                          : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      <Smartphone size={16} strokeWidth={1.75} />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <strong className="truncate text-[0.875rem] font-semibold text-[var(--text-primary)]">
-                          {peer.device_name}
-                        </strong>
-                        {isCurrent && (
-                          <Badge variant="connected" dot>
-                            {t("ui.activeNow")}
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="mt-0.5 mb-0 text-[0.75rem] text-[var(--text-secondary)]">
-                        {t("lan.pairedAt", { date: formatDate(peer.paired_at) })} ·{" "}
-                        {t("lan.lastSeen", { date: formatDate(peer.last_seen_at) })}
-                      </p>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="truncate text-[0.875rem] font-semibold text-[var(--text-primary)]">
+                        {peer.device_name}
+                      </strong>
+                      {isCurrent && (
+                        <Badge variant="connected" dot>
+                          {t("ui.activeNow")}
+                        </Badge>
+                      )}
                     </div>
+                    <p className="mt-0.5 mb-0 text-[0.75rem] text-[var(--text-secondary)]">
+                      {t("lan.pairedAt", { date: formatDate(peer.paired_at) })} ·{" "}
+                      {t("lan.lastSeen", { date: formatDate(peer.last_seen_at) })}
+                    </p>
                   </div>
                   <Button
                     variant="danger-subtle"
@@ -396,11 +387,6 @@ export function PairingScreen({
             elevated
             title={t("ui.activeSessionTitle")}
             icon={<ShieldCheck size={17} strokeWidth={1.75} />}
-            action={
-              <Badge variant="connected" dot>
-                {t("sidebar.tlsActive")}
-              </Badge>
-            }
             className="lg:col-span-7"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
@@ -814,14 +800,9 @@ export function ConnectedDeviceHero({
             <Smartphone size={22} strokeWidth={1.75} />
           </span>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="m-0 font-[var(--font-display)] text-[1.125rem] font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-                {name}
-              </h2>
-              <Badge variant="connected" dot>
-                {t("lan.encrypted")}
-              </Badge>
-            </div>
+            <h2 className="m-0 font-[var(--font-display)] text-[1.125rem] font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+              {name}
+            </h2>
             <p className="mt-1 mb-0 font-tabular text-[0.78125rem] text-[var(--text-secondary)]">
               {snapshot.peerIp ? `${t("ui.localIpLabel")}: ${snapshot.peerIp}` : t("sidebar.localOnly")}
             </p>
@@ -1037,30 +1018,37 @@ export function SecuritySettings({ snapshot }: { snapshot: Snapshot }) {
     }
   }
 
+  const policyOptions = [
+    { value: "7d", label: t("lan.week") },
+    { value: "30d", label: t("lan.month") },
+    { value: "always_ask_on_reboot", label: t("lan.restart") },
+  ];
+
   return (
     <div className="grid gap-4">
       <Card
         title={t("lan.security")}
+        helpText={t("ui.helpSecurity")}
         icon={<ShieldCheck size={17} strokeWidth={1.75} />}
         aria-label={t("lan.security")}
       >
         <Select
           label={t("lan.policy")}
           value={policy ?? ""}
+          placeholder={t("lan.pending")}
           disabled={pending || !policy}
+          options={policyOptions}
           className="max-w-sm"
-          onChange={(event) => void savePolicy(event.currentTarget.value as Policy)}
-        >
-          <option value="" disabled>
-            {t("lan.pending")}
-          </option>
-          <option value="7d">{t("lan.week")}</option>
-          <option value="30d">{t("lan.month")}</option>
-          <option value="always_ask_on_reboot">{t("lan.restart")}</option>
-        </Select>
+          onChange={(next) => void savePolicy(next as Policy)}
+        />
       </Card>
 
-      <TrustedDevicesCard snapshot={snapshot} peers={peers} onRevoke={removePeer} />
+      <TrustedDevicesCard
+        snapshot={snapshot}
+        peers={peers}
+        onRevoke={removePeer}
+        helpText={t("ui.helpTrusted")}
+      />
     </div>
   );
 }
