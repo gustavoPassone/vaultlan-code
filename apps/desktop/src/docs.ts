@@ -1,7 +1,7 @@
 import userDocsRaw from "@docs/USER_DOCS.json";
 import { siteLanguage, type FeedLocale } from "./blog";
 
-export type DocIconName = "link" | "bell" | "clipboard" | "file-up" | "radio" | "shield" | "wrench";
+export type DocIconName = "link" | "bell" | "clipboard" | "file-up" | "radio" | "shield" | "wrench" | "sparkles";
 
 export interface DocSection {
   id: string;

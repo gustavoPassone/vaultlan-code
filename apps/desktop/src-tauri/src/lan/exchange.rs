@@ -23,6 +23,7 @@ use super::{
 };
 
 const MAX_CLIPBOARD: usize = 2048;
+const MAX_CLIPBOARD_HISTORY: usize = 10;
 const HISTORY_LIMIT: usize = 100;
 const MAX_CONVERSATION_MESSAGES: usize = 30;
 const MAX_ICON_CACHE: usize = 256;
@@ -74,6 +75,15 @@ pub struct TwoFaRecord {
     pub expires_at: u64,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClipboardHistoryItem {
+    pub id: String,
+    pub text: String,
+    pub source: String,
+    pub ts: u64,
+}
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExchangeView {
@@ -83,6 +93,7 @@ pub struct ExchangeView {
     notifications: Vec<Record>,
     app_icons: HashMap<String, String>,
     two_fa: Vec<TwoFaRecord>,
+    clipboard_history: Vec<ClipboardHistoryItem>,
 }
 
 struct Window {
@@ -100,6 +111,7 @@ struct Data {
     history: VecDeque<Record>,
     app_icons: HashMap<String, String>,
     two_fa: Vec<TwoFaRecord>,
+    clipboard_history: VecDeque<ClipboardHistoryItem>,
     flood: HashMap<String, Window>,
 }
 
@@ -112,7 +124,29 @@ impl Data {
             notifications: self.history.iter().cloned().collect(),
             app_icons: self.app_icons.clone(),
             two_fa: self.two_fa.clone(),
+            clipboard_history: self.clipboard_history.iter().cloned().collect(),
         }
+    }
+
+    /// RAM-only session clipboard history (max 10 items). Never persists to disk and
+    /// strictly skips bare 4-8 digit 2FA codes or active 2FA entries.
+    fn record_clipboard(&mut self, text: &str, source: &str, now_ms: u64) -> bool {
+        let trimmed = text.trim();
+        if trimmed.is_empty() || !valid_clip(text) || valid_two_fa_code(trimmed) {
+            return false;
+        }
+        if self.two_fa.iter().any(|item| item.code == trimmed) {
+            return false;
+        }
+        self.clipboard_history.retain(|item| item.text != text);
+        self.clipboard_history.push_front(ClipboardHistoryItem {
+            id: Uuid::new_v4().to_string(),
+            text: text.to_owned(),
+            source: source.to_owned(),
+            ts: now_ms,
+        });
+        self.clipboard_history.truncate(MAX_CLIPBOARD_HISTORY);
+        true
     }
 
     fn cache_icon(&mut self, notice: &NotificationPost) {
@@ -538,6 +572,46 @@ impl Exchange {
         }
     }
 
+    pub async fn clipboard_history(&self) -> Vec<ClipboardHistoryItem> {
+        self.data
+            .lock()
+            .await
+            .clipboard_history
+            .iter()
+            .cloned()
+            .collect()
+    }
+
+    pub async fn record_clipboard_entry(&self, text: &str, source: &str) {
+        let mut data = self.data.lock().await;
+        if data.record_clipboard(text, source, protocol::now_ms()) {
+            self.publish(&data);
+        }
+    }
+
+    pub async fn copy_history_item(&self, id: String) -> CommandResult<()> {
+        let text = {
+            let data = self.data.lock().await;
+            data.clipboard_history
+                .iter()
+                .find(|item| item.id == id)
+                .map(|item| item.text.clone())
+                .ok_or(CommandError::InvalidAction)?
+        };
+        tokio::task::spawn_blocking(move || write_clipboard_text(text))
+            .await
+            .map_err(|_| CommandError::ClipboardUnavailable)?
+            .map_err(|_| CommandError::ClipboardUnavailable)
+    }
+
+    pub async fn clear_clipboard_history(&self) {
+        let mut data = self.data.lock().await;
+        if !data.clipboard_history.is_empty() {
+            data.clipboard_history.clear();
+            self.publish(&data);
+        }
+    }
+
     pub async fn action(
         &self,
         lan: &Lan,
@@ -632,9 +706,12 @@ impl Exchange {
         {
             return;
         }
+        let recorded = clip.content.clone();
         let result = tokio::task::spawn_blocking(move || write_clipboard_text(clip.content)).await;
         if matches!(result, Ok(Ok(()))) {
             *received = Some((session, clip.sha256));
+            drop(received);
+            self.record_clipboard_entry(&recorded, "phone").await;
         }
     }
 
@@ -658,8 +735,11 @@ impl Lan {
         let content = read_clipboard()
             .await
             .ok_or(CommandError::ClipboardUnavailable)?;
+        let recorded = content.clone();
         self.send_feature(session, Message::ClipboardSync(clipboard_payload(content)))
-            .await
+            .await?;
+        self.exchange.record_clipboard_entry(&recorded, "pc").await;
+        Ok(())
     }
 
     pub async fn send_link(&self, value: String) -> CommandResult<()> {
@@ -716,9 +796,15 @@ impl Lan {
                     .as_ref()
                     .is_some_and(|(owner, hash)| *owner == session && *hash == clip.sha256)
             {
-                let _ = self
+                let recorded = clip.content.clone();
+                if self
                     .send_feature(session, Message::ClipboardSync(clip))
-                    .await;
+                    .await
+                    .is_ok()
+                {
+                    drop(last);
+                    self.exchange.record_clipboard_entry(&recorded, "pc").await;
+                }
             }
         }
     }

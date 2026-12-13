@@ -5,11 +5,16 @@ use uuid::Uuid;
 
 use super::{
     CommandResult,
-    exchange::ExchangeView,
-    protocol::{Action, MediaAction, MediaState},
+    exchange::{ClipboardHistoryItem, ExchangeView},
+    protocol::{
+        Action, CustomMacro, MediaAction, MediaState, PhoneCommand, PhoneState, ScanMode,
+        SleepTimerMode,
+    },
     server::{Lan, PairingPayload, Snapshot},
     storage::{Peer, Policy},
+    tools::{BarcodeMode, TeleprompterDraft, ToolsView},
 };
+use crate::sleep_timer::SleepTimerView;
 
 #[tauri::command]
 pub async fn get_pairing_payload(lan: State<'_, Arc<Lan>>) -> CommandResult<PairingPayload> {
@@ -252,4 +257,126 @@ pub async fn send_android_media_command(
     action: MediaAction,
 ) -> CommandResult<()> {
     lan.controls.send_android_media(&lan, action).await
+}
+
+#[tauri::command]
+pub async fn get_phone_state(lan: State<'_, Arc<Lan>>) -> CommandResult<Option<PhoneState>> {
+    Ok(lan.controls.phone_state().await)
+}
+
+#[tauri::command]
+pub async fn send_phone_command(
+    lan: State<'_, Arc<Lan>>,
+    command: PhoneCommand,
+) -> CommandResult<()> {
+    lan.controls.send_phone_command(&lan, command).await
+}
+
+#[tauri::command]
+pub async fn get_sleep_timer_state(lan: State<'_, Arc<Lan>>) -> CommandResult<SleepTimerView> {
+    Ok(lan.controls.sleep_timer_view().await)
+}
+
+#[tauri::command]
+pub async fn set_sleep_timer(
+    lan: State<'_, Arc<Lan>>,
+    minutes: u16,
+    mode: SleepTimerMode,
+) -> CommandResult<()> {
+    lan.controls.set_sleep_timer(minutes, mode).await
+}
+
+#[tauri::command]
+pub async fn cancel_sleep_timer(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    lan.controls.cancel_sleep_timer().await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn get_clipboard_history(
+    lan: State<'_, Arc<Lan>>,
+) -> CommandResult<Vec<ClipboardHistoryItem>> {
+    Ok(lan.exchange.clipboard_history().await)
+}
+
+#[tauri::command]
+pub async fn copy_clipboard_history_item(
+    lan: State<'_, Arc<Lan>>,
+    id: String,
+) -> CommandResult<()> {
+    lan.exchange.copy_history_item(id).await
+}
+
+#[tauri::command]
+pub async fn clear_clipboard_history(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    lan.exchange.clear_clipboard_history().await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn get_tools_state(lan: State<'_, Arc<Lan>>) -> CommandResult<ToolsView> {
+    Ok(lan.tools.view().await)
+}
+
+#[tauri::command]
+pub async fn request_phone_scan(
+    lan: State<'_, Arc<Lan>>,
+    mode: ScanMode,
+    copy_to_clipboard: bool,
+) -> CommandResult<()> {
+    lan.tools.request_scan(&lan, mode, copy_to_clipboard).await
+}
+
+#[tauri::command]
+pub async fn recopy_last_scan(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    lan.tools.recopy_last_scan().await
+}
+
+#[tauri::command]
+pub async fn open_scans_folder(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    lan.tools.open_scans_folder(&lan).await
+}
+
+#[tauri::command]
+pub async fn request_phone_barcode(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    lan.tools.request_barcode(&lan).await
+}
+
+#[tauri::command]
+pub async fn set_barcode_preferences(
+    lan: State<'_, Arc<Lan>>,
+    mode: BarcodeMode,
+    press_enter: bool,
+) -> CommandResult<()> {
+    lan.tools.set_barcode_preferences(mode, press_enter).await
+}
+
+#[tauri::command]
+pub async fn copy_barcode_entry(lan: State<'_, Arc<Lan>>, id: Uuid) -> CommandResult<()> {
+    lan.tools.copy_barcode(id).await
+}
+
+#[tauri::command]
+pub async fn clear_barcode_history(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    lan.tools.clear_barcode_history().await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn save_teleprompter_script(
+    lan: State<'_, Arc<Lan>>,
+    draft: TeleprompterDraft,
+    send_to_phone: bool,
+) -> CommandResult<()> {
+    lan.tools
+        .save_and_send_teleprompter(&lan, draft, send_to_phone)
+        .await
+}
+
+#[tauri::command]
+pub async fn save_custom_macros(
+    lan: State<'_, Arc<Lan>>,
+    macros: Vec<CustomMacro>,
+) -> CommandResult<Vec<CustomMacro>> {
+    lan.tools.save_custom_macros(&lan, macros).await
 }

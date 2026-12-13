@@ -1,6 +1,7 @@
 package com.vaultlan.app.ui
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -79,6 +80,8 @@ private data class Permissions(
     val battery: Boolean,
     val service: Boolean,
     val camera: Boolean,
+    val dndPolicy: Boolean,
+    val writeSettings: Boolean,
 )
 
 private fun Context.permissions() = Permissions(
@@ -88,6 +91,10 @@ private fun Context.permissions() = Permissions(
         (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
             NotificationManagerCompat.from(this).areNotificationsEnabled()),
     camera = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
+    dndPolicy = runCatching {
+        getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true
+    }.getOrDefault(false),
+    writeSettings = runCatching { Settings.System.canWrite(this) }.getOrDefault(false),
 )
 
 @Composable
@@ -251,6 +258,48 @@ internal fun PermissionChecklist(alwaysShow: Boolean = false) {
                                     Uri.fromParts("package", context.packageName, null),
                                 ),
                             )
+                        }
+                    },
+                )
+            }
+
+            if (alwaysShow) {
+                VaultGroupedDivider(startIndent = 16.dp)
+                PermissionItem(
+                    label = stringResource(R.string.permission_dnd),
+                    granted = status.dndPolicy,
+                    pathPrefix = androidPrefix,
+                    pathSegments = listOf(
+                        settingsLabel,
+                        appsLabel,
+                        stringResource(R.string.permission_path_special_access),
+                        stringResource(R.string.permission_path_dnd_access),
+                        appName,
+                    ),
+                    onEnable = {
+                        launch(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                    },
+                )
+
+                VaultGroupedDivider(startIndent = 16.dp)
+                PermissionItem(
+                    label = stringResource(R.string.permission_write_settings),
+                    granted = status.writeSettings,
+                    pathPrefix = androidPrefix,
+                    pathSegments = listOf(
+                        settingsLabel,
+                        appsLabel,
+                        stringResource(R.string.permission_path_special_access),
+                        stringResource(R.string.permission_path_modify_settings),
+                        appName,
+                    ),
+                    onEnable = {
+                        val direct = Intent(
+                            Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null),
+                        )
+                        if (runCatching { context.startActivity(direct) }.isFailure) {
+                            launch(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS))
                         }
                     },
                 )

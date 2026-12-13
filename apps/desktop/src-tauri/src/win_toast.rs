@@ -73,19 +73,30 @@ pub fn show_two_fa_toast(
     code: String,
     copy_label: String,
 ) {
+    show_copy_action_toast(app, title, body, code, copy_label);
+}
+
+pub fn show_copy_action_toast(
+    app: &AppHandle,
+    title: String,
+    body: String,
+    copy_value: String,
+    copy_label: String,
+) {
     #[cfg(windows)]
     {
         let _ = app;
         tauri::async_runtime::spawn_blocking(move || {
-            if let Err(err) = dispatch_winrt_toast(&title, &body, Some((&code, &copy_label))) {
-                eprintln!("vaultlan_2fa_toast_failed: {err}");
+            if let Err(err) = dispatch_winrt_toast(&title, &body, Some((&copy_value, &copy_label)))
+            {
+                eprintln!("vaultlan_copy_toast_failed: {err}");
             }
         });
     }
 
     #[cfg(not(windows))]
     {
-        let _ = (code, copy_label);
+        let _ = (copy_value, copy_label);
         show_toast(app, title, body);
     }
 }
@@ -199,11 +210,11 @@ fn dispatch_winrt_toast(
                     && let Ok(arg_str) = activated.Arguments()
                 {
                     let raw = arg_str.to_string_lossy();
-                    if let Some(code) = raw.strip_prefix("copy:")
-                        && !code.is_empty()
-                        && code.len() <= 16
+                    if let Some(value) = raw.strip_prefix("copy:")
+                        && !value.is_empty()
+                        && value.len() <= 256
                     {
-                        let _ = crate::lan::exchange::write_clipboard_text(code.to_owned());
+                        let _ = crate::lan::exchange::write_clipboard_text(value.to_owned());
                     }
                 }
                 Ok(())

@@ -7,6 +7,7 @@ import {
   Clipboard,
   Copy,
   ExternalLink,
+  History,
   Link2,
   MessageSquare,
   Send,
@@ -25,6 +26,7 @@ import {
   Input,
   InsetGroup,
   InsetRow,
+  Modal,
   SectionHeading,
   Switch,
   useToast,
@@ -61,10 +63,18 @@ export interface TwoFaEntry {
   expiresAt: number;
 }
 
+export interface ClipboardHistoryItem {
+  id: string;
+  text: string;
+  source: string;
+  ts: number;
+}
+
 export interface Exchange {
   notifications: Notice[];
   appIcons?: Record<string, string>;
   twoFa?: TwoFaEntry[];
+  clipboardHistory?: ClipboardHistoryItem[];
   focusUntil: number | null;
   muted: string[];
   clipboardAuto: boolean;
@@ -198,6 +208,10 @@ export function DeviceControlsList({
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string>();
   const [shakeKey, setShakeKey] = useState(0);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const clipboardHistory = exchange?.clipboardHistory ?? [];
 
   const features = snapshot.deviceStatus?.features ?? [];
   const inputSupported = features.includes("input");
@@ -296,15 +310,30 @@ export function DeviceControlsList({
                 {t("ui.clipboardActionHint")}
               </p>
             </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={pending || !clipboardSupported}
-              onClick={() => void run("send_clipboard", undefined, "exchange.sent")}
-            >
-              <Clipboard size={14} strokeWidth={1.75} aria-hidden="true" />
-              {t("ui.sendAction")}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setHistoryOpen(true)}
+              >
+                <History size={14} strokeWidth={1.75} aria-hidden="true" />
+                {t("clipboardHistory.button")}
+                {clipboardHistory.length > 0 && (
+                  <span className="font-tabular text-[0.71875rem] text-[var(--text-muted)]">
+                    ({clipboardHistory.length})
+                  </span>
+                )}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={pending || !clipboardSupported}
+                onClick={() => void run("send_clipboard", undefined, "exchange.sent")}
+              >
+                <Clipboard size={14} strokeWidth={1.75} aria-hidden="true" />
+                {t("ui.sendAction")}
+              </Button>
+            </div>
           </div>
           {snapshot.peer && !features.length && (
             <p className="mt-2 mb-0 text-[0.78125rem] text-[var(--status-warning)]">{t("exchange.updatePeer")}</p>
@@ -347,6 +376,94 @@ export function DeviceControlsList({
           </form>
         </InsetRow>
       </InsetGroup>
+
+      <Modal
+        open={historyOpen}
+        title={t("clipboardHistory.title")}
+        description={t("clipboardHistory.subtitle")}
+        onClose={() => setHistoryOpen(false)}
+        icon={
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]"
+          >
+            <History size={18} strokeWidth={1.75} />
+          </span>
+        }
+      >
+        <div className="grid gap-3">
+          {clipboardHistory.length > 0 && (
+            <div className="flex justify-end">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={pending}
+                onClick={() => void run("clear_clipboard_history", undefined, "clipboardHistory.cleared")}
+              >
+                <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
+                {t("clipboardHistory.clear")}
+              </Button>
+            </div>
+          )}
+
+          {clipboardHistory.length === 0 ? (
+            <p className="m-0 py-6 text-center text-[0.84375rem] text-[var(--text-secondary)]">
+              {t("clipboardHistory.empty")}
+            </p>
+          ) : (
+            <div className="max-h-[52vh] overflow-y-auto pr-1">
+              <InsetGroup>
+                {clipboardHistory.map((item) => {
+                  const isCopied = copiedId === item.id;
+                  const time = new Intl.DateTimeFormat(i18n.resolvedLanguage, { timeStyle: "short" }).format(item.ts);
+                  return (
+                    <InsetRow key={item.id} className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="m-0 line-clamp-2 break-words text-[0.84375rem] leading-snug text-[var(--text-primary)]">
+                          {item.text}
+                        </p>
+                        <div className="mt-1 flex items-center gap-2 text-[0.71875rem] text-[var(--text-muted)]">
+                          <span>
+                            {item.source === "phone"
+                              ? t("clipboardHistory.fromPhone")
+                              : t("clipboardHistory.fromPc")}
+                          </span>
+                          <span>·</span>
+                          <span className="font-tabular">{time}</span>
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        data-copied={isCopied}
+                        title={t("clipboardHistory.copy")}
+                        aria-label={t("clipboardHistory.copy")}
+                        onClick={() => {
+                          void run("copy_clipboard_history_item", { id: item.id }, "clipboardHistory.copied").then(
+                            (ok) => {
+                              if (ok) {
+                                setCopiedId(item.id);
+                                window.setTimeout(() => {
+                                  setCopiedId((cur) => (cur === item.id ? null : cur));
+                                }, 1800);
+                              }
+                            },
+                          );
+                        }}
+                      >
+                        <span className="vault-copy-glyphs">
+                          <Copy className="vault-copy-idle" size={15} strokeWidth={1.75} aria-hidden="true" />
+                          <Check className="vault-copy-done" size={15} strokeWidth={1.85} aria-hidden="true" />
+                        </span>
+                      </Button>
+                    </InsetRow>
+                  );
+                })}
+              </InsetGroup>
+            </div>
+          )}
+        </div>
+      </Modal>
     </section>
   );
 }

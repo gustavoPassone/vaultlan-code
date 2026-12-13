@@ -17,6 +17,8 @@ internal object ExchangePort {
     fun detach(owner: LanEngine) { if (engine === owner) engine = null }
     fun send(type: MessageType, payload: JSONObject): Boolean = engine?.offer(type, payload) == true
     fun sendFiles(uris: List<android.net.Uri>, finished: () -> Unit = {}): Boolean = engine?.transfers?.enqueue(uris, finished) == true
+    fun sendScanFile(file: java.io.File, displayName: String, purpose: String, onQueued: (Boolean) -> Unit = {}): Boolean =
+        engine?.transfers?.enqueueScanFile(file, displayName, purpose, onQueued) == true
 
     fun deliver(session: UUID, action: (UUID) -> Unit) {
         main.post { if (this.session == session) action(session) }

@@ -67,9 +67,12 @@ import com.vaultlan.app.transfer.TransferRow
 import com.vaultlan.app.transfer.TransferRules
 import com.vaultlan.app.transfer.TransferStage
 import com.vaultlan.app.ui.components.LocalVaultToast
+import com.vaultlan.app.ui.components.VaultAlertDialog
 import com.vaultlan.app.ui.components.VaultBadge
 import com.vaultlan.app.ui.components.VaultBadgeTone
 import com.vaultlan.app.ui.components.VaultBottomBar
+import com.vaultlan.app.ui.components.VaultButton
+import com.vaultlan.app.ui.components.VaultButtonVariant
 import com.vaultlan.app.ui.components.VaultEaseOut
 import com.vaultlan.app.ui.components.VaultProgressBar
 import com.vaultlan.app.ui.components.VaultToastController
@@ -79,6 +82,8 @@ import com.vaultlan.app.ui.connection.ConnectionViewModel
 import com.vaultlan.app.ui.theme.VaultMonoStyle
 import com.vaultlan.app.ui.theme.VaultTheme
 import com.vaultlan.app.ui.theme.VaultWordmarkStyle
+import com.vaultlan.app.ui.tools.SpecialistTool
+import com.vaultlan.app.ui.tools.SpecialistToolModalHost
 import kotlinx.coroutines.delay
 import java.util.UUID
 
@@ -95,6 +100,9 @@ internal fun VaultLanApp(
     val lanState by connection.state.collectAsStateWithLifecycle()
     val transfers by connection.transfers.collectAsStateWithLifecycle()
     var showBlog by rememberSaveable { mutableStateOf(false) }
+    var activeTool by rememberSaveable { mutableStateOf<SpecialistTool?>(null) }
+    var scanInitialMode by rememberSaveable { mutableStateOf("DOCUMENT") }
+    var scanInitialCopy by rememberSaveable { mutableStateOf(true) }
     val toastController = remember { VaultToastController() }
     val language = LocalConfiguration.current.locales[0].language.takeIf(feedLanguages::contains) ?: "en"
 
@@ -163,6 +171,13 @@ internal fun VaultLanApp(
                                 Destination.Shortcuts -> RemoteShortcuts(
                                     model = connection,
                                     onGoToConnection = { viewModel.navigate(Destination.Connection) },
+                                    onOpenTool = { tool ->
+                                        if (tool == SpecialistTool.Scanner) {
+                                            scanInitialMode = "DOCUMENT"
+                                            scanInitialCopy = true
+                                        }
+                                        activeTool = tool
+                                    },
                                 )
                                 Destination.Settings -> {
                                     Text(
@@ -205,6 +220,86 @@ internal fun VaultLanApp(
                     toastController.info(context.getString(R.string.ui_toast_alarm_stopped))
                 },
             )
+        }
+
+        SpecialistToolModalHost(
+            activeTool = activeTool,
+            scanInitialMode = scanInitialMode,
+            scanInitialCopy = scanInitialCopy,
+            state = lanState,
+            onClose = { activeTool = null },
+        )
+
+        // PC-initiated Scanner request prompt (clean 1-tap launch without hijacking camera unannounced)
+        lanState.pendingScanRequest?.let { req ->
+            if (activeTool == null) {
+                VaultAlertDialog(
+                    title = stringResource(R.string.tools_pc_request_scan_title),
+                    icon = R.drawable.ic_vault_scan,
+                    onDismissRequest = connection::clearPendingScanRequest,
+                    body = {
+                        Text(
+                            text = stringResource(R.string.tools_pc_request_scan_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary,
+                        )
+                    },
+                    actions = {
+                        VaultButton(
+                            text = stringResource(R.string.lan_cancel),
+                            onClick = connection::clearPendingScanRequest,
+                            variant = VaultButtonVariant.Secondary,
+                            compact = true,
+                        )
+                        VaultButton(
+                            text = stringResource(R.string.tools_pc_request_open),
+                            onClick = {
+                                scanInitialMode = req.mode
+                                scanInitialCopy = req.copyToClipboard
+                                connection.clearPendingScanRequest()
+                                activeTool = SpecialistTool.Scanner
+                            },
+                            variant = VaultButtonVariant.Primary,
+                            compact = true,
+                        )
+                    },
+                )
+            }
+        }
+
+        // PC-initiated Barcode reader request prompt
+        lanState.pendingBarcodeRequest?.let {
+            if (activeTool == null && lanState.pendingScanRequest == null) {
+                VaultAlertDialog(
+                    title = stringResource(R.string.tools_pc_request_barcode_title),
+                    icon = R.drawable.ic_vault_barcode,
+                    onDismissRequest = connection::clearPendingBarcodeRequest,
+                    body = {
+                        Text(
+                            text = stringResource(R.string.tools_pc_request_barcode_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary,
+                        )
+                    },
+                    actions = {
+                        VaultButton(
+                            text = stringResource(R.string.lan_cancel),
+                            onClick = connection::clearPendingBarcodeRequest,
+                            variant = VaultButtonVariant.Secondary,
+                            compact = true,
+                        )
+                        VaultButton(
+                            text = stringResource(R.string.tools_pc_request_open),
+                            onClick = {
+                                connection.clearPendingBarcodeRequest()
+                                activeTool = SpecialistTool.Barcode
+                            },
+                            variant = VaultButtonVariant.Primary,
+                            compact = true,
+                        )
+                    },
+                )
+            }
         }
     }
 }

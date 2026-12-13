@@ -153,3 +153,23 @@ fn caps_conversation_history_at_thirty_messages() {
     assert_eq!(data.history[0].messages.first().map(|m| m.text.as_str()), Some("msg 5"));
     assert_eq!(data.history[0].messages.last().map(|m| m.text.as_str()), Some("msg 34"));
 }
+
+#[test]
+fn clipboard_history_caps_at_ten_deduplicates_and_excludes_2fa() {
+    let mut data = Data::default();
+    assert!(!data.record_clipboard("849201", "phone", 100));
+    assert!(!data.record_clipboard(" 1234 ", "pc", 101));
+    assert!(data.clipboard_history.is_empty());
+
+    for idx in 0..12_u64 {
+        assert!(data.record_clipboard(&format!("Snippet number {idx}"), "pc", 200 + idx));
+    }
+    assert_eq!(data.clipboard_history.len(), 10);
+    assert_eq!(data.clipboard_history[0].text, "Snippet number 11");
+    assert_eq!(data.clipboard_history[9].text, "Snippet number 2");
+
+    // Re-copying an existing item moves it to front without duplicating
+    assert!(data.record_clipboard("Snippet number 5", "phone", 500));
+    assert_eq!(data.clipboard_history.len(), 10);
+    assert_eq!(data.clipboard_history[0].text, "Snippet number 5");
+}

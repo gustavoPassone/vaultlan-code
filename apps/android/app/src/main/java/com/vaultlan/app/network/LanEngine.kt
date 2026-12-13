@@ -9,11 +9,22 @@ import android.util.Base64
 import com.vaultlan.app.media.AndroidMediaBridge
 import com.vaultlan.app.media.shouldAcceptDesktopMediaState
 import com.vaultlan.app.media.shouldExecuteAndroidMediaCommand
+import com.vaultlan.app.phone.PhoneControlManager
 import com.vaultlan.app.security.Identity
 import com.vaultlan.app.security.PairingCrypto
 import com.vaultlan.app.security.Stored
 import com.vaultlan.app.security.TrustedComputer
 import com.vaultlan.app.security.VaultStorage
+import com.vaultlan.app.tools.BarcodeScanRequest
+import com.vaultlan.app.tools.CustomMacroItem
+import com.vaultlan.app.tools.ScanCaptureRequest
+import com.vaultlan.app.tools.SystemStatsSample
+import com.vaultlan.app.tools.TeleprompterData
+import com.vaultlan.app.tools.parseBarcodeScanRequest
+import com.vaultlan.app.tools.parseCustomMacros
+import com.vaultlan.app.tools.parseScanCaptureRequest
+import com.vaultlan.app.tools.parseSystemStats
+import com.vaultlan.app.tools.parseTeleprompter
 import com.vaultlan.app.transfer.FileTransferManager
 import com.vaultlan.app.transfer.TransferConnection
 import kotlinx.coroutines.CancellationException
@@ -51,6 +62,12 @@ data class LanView(
     val inputEnabled: Boolean = false,
     val ringing: Boolean = false,
     val features: Set<String> = emptySet(),
+    val pendingScanRequest: ScanCaptureRequest? = null,
+    val pendingBarcodeRequest: BarcodeScanRequest? = null,
+    val teleprompter: TeleprompterData? = null,
+    val systemStats: SystemStatsSample? = null,
+    val systemStatsHistory: List<SystemStatsSample> = emptyList(),
+    val customMacros: List<CustomMacroItem> = emptyList(),
 )
 
 private data class Target(
@@ -78,6 +95,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
     val transfers = FileTransferManager(context, scope)
     private val alarm = PhoneAlarm(context, scope) { enqueue { ring(false) } }
     private val mediaBridge = AndroidMediaBridge(context, scope) { payload -> offer(MessageType.MEDIA_STATE, payload) }
+    private val phoneControl = PhoneControlManager(context, scope) { payload -> offer(MessageType.PHONE_STATE, payload) }
     private val state = MutableStateFlow(LanView())
     val view: StateFlow<LanView> = state
     private val networks = NetworkSignatureProvider(context)
@@ -98,10 +116,13 @@ internal class LanEngine(private val context: Context, private val scope: Corout
     val session get() = exchange?.first
 
     fun stopAlarm() { enqueue { ring(false) } }
+    fun clearPendingScanRequest() { enqueue { state.value = state.value.copy(pendingScanRequest = null) } }
+    fun clearPendingBarcodeRequest() { enqueue { state.value = state.value.copy(pendingBarcodeRequest = null) } }
 
     private fun ring(active: Boolean) {
         val playing = alarm.set(active)
         state.value = state.value.copy(ringing = playing)
+        phoneControl.setRinging(playing)
         offer(MessageType.RING_DEVICE, JSONObject().put("active", playing))
     }
 
@@ -112,7 +133,12 @@ internal class LanEngine(private val context: Context, private val scope: Corout
             MessageType.CLIPBOARD_SYNC -> "clipboard"
             MessageType.OPEN_URL -> "links"
             MessageType.MEDIA_COMMAND, MessageType.MEDIA_STATE -> "media"
-            MessageType.INPUT_EVENT -> "input"
+            MessageType.INPUT_EVENT,
+            MessageType.SLEEP_TIMER_COMMAND,
+            MessageType.PHONE_STATE,
+            MessageType.BARCODE_SCAN_RESULT,
+            MessageType.SYSTEM_STATS_SUBSCRIBE,
+            MessageType.CUSTOM_MACRO_EXEC -> "input"
             MessageType.RING_DEVICE -> "ring"
             in ExchangePort.fileTypes -> "transfer"
             else -> return false
@@ -240,7 +266,12 @@ internal class LanEngine(private val context: Context, private val scope: Corout
     fun stop() { scope.cancel() }
 
     private fun search(issue: LanIssue? = null) {
-        state.value = LanView(if (local == null) LanPhase.OFFLINE else LanPhase.SEARCHING, issue, peers = stored.peers)
+        state.value = LanView(
+            if (local == null) LanPhase.OFFLINE else LanPhase.SEARCHING,
+            issue,
+            peers = stored.peers,
+            teleprompter = state.value.teleprompter,
+        )
         startScan()
     }
 
@@ -409,6 +440,25 @@ internal class LanEngine(private val context: Context, private val scope: Corout
                     state.value = state.value.copy(inputEnabled = payload.optBoolean("enabled"))
                 connection.connected && frame.type == MessageType.ACTIVE_WINDOW_STATE && "input" in connection.features ->
                     state.value = state.value.copy(activeWindow = ActiveWindowState.parse(payload))
+                connection.connected && frame.type == MessageType.PHONE_COMMAND && "input" in connection.features ->
+                    phoneControl.applyCommand(payload)
+                connection.connected && frame.type == MessageType.SCAN_CAPTURE_REQUEST && "transfer" in connection.features ->
+                    parseScanCaptureRequest(payload)?.let { req ->
+                        state.value = state.value.copy(pendingScanRequest = req)
+                    }
+                connection.connected && frame.type == MessageType.BARCODE_SCAN_REQUEST && "input" in connection.features ->
+                    parseBarcodeScanRequest(payload)?.let { req ->
+                        state.value = state.value.copy(pendingBarcodeRequest = req)
+                    }
+                connection.connected && frame.type == MessageType.TELEPROMPTER_SYNC && "input" in connection.features ->
+                    state.value = state.value.copy(teleprompter = parseTeleprompter(payload))
+                connection.connected && frame.type == MessageType.SYSTEM_STATS && "input" in connection.features -> {
+                    val sample = parseSystemStats(payload)
+                    val nextHistory = (state.value.systemStatsHistory + sample).takeLast(15)
+                    state.value = state.value.copy(systemStats = sample, systemStatsHistory = nextHistory)
+                }
+                connection.connected && frame.type == MessageType.CUSTOM_MACROS_SYNC && "input" in connection.features ->
+                    state.value = state.value.copy(customMacros = parseCustomMacros(payload))
                 connection.connected && frame.type == MessageType.RING_DEVICE && "ring" in connection.features ->
                     ring(payload.optBoolean("active"))
                 else -> halt(LanIssue.INVALID)
@@ -466,12 +516,21 @@ internal class LanEngine(private val context: Context, private val scope: Corout
         connection.nextPing = now()
         resetScan()
         retry = 1_000
-        state.value = LanView(LanPhase.CONNECTED, name = name, peers = stored.peers, features = connection.features)
+        state.value = LanView(
+            LanPhase.CONNECTED,
+            name = name,
+            peers = stored.peers,
+            features = connection.features,
+            teleprompter = state.value.teleprompter,
+        )
         if (!sendStatus(connection)) {
             lost(connection)
         } else {
             if ("media" in connection.features) {
                 mediaBridge.start()
+            }
+            if ("input" in connection.features) {
+                phoneControl.start(state.value.ringing)
             }
             if ("transfer" in connection.features) {
                 val peer = TransferConnection(connection.exchangeId, PairingCrypto.hex(connection.transport.fingerprint()),
@@ -538,6 +597,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
     private fun close() {
         exchange = null
         mediaBridge.stop()
+        phoneControl.stop()
         VaultLanNotificationListenerService.resetSession()
         if (active?.connected == true) transfers.disconnected(explicit = false)
         alarm.set(false)
@@ -562,6 +622,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
         if (connection.socket.close(1000, null)) {
             exchange = null
             mediaBridge.stop()
+            phoneControl.stop()
             VaultLanNotificationListenerService.resetSession()
             active = null
             scope.launch {

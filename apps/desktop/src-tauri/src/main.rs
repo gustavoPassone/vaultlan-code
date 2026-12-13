@@ -2,10 +2,14 @@
 
 mod blog;
 mod context;
+mod custom_macros;
 mod input;
 mod lan;
 mod media;
 mod preferences;
+mod scanner;
+mod sleep_timer;
+mod sys_stats;
 mod tray;
 mod win_toast;
 
@@ -73,6 +77,24 @@ fn run() -> tauri::Result<()> {
             commands::toggle_phone_ring,
             commands::get_android_media_state,
             commands::send_android_media_command,
+            commands::get_phone_state,
+            commands::send_phone_command,
+            commands::get_sleep_timer_state,
+            commands::set_sleep_timer,
+            commands::cancel_sleep_timer,
+            commands::get_clipboard_history,
+            commands::copy_clipboard_history_item,
+            commands::clear_clipboard_history,
+            commands::get_tools_state,
+            commands::request_phone_scan,
+            commands::recopy_last_scan,
+            commands::open_scans_folder,
+            commands::request_phone_barcode,
+            commands::set_barcode_preferences,
+            commands::copy_barcode_entry,
+            commands::clear_barcode_history,
+            commands::save_teleprompter_script,
+            commands::save_custom_macros,
         ])
         .setup(|app| {
             win_toast::initialize(app.handle());

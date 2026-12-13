@@ -59,6 +59,20 @@ struct TrayLabels {
     file_received_title: String,
     #[serde(default)]
     file_received_body: String,
+    #[serde(default)]
+    sleep_timer_title: String,
+    #[serde(default)]
+    sleep_timer_warning: String,
+    #[serde(default)]
+    scan_clipboard_title: String,
+    #[serde(default)]
+    scan_clipboard_body: String,
+    #[serde(default)]
+    scan_file_body: String,
+    #[serde(default)]
+    barcode_title: String,
+    #[serde(default)]
+    barcode_copy: String,
 }
 
 impl Locale {
@@ -261,6 +275,42 @@ impl TrayMenu {
             labels.file_received_title,
             labels.file_received_body.replace("{{name}}", name),
         ))
+    }
+
+    pub fn sleep_timer_toast(&self) -> Option<(String, String)> {
+        let locale = self.display.lock().ok()?.0;
+        let labels = locale.labels().ok()?;
+        if labels.sleep_timer_title.is_empty() || labels.sleep_timer_warning.is_empty() {
+            return None;
+        }
+        Some((labels.sleep_timer_title, labels.sleep_timer_warning))
+    }
+
+    pub fn scan_received_toast(&self, name: &str, copied: bool) -> Option<(String, String)> {
+        let locale = self.display.lock().ok()?.0;
+        let labels = locale.labels().ok()?;
+        if labels.scan_clipboard_title.is_empty() {
+            return None;
+        }
+        let body = if copied {
+            labels.scan_clipboard_body.replace("{{name}}", name)
+        } else {
+            labels.scan_file_body.replace("{{name}}", name)
+        };
+        if body.is_empty() {
+            return None;
+        }
+        Some((labels.scan_clipboard_title, body))
+    }
+
+    pub fn barcode_toast(&self, value: &str) -> Option<(String, String, String)> {
+        let locale = self.display.lock().ok()?.0;
+        let labels = locale.labels().ok()?;
+        if labels.barcode_title.is_empty() || labels.barcode_copy.is_empty() {
+            return None;
+        }
+        let preview: String = value.chars().take(64).collect();
+        Some((labels.barcode_title, preview, labels.barcode_copy))
     }
 
     fn update_status(&self, locale: Locale, peer: Option<&str>) -> Result<(), LocaleError> {

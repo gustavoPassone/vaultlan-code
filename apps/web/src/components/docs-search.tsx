@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Bell, Clipboard, FileUp, LifeBuoy, Link2, Radio, Search, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Bell, Clipboard, FileUp, LifeBuoy, Link2, Radio, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { guideCategories, type GuideSlug } from "@/config/guides";
 import type { Locale } from "@/lib/seo";
@@ -13,6 +13,7 @@ const icons = {
   "clipboard-and-links": Clipboard,
   "file-transfer": FileUp,
   "media-and-remote": Radio,
+  "specialist-tools": Sparkles,
   "privacy-and-security": ShieldCheck,
   troubleshooting: LifeBuoy,
 };

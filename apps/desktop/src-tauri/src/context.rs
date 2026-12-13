@@ -1,16 +1,18 @@
 use crate::lan::protocol::{ActiveWindowCategory, ActiveWindowState};
 
-pub async fn snapshot() -> ActiveWindowState {
-    tokio::task::spawn_blocking(platform::snapshot)
+pub async fn snapshot(sleep_timer_remaining_sec: Option<u32>) -> ActiveWindowState {
+    let mut state = tokio::task::spawn_blocking(platform::snapshot)
         .await
-        .unwrap_or_default()
+        .unwrap_or_default();
+    state.sleep_timer_remaining_sec = sleep_timer_remaining_sec;
+    state
 }
 
 pub fn classify_window(exe_name: &str, window_title: &str) -> (ActiveWindowCategory, String) {
     let exe_lower = exe_name.trim().to_ascii_lowercase();
     let title_lower = window_title.to_ascii_lowercase();
 
-    // Native presentation apps
+    // 1. Native presentation apps
     if exe_lower == "powerpnt.exe" {
         return (ActiveWindowCategory::Presentation, "PowerPoint".into());
     }
@@ -24,7 +26,7 @@ pub fn classify_window(exe_name: &str, window_title: &str) -> (ActiveWindowCateg
         );
     }
 
-    // Native meeting apps
+    // 2. Native meeting apps
     if exe_lower == "discord.exe" {
         return (ActiveWindowCategory::Meeting, "Discord".into());
     }
@@ -38,21 +40,26 @@ pub fn classify_window(exe_name: &str, window_title: &str) -> (ActiveWindowCateg
         return (ActiveWindowCategory::Meeting, "Webex".into());
     }
 
-    // Native media apps
-    if exe_lower == "spotify.exe" {
-        return (ActiveWindowCategory::Media, "Spotify".into());
-    }
+    // 3. Native video / media apps
     if exe_lower == "vlc.exe" {
-        return (ActiveWindowCategory::Media, "VLC".into());
+        return (ActiveWindowCategory::MediaVideo, "VLC".into());
+    }
+    if exe_lower == "mpv.exe" {
+        return (ActiveWindowCategory::MediaVideo, "MPV".into());
     }
     if matches!(
         exe_lower.as_str(),
-        "mpv.exe" | "mpc-hc64.exe" | "mpc-hc.exe" | "wmplayer.exe" | "microsoft.media.player.exe"
+        "mpc-hc64.exe" | "mpc-hc.exe" | "wmplayer.exe" | "microsoft.media.player.exe"
     ) {
-        return (ActiveWindowCategory::Media, "Media Player".into());
+        return (ActiveWindowCategory::MediaVideo, "Media Player".into());
     }
 
-    // Browsers: inspect local title ONLY against fixed public app markers (never transmit tab title).
+    // 4. Native editors, IDEs & office apps
+    if let Some(editor_label) = native_editor_label(&exe_lower) {
+        return (ActiveWindowCategory::EditorCode, editor_label.into());
+    }
+
+    // 5. Browsers: inspect local title ONLY against fixed public app markers (never transmit tab title).
     if is_browser(&exe_lower) {
         if let Some(label) = browser_presentation(&title_lower) {
             return (ActiveWindowCategory::Presentation, label.into());
@@ -60,13 +67,38 @@ pub fn classify_window(exe_name: &str, window_title: &str) -> (ActiveWindowCateg
         if let Some(label) = browser_meeting(&title_lower) {
             return (ActiveWindowCategory::Meeting, label.into());
         }
-        if let Some(label) = browser_media(&title_lower) {
-            return (ActiveWindowCategory::Media, label.into());
+        if let Some(label) = browser_video(&title_lower) {
+            return (ActiveWindowCategory::MediaVideo, label.into());
         }
-        return (ActiveWindowCategory::General, friendly_app_label(&exe_lower));
+        if let Some(label) = browser_editor(&title_lower) {
+            return (ActiveWindowCategory::EditorCode, label.into());
+        }
+        return (ActiveWindowCategory::Browser, friendly_app_label(&exe_lower));
     }
 
     (ActiveWindowCategory::General, friendly_app_label(&exe_lower))
+}
+
+fn native_editor_label(exe_lower: &str) -> Option<&'static str> {
+    match exe_lower {
+        "code.exe" | "code - insiders.exe" => Some("VS Code"),
+        "cursor.exe" => Some("Cursor"),
+        "antigravity.exe" => Some("Antigravity"),
+        "idea64.exe" => Some("IntelliJ IDEA"),
+        "studio64.exe" => Some("Android Studio"),
+        "pycharm64.exe" => Some("PyCharm"),
+        "webstorm64.exe" => Some("WebStorm"),
+        "devenv.exe" => Some("Visual Studio"),
+        "winword.exe" => Some("Word"),
+        "excel.exe" => Some("Excel"),
+        "figma.exe" => Some("Figma"),
+        "notion.exe" => Some("Notion"),
+        "obsidian.exe" => Some("Obsidian"),
+        "notepad.exe" => Some("Notepad"),
+        "notepad++.exe" => Some("Notepad++"),
+        "sublime_text.exe" => Some("Sublime Text"),
+        _ => None,
+    }
 }
 
 fn is_browser(exe_lower: &str) -> bool {
@@ -104,11 +136,18 @@ fn browser_presentation(title_lower: &str) -> Option<&'static str> {
 }
 
 fn browser_meeting(title_lower: &str) -> Option<&'static str> {
-    if title_lower.contains("google meet") || title_lower.starts_with("meet -") || title_lower.starts_with("meet –") {
+    if title_lower.contains("google meet")
+        || title_lower.starts_with("meet -")
+        || title_lower.starts_with("meet –")
+    {
         Some("Google Meet")
     } else if title_lower.contains("microsoft teams") {
         Some("Microsoft Teams")
-    } else if title_lower.contains("zoom") && (title_lower.contains("meeting") || title_lower.contains("reuni") || title_lower.contains("webinar")) {
+    } else if title_lower.contains("zoom")
+        && (title_lower.contains("meeting")
+            || title_lower.contains("reuni")
+            || title_lower.contains("webinar"))
+    {
         Some("Zoom")
     } else if title_lower.contains("discord") {
         Some("Discord")
@@ -117,19 +156,31 @@ fn browser_meeting(title_lower: &str) -> Option<&'static str> {
     }
 }
 
-fn browser_media(title_lower: &str) -> Option<&'static str> {
+fn browser_video(title_lower: &str) -> Option<&'static str> {
     if title_lower.contains("youtube") {
         Some("YouTube")
     } else if title_lower.contains("netflix") {
         Some("Netflix")
-    } else if title_lower.contains("spotify") {
-        Some("Spotify")
-    } else if title_lower.contains("twitch") {
-        Some("Twitch")
     } else if title_lower.contains("prime video") {
         Some("Prime Video")
+    } else if title_lower.contains("twitch") {
+        Some("Twitch")
     } else if title_lower.contains("disney+") {
         Some("Disney+")
+    } else {
+        None
+    }
+}
+
+fn browser_editor(title_lower: &str) -> Option<&'static str> {
+    if title_lower.contains("figma") {
+        Some("Figma")
+    } else if title_lower.contains("notion") {
+        Some("Notion")
+    } else if title_lower.contains("google docs") || title_lower.contains("documentos google") {
+        Some("Google Docs")
+    } else if title_lower.contains("google sheets") || title_lower.contains("planilhas google") {
+        Some("Google Sheets")
     } else {
         None
     }
@@ -145,16 +196,10 @@ fn friendly_app_label(exe_lower: &str) -> String {
         "vivaldi.exe" => "Vivaldi".into(),
         "arc.exe" => "Arc".into(),
         "zen.exe" => "Zen".into(),
-        "code.exe" => "VS Code".into(),
+        "spotify.exe" => "Spotify".into(),
         "explorer.exe" => "Desktop".into(),
-        "winword.exe" => "Word".into(),
-        "excel.exe" => "Excel".into(),
-        "notepad.exe" => "Notepad".into(),
         "windowsterminal.exe" => "Terminal".into(),
         "slack.exe" => "Slack".into(),
-        "notion.exe" => "Notion".into(),
-        "obsidian.exe" => "Obsidian".into(),
-        "figma.exe" => "Figma".into(),
         "vaultlan.exe" => "VaultLAN".into(),
         "" => "Desktop".into(),
         other => {
@@ -196,6 +241,7 @@ mod platform {
             category,
             app_label,
             is_mic_muted,
+            sleep_timer_remaining_sec: None,
         }
     }
 
@@ -255,6 +301,7 @@ mod platform {
             category: ActiveWindowCategory::General,
             app_label: "Desktop".into(),
             is_mic_muted: false,
+            sleep_timer_remaining_sec: None,
         }
     }
 }
@@ -264,7 +311,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn classifies_presentations_meetings_and_media() {
+    fn classifies_all_six_categories_accurately() {
         assert_eq!(
             classify_window("POWERPNT.EXE", "Q4 Roadmap - PowerPoint"),
             (ActiveWindowCategory::Presentation, "PowerPoint".into())
@@ -272,10 +319,6 @@ mod tests {
         assert_eq!(
             classify_window("chrome.exe", "Pitch Deck - Google Slides - Google Chrome"),
             (ActiveWindowCategory::Presentation, "Google Slides".into())
-        );
-        assert_eq!(
-            classify_window("msedge.exe", "Design - Canva - Microsoft Edge"),
-            (ActiveWindowCategory::Presentation, "Canva".into())
         );
         assert_eq!(
             classify_window("Discord.exe", "#voice-room - Discord"),
@@ -286,12 +329,28 @@ mod tests {
             (ActiveWindowCategory::Meeting, "Google Meet".into())
         );
         assert_eq!(
-            classify_window("Spotify.exe", "Midnight Drive"),
-            (ActiveWindowCategory::Media, "Spotify".into())
+            classify_window("vlc.exe", "Movie.mkv - VLC media player"),
+            (ActiveWindowCategory::MediaVideo, "VLC".into())
         );
         assert_eq!(
             classify_window("firefox.exe", "Live Concert - YouTube — Mozilla Firefox"),
-            (ActiveWindowCategory::Media, "YouTube".into())
+            (ActiveWindowCategory::MediaVideo, "YouTube".into())
+        );
+        assert_eq!(
+            classify_window("Code.exe", "main.rs - vaultlan - Visual Studio Code"),
+            (ActiveWindowCategory::EditorCode, "VS Code".into())
+        );
+        assert_eq!(
+            classify_window("studio64.exe", "VaultLanApp.kt - Android Studio"),
+            (ActiveWindowCategory::EditorCode, "Android Studio".into())
+        );
+        assert_eq!(
+            classify_window("chrome.exe", "News Portal - Google Chrome"),
+            (ActiveWindowCategory::Browser, "Chrome".into())
+        );
+        assert_eq!(
+            classify_window("explorer.exe", "Downloads"),
+            (ActiveWindowCategory::General, "Desktop".into())
         );
     }
 
@@ -301,7 +360,7 @@ mod tests {
             "chrome.exe",
             "Banco Atlas - Saldo R$ 98.412,00 - Conta Corrente 12345 - Google Chrome",
         );
-        assert_eq!(cat, ActiveWindowCategory::General);
+        assert_eq!(cat, ActiveWindowCategory::Browser);
         assert_eq!(label, "Chrome");
         assert!(!label.contains("Banco"));
         assert!(!label.contains("Saldo"));

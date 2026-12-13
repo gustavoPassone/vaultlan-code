@@ -157,13 +157,13 @@
       "caution": false,
       "locales": {
         "en": {
-          "title": "Clipboard and quick links",
-          "description": "Send a snippet of text or open a link on the other device in one tap.",
+          "title": "Clipboard, history and quick links",
+          "description": "Share copied text, revisit your last 10 session snippets, or open a link on the other device in one tap.",
           "sections": [
             {
               "id": "first",
-              "heading": "Share copied text",
-              "body": "Copy text and choose Send copied text on your phone or Send clipboard to phone on the PC, then paste on the other device. To sync automatically, enable automatic clipboard sync in Settings on both devices and keep the phone app open."
+              "heading": "Share copied text and view session history",
+              "body": "Copy text and choose Send copied text on your phone or Send clipboard to phone on the PC, then paste on the other device. To sync automatically, enable automatic clipboard sync in Settings on both devices and keep the phone app open. Open History next to Clipboard on the PC Dashboard (or under System utilities in Android Shortcuts) to copy any of the last 10 snippets shared in the current session or clear the list."
             },
             {
               "id": "second",
@@ -172,20 +172,20 @@
             },
             {
               "id": "third",
-              "heading": "Protect sensitive clipboard items",
-              "body": "VaultLAN automatically skips clipboard entries that Android or your password manager marks as sensitive, so private passwords stay on your device."
+              "heading": "Protect sensitive items",
+              "body": "VaultLAN automatically skips clipboard entries that Android or your password manager marks as sensitive. Session clipboard history stays in temporary memory only, clears automatically when you close the app, and never stores verification codes."
             }
           ],
           "tip": "Use the manual send buttons whenever you want complete control over what crosses between devices."
         },
         "pt": {
-          "title": "Área de transferência e links rápidos",
-          "description": "Envie um trecho de texto ou abra um link no outro aparelho com um toque.",
+          "title": "Área de transferência, histórico e links rápidos",
+          "description": "Compartilhe textos copiados, recupere os últimos 10 trechos da sessão ou abra um link no outro aparelho com um toque.",
           "sections": [
             {
               "id": "first",
-              "heading": "Compartilhe texto copiado",
-              "body": "Copie um texto e escolha Enviar texto copiado no celular ou Enviar área de transferência para o celular no PC. Depois, cole no outro aparelho. Para sincronizar automaticamente, ative a opção nos ajustes dos dois aparelhos e mantenha o app aberto no celular."
+              "heading": "Compartilhe textos e consulte o histórico da sessão",
+              "body": "Copie um texto e escolha Enviar texto copiado no celular ou Enviar área de transferência para o celular no PC. Para sincronizar automaticamente, ative a opção nos ajustes dos dois aparelhos e mantenha o app aberto no celular. Abra Histórico ao lado de Área de transferência no Dashboard do PC (ou em Utilitários do sistema nos Atalhos do Android) para copiar com um clique qualquer um dos últimos 10 trechos da sessão ou limpar a lista."
             },
             {
               "id": "second",
@@ -195,19 +195,19 @@
             {
               "id": "third",
               "heading": "Proteja itens sensíveis",
-              "body": "O celular ignora automaticamente itens que o Android ou seu gerenciador de senhas marca como sensíveis, mantendo senhas privadas fora da sincronização."
+              "body": "O celular ignora automaticamente itens que o Android ou seu gerenciador de senhas marca como sensíveis. O histórico da sessão fica apenas em memória temporária, é apagado ao fechar o aplicativo e nunca guarda códigos de verificação."
             }
           ],
           "tip": "Use os botões de envio manual sempre que quiser escolher exatamente o que vai para o outro aparelho."
         },
         "es": {
-          "title": "Portapapeles y enlaces rápidos",
-          "description": "Envía un fragmento de texto o abre un enlace en el otro dispositivo con un toque.",
+          "title": "Portapapeles, historial y enlaces rápidos",
+          "description": "Comparte texto copiado, recupera los últimos 10 fragmentos de la sesión o abre un enlace en el otro dispositivo con un toque.",
           "sections": [
             {
               "id": "first",
-              "heading": "Comparte texto copiado",
-              "body": "Copia un texto y elige Enviar texto copiado en el teléfono o Enviar portapapeles al teléfono en el PC, luego pégalo en el otro dispositivo. Para la sincronización automática, actívala en los ajustes de ambos dispositivos y mantén abierta la aplicación móvil."
+              "heading": "Comparte texto y consulta el historial de la sesión",
+              "body": "Copia un texto y elige Enviar texto copiado en el teléfono o Enviar portapapeles al teléfono en el PC. Para la sincronización automática, actívala en los ajustes de ambos dispositivos y mantén abierta la aplicación móvil. Abre Historial junto al Portapapeles en el Panel del PC (o en Utilidades del sistema en Atajos de Android) para volver a copiar cualquiera de los últimos 10 fragmentos de la sesión o vaciar la lista."
             },
             {
               "id": "second",
@@ -217,7 +217,7 @@
             {
               "id": "third",
               "heading": "Protege los elementos sensibles",
-              "body": "El teléfono omite automáticamente los elementos que Android o tu gestor de contraseñas marca como sensibles."
+              "body": "El teléfono omite automáticamente los elementos que Android o tu gestor de contraseñas marca como sensibles. El historial de la sesión permanece solo en memoria temporal, se borra al cerrar la aplicación y nunca almacena códigos de verificación."
             }
           ],
           "tip": "Usa los botones de envío manual cuando quieras elegir exactamente qué llega al otro dispositivo."
@@ -305,8 +305,8 @@
       "caution": false,
       "locales": {
         "en": {
-          "title": "Media, trackpad and contextual shortcuts",
-          "description": "Control playback both ways between PC and phone, use the remote trackpad, and adapt shortcuts to what is on screen.",
+          "title": "Media, trackpad and two-way shortcuts",
+          "description": "Control playback and shortcuts in both directions between PC and phone, schedule a PC sleep timer, and use the remote trackpad.",
           "sections": [
             {
               "id": "first",
@@ -315,20 +315,20 @@
             },
             {
               "id": "second",
-              "heading": "Use the trackpad and keyboard right away",
-              "body": "Allow remote control is enabled by default on the PC so Trackpad and Shortcuts work immediately after connecting. Open Trackpad on your phone to drag with one finger to move, tap to click, tap with two fingers to right-click, drag with two fingers to scroll, or open Keyboard to type on your PC."
+              "heading": "Contextual PC shortcuts, search and sleep timer on Android",
+              "body": "The Shortcuts tab on Android adapts automatically to what is active on your PC: Presentations (Previous, large Next slide, Start, Black screen, Exit), Meetings (live microphone mute status), Video players (-10s, +10s, captions, fullscreen, mute), Browsers (tabs, back/forward, reload), and Editors (Save, Undo, Redo, Find). You can also filter shortcuts by search, switch contexts manually, launch common PC apps, or schedule a PC Sleep Timer (15, 30, or 60 minutes) with a 30-second Windows warning before it runs."
             },
             {
               "id": "third",
-              "heading": "Contextual shortcuts for presentations, meetings, and daily work",
-              "body": "The Shortcuts tab adapts automatically to the app in focus on your PC. Open PowerPoint, Google Slides, or Canva to reveal dedicated presentation controls (Previous, large Next slide, Start, Black screen, and Exit), or join a call on Discord, Zoom, Meet, or Teams for instant microphone controls with live mute status. Below, use the Power bar (Lock, Display off, Sleep with confirmation), paired Back/Forward and Tab navigation, window controls, and system utilities."
+              "heading": "Control your phone from the PC Shortcuts tab",
+              "body": "Open Shortcuts on the PC to switch your phone sound profile (Normal, Vibrate, Silent), toggle Do Not Disturb, turn on the flashlight, adjust screen brightness, keep the screen awake, trigger Find Phone, open a phone number in your dialer without placing the call automatically, or open common phone apps. Optional permissions for Do Not Disturb and screen brightness include step-by-step Android paths inside Settings."
             }
           ],
-          "tip": "Remote control is enabled by default and can be toggled at any time from Dashboard > Device controls > Allow remote control. You can also pin the slide presenter manually from the Shortcuts tab."
+          "tip": "Remote control is enabled by default and can be toggled anytime under Dashboard > Device controls > Allow remote input. Open Trackpad on your phone for one-finger movement, two-finger scroll and right-click, or remote keyboard typing."
         },
         "pt": {
-          "title": "Mídia nos dois sentidos, trackpad e atalhos contextuais",
-          "description": "Controle reprodução entre PC e celular, use o trackpad remoto e aproveite atalhos que se adaptam ao que está aberto no PC.",
+          "title": "Mídia, trackpad e atalhos bidirecionais",
+          "description": "Controle mídia e atalhos nos dois sentidos entre PC e celular, agende o temporizador de sono do PC e use o trackpad remoto.",
           "sections": [
             {
               "id": "first",
@@ -337,20 +337,20 @@
             },
             {
               "id": "second",
-              "heading": "Use trackpad e teclado imediatamente",
-              "body": "A opção Permitir controle remoto já vem ativada por padrão no PC para que o Trackpad e os Atalhos funcionem assim que você conectar. Abra Trackpad no celular para mover com um dedo, tocar para clicar, tocar com dois dedos para clique direito, arrastar com dois dedos para rolar ou abrir o Teclado para digitar no PC."
+              "heading": "Atalhos contextuais, busca rápida e timer de sono no Android",
+              "body": "A aba Atalhos no Android se adapta ao aplicativo em foco no PC: Apresentações (Anterior, Próximo slide em destaque, Iniciar, Tela preta e Sair), Reuniões (estado do microfone em tempo real), Vídeo (-10s, +10s, legendas, tela cheia e silenciar), Navegador (abas, voltar/avançar e atualizar) e Editor (Salvar, Desfazer, Refazer e Buscar). Você também pode buscar atalhos pelo nome, trocar o contexto manualmente, abrir apps comuns no PC ou agendar o Temporizador de sono do PC (15, 30 ou 60 min) com aviso no Windows 30 segundos antes."
             },
             {
               "id": "third",
-              "heading": "Atalhos contextuais para apresentações, reuniões e uso diário",
-              "body": "A aba Atalhos no Android se adapta ao aplicativo em foco no PC. Ao abrir PowerPoint, Google Slides ou Canva, o passador de slides aparece no topo com Anterior, Próximo slide em destaque, Iniciar, Tela preta e Sair. Em reuniões no Discord, Zoom, Meet ou Teams, o controle do microfone destaca em tempo real se ele está ativo ou mutado. Logo abaixo você encontra a barra de Energia (Bloquear, Desligar tela e Suspender com confirmação), navegação de páginas e abas, janelas e utilitários."
+              "heading": "Controle o celular pela aba Atalhos no PC",
+              "body": "Abra Atalhos no PC para mudar o perfil de som do celular (Normal, Vibrar, Silencioso), ativar Não Perturbe, ligar a lanterna, ajustar o brilho da tela, manter a tela acesa, tocar Encontrar celular, abrir um número no discador sem ligar sozinho ou abrir aplicativos comuns no celular. Permissões opcionais de Não Perturbe e brilho mostram o caminho passo a passo nos Ajustes do Android."
             }
           ],
-          "tip": "O controle remoto já vem ativo por padrão e pode ser desligado ou reativado em Dashboard > Controles do aparelho > Permitir controle remoto no PC. Você também pode fixar o passador de slides manualmente na aba Atalhos."
+          "tip": "O controle remoto já vem ativo por padrão e pode ser alternado em Dashboard > Controles do aparelho > Permitir controle remoto no PC. Abra Trackpad no celular para mover com um dedo, rolar ou clicar com o botão direito usando dois dedos e digitar pelo teclado remoto."
         },
         "es": {
-          "title": "Multimedia bidireccional, panel táctil y atajos contextuales",
-          "description": "Controla la reproducción en ambos sentidos entre PC y móvil, usa el panel táctil y adapta los atajos a lo que está en pantalla.",
+          "title": "Multimedia, panel táctil y atajos bidireccionales",
+          "description": "Controla reproducción y atajos en ambos sentidos entre PC y móvil, programa el temporizador de sueño del PC y usa el panel táctil.",
           "sections": [
             {
               "id": "first",
@@ -359,16 +359,105 @@
             },
             {
               "id": "second",
-              "heading": "Usa el panel táctil y el teclado al instante",
-              "body": "Permitir control remoto viene activado por defecto en el PC para que el panel táctil y los atajos funcionen en cuanto te conectas. Arrastra con un dedo para mover el cursor, toca para hacer clic, toca con dos dedos para clic derecho, arrastra con dos dedos para desplazarte o abre el Teclado para escribir en el PC."
+              "heading": "Atajos contextuales, búsqueda rápida y temporizador en Android",
+              "body": "La pestaña Atajos de Android se adapta a lo que está activo en tu PC: Presentaciones (Anterior, Siguiente destacado, Iniciar, Pantalla negra y Salir), Reuniones (estado del micrófono en vivo), Vídeo (-10s, +10s, subtítulos, pantalla completa y silencio), Navegador (pestañas, atrás/adelante y recargar) y Editor (Guardar, Deshacer, Rehacer y Buscar). También puedes buscar atajos, cambiar el contexto manualmente, abrir apps habituales del PC o programar el Temporizador de sueño (15, 30 o 60 min) con aviso en Windows 30 segundos antes."
             },
             {
               "id": "third",
-              "heading": "Atajos contextuales para presentaciones, reuniones y uso diario",
-              "body": "La pestaña Atajos se adapta automáticamente a la aplicación activa en tu PC. Al abrir PowerPoint, Google Slides o Canva aparecen los controles de presentación (Anterior, Siguiente destacado, Iniciar, Pantalla negra y Salir); en llamadas de Discord, Zoom, Meet o Teams verás el estado del micrófono en tiempo real. Debajo tienes la barra de Energía (Bloquear, Apagar pantalla y Suspender con confirmación), navegación de páginas y pestañas, ventanas y utilidades."
+              "heading": "Controla tu teléfono desde la pestaña Atajos en el PC",
+              "body": "Abre Atajos en el PC para cambiar el perfil de sonido del móvil (Normal, Vibrar, Silencio), activar No molestar, encender la linterna, ajustar el brillo de pantalla, mantener la pantalla encendida, activar Encontrar teléfono, abrir un número en el marcador sin iniciar la llamada automáticamente o abrir apps comunes del móvil. Los permisos opcionales de No molestar y brillo incluyen la ruta exacta en Ajustes de Android."
             }
           ],
-          "tip": "El control remoto viene activado por defecto y puedes cambiarlo en Panel > Controles del dispositivo > Permitir control remoto en el PC. También puedes fijar el control de diapositivas manualmente desde la pestaña Atajos."
+          "tip": "El control remoto viene activado por defecto y puedes cambiarlo en Panel > Controles del dispositivo > Permitir control remoto en el PC. Usa Panel táctil en tu móvil para mover con un dedo, desplazarte o hacer clic derecho con dos dedos y escribir con el teclado remoto."
+        }
+      }
+    },
+    {
+      "slug": "specialist-tools",
+      "category": "daily",
+      "icon": "sparkles",
+      "caution": false,
+      "locales": {
+        "en": {
+          "title": "Specialist tools: Scanner, Barcodes, Voice, Teleprompter, Monitor & Macros",
+          "description": "Turn your phone into a document scanner straight to Ctrl+V, physical barcode reader, voice microphone, teleprompter, live PC monitor, and custom shortcut deck.",
+          "sections": [
+            {
+              "id": "scanner",
+              "heading": "Scan documents or photos straight to Windows Ctrl+V",
+              "body": "Open Tools > Scanner on the PC or switch to Tools at the top of the Shortcuts tab on Android. Choose Document mode for crisp high-contrast pages or Original photo, keep Copy directly to Windows Ctrl+V turned on, and take a photo or choose from your gallery. VaultLAN saves the file in Downloads/VaultLAN/Scans and places the image straight on your PC clipboard so you can press Ctrl+V immediately."
+            },
+            {
+              "id": "barcodes",
+              "heading": "Read physical barcodes and QR codes on your PC",
+              "body": "Open Barcode & QR reader on your phone (or click Open reader on phone from the PC Tools tab) to scan QR codes, payment slip barcodes, product labels, and shipping labels. By default, VaultLAN shows every scanned code on Windows with a Copy button so nothing overwrites your work unexpectedly; you can optionally switch to typing straight at the active cursor."
+            },
+            {
+              "id": "voice-and-teleprompter",
+              "heading": "Voice dictation and Teleprompter with slide controls",
+              "body": "Open Voice dictation on Android to speak naturally into your phone and have finalized sentences typed into your PC cursor, complete with New line, Undo last phrase, and Continuous mode. For presentations and videos, write or paste your talking points under Tools > Teleprompter on the PC and send them to your phone: the screen stays awake with a built-in stopwatch, adjustable font size, smooth auto-scroll, and Previous/Next slide buttons at the bottom."
+            },
+            {
+              "id": "monitor-and-macros",
+              "heading": "On-demand PC Monitor and custom keyboard macros",
+              "body": "Open PC Monitor on your phone whenever you want to glance at live CPU usage, memory usage, and system uptime over a 30-second trend chart — monitoring stops automatically the moment you close the screen so it uses zero background resources. Under Tools > Custom macros on the PC, create up to 8 personal keyboard shortcuts (for example, recording or muting a streaming app) and trigger them from My shortcuts on your phone."
+            }
+          ],
+          "tip": "Camera and Microphone permissions are requested only when you open the specific tool that needs them, and every tool works strictly over your local Wi-Fi without uploading photos, voice, or scripts to the cloud."
+        },
+        "pt": {
+          "title": "Ferramentas Avançadas: Scanner, Códigos, Voz, Teleprompter, Monitor e Macros",
+          "description": "Transforme o celular em scanner direto para o Ctrl+V, leitor de boletos e códigos de barras, ditado por voz, teleprompter, monitor do PC e painel de atalhos personalizados.",
+          "sections": [
+            {
+              "id": "scanner",
+              "heading": "Escaneie documentos ou fotos direto para o Ctrl+V do Windows",
+              "body": "Abra Ferramentas > Scanner no PC ou alterne para Ferramentas no topo da aba Atalhos no Android. Escolha o modo Documento para deixar papéis e anotações mais legíveis ou Foto original, mantenha Copiar direto para o Ctrl+V ativado e tire a foto ou selecione da galeria. O VaultLAN salva o arquivo em Downloads/VaultLAN/Scans e deixa a imagem pronta para colar com Ctrl+V imediatamente."
+            },
+            {
+              "id": "barcodes",
+              "heading": "Leia códigos de barras, boletos e QR Codes físicos no PC",
+              "body": "Abra Leitor de códigos no celular (ou clique em Abrir leitor no celular na aba Ferramentas do PC) para escanear QR Codes, boletos bancários, etiquetas e códigos de produtos. Por padrão, o código aparece no Windows com botão Copiar para manter sua segurança; se preferir, você pode ativar a opção de digitar diretamente onde o cursor estiver."
+            },
+            {
+              "id": "voice-and-teleprompter",
+              "heading": "Ditado de voz e Teleprompter com passador de slides",
+              "body": "Use Ditado de voz no Android para falar no celular e digitar frases prontas diretamente no cursor do PC, com botões rápidos de Nova linha, Apagar última frase e Modo contínuo. Para apresentações e gravações, escreva seu roteiro em Ferramentas > Teleprompter no PC e envie ao celular: a tela permanece acesa com cronômetro, ajuste de fonte, rolagem automática suave e botões de Slide anterior e Próximo slide no rodapé."
+            },
+            {
+              "id": "monitor-and-macros",
+              "heading": "Monitor do PC sob demanda e macros personalizadas de teclado",
+              "body": "Abra Monitor do PC no celular sempre que quiser acompanhar uso de processador, memória e tempo ligado em um gráfico dos últimos 30 segundos — a leitura encerra assim que você fecha a tela, sem gastar recursos em segundo plano. Em Ferramentas > Macros personalizadas no PC, crie até 8 combinações de teclas próprias (como iniciar gravação ou alternar cenas) e dispare com um toque em Meus atalhos no celular."
+            }
+          ],
+          "tip": "As permissões de Câmera e Microfone são solicitadas apenas quando você abre a ferramenta correspondente, e tudo trafega exclusivamente pelo seu Wi-Fi local, sem enviar documentos, áudio ou roteiros para a nuvem."
+        },
+        "es": {
+          "title": "Herramientas avanzadas: Escáner, Códigos, Voz, Teleprompter, Monitor y Macros",
+          "description": "Convierte tu teléfono en escáner directo al Ctrl+V, lector físico de códigos de barras y QR, micrófono de dictado, teleprompter, monitor del PC y panel de macros propias.",
+          "sections": [
+            {
+              "id": "scanner",
+              "heading": "Escanea documentos o fotos directo al Ctrl+V de Windows",
+              "body": "Abre Herramientas > Escáner en el PC o cambia a Herramientas en la parte superior de la pestaña Atajos en Android. Elige modo Documento para mejorar la lectura de papel o Foto original, mantén activo Copiar directo al Ctrl+V y haz una foto o elige de tu galería. VaultLAN guarda la captura en Downloads/VaultLAN/Scans y la coloca en el portapapeles lista para pegar al instante."
+            },
+            {
+              "id": "barcodes",
+              "heading": "Lee códigos de barras, boletos y QR físicos en el PC",
+              "body": "Abre Lector de códigos en el teléfono (o pulsa Abrir lector en el teléfono desde Herramientas en el PC) para escanear códigos QR, boletos bancarios, etiquetas y códigos de barras de productos. Por defecto, Windows muestra el código con un botón Copiar; opcionalmente puedes activar la escritura directa en el cursor activo."
+            },
+            {
+              "id": "voice-and-teleprompter",
+              "heading": "Dictado por voz y Teleprompter con control de diapositivas",
+              "body": "Abre Dictado por voz en Android para hablar en el teléfono y escribir frases completas en el cursor del PC, con botones de Nueva línea, Borrar última frase y Modo continuo. Para presentaciones o vídeos, escribe tus notas en Herramientas > Teleprompter en el PC y envíalas al teléfono: la pantalla permanece encendida con cronómetro, ajuste de fuente, desplazamiento automático y botones de Diapositiva anterior y Siguiente abajo."
+            },
+            {
+              "id": "monitor-and-macros",
+              "heading": "Monitor del PC bajo demanda y macros personalizadas",
+              "body": "Abre Monitor del PC en tu teléfono para ver en directo el uso de procesador, memoria y tiempo encendido en un gráfico de los últimos 30 segundos — la lectura se detiene al salir de la pantalla para no consumir recursos en segundo plano. En Herramientas > Macros personalizadas en el PC, crea hasta 8 atajos de teclado propios y ejecútalos desde Mis atajos en tu móvil."
+            }
+          ],
+          "tip": "Los permisos de Cámara y Micrófono solo se piden cuando abres la herramienta que los necesita, y todo funciona únicamente en tu Wi-Fi local sin subir documentos, audio ni guiones a la nube."
         }
       }
     },

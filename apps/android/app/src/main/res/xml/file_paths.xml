@@ -3,4 +3,5 @@
     <external-path name="external_downloads" path="Download/VaultLAN/" />
     <external-files-path name="app_downloads" path="Download/VaultLAN/" />
     <files-path name="internal_downloads" path="VaultLAN/" />
+    <cache-path name="scan_cache" path="scans/" />
 </paths>

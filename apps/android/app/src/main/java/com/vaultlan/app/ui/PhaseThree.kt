@@ -6,6 +6,7 @@ import android.text.format.Formatter
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -19,6 +20,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -26,11 +28,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -136,12 +141,18 @@ import com.vaultlan.app.ui.components.VaultProgressBar
 import com.vaultlan.app.ui.components.VaultSectionHeader
 import com.vaultlan.app.ui.components.VaultStatusDot
 import com.vaultlan.app.ui.components.VaultSwitch
+import com.vaultlan.app.ui.components.VaultTextField
 import com.vaultlan.app.ui.components.VaultTextFieldValue
 import com.vaultlan.app.ui.components.VaultVolumeSlider
 import com.vaultlan.app.ui.connection.ConnectionViewModel
 import com.vaultlan.app.ui.theme.VaultMonoStyle
 import com.vaultlan.app.ui.theme.VaultTheme
+import com.vaultlan.app.ui.tools.SpecialistTool
+import com.vaultlan.app.ui.tools.SpecialistToolsHub
+import kotlinx.coroutines.delay
 import org.json.JSONObject
+import java.text.DateFormat
+import java.util.Date
 import kotlin.math.roundToInt
 
 @Composable
@@ -823,20 +834,58 @@ private fun input(kind: String, payload: JSONObject = JSONObject()) {
     ExchangePort.send(MessageType.INPUT_EVENT, payload.put("kind", kind))
 }
 
+private fun sleepTimerCommand(action: String, minutes: Int? = null, mode: String = "SLEEP") {
+    val payload = JSONObject().put("action", action)
+    if (minutes != null) {
+        payload.put("minutes", minutes).put("mode", mode)
+    }
+    ExchangePort.send(MessageType.SLEEP_TIMER_COMMAND, payload)
+}
+
+private fun formatTimerCountdown(seconds: Int): String {
+    val clamped = seconds.coerceAtLeast(0)
+    val mins = clamped / 60
+    val secs = clamped % 60
+    return "%02d:%02d".format(mins, secs)
+}
+
+private data class SearchableShortcut(
+    val labelRes: Int,
+    val icon: Int,
+    val action: () -> Unit,
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun RemoteShortcuts(
     model: ConnectionViewModel,
     onGoToConnection: () -> Unit,
+    onOpenTool: (SpecialistTool) -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val clipHistory by AndroidClipboard.history.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val view = LocalView.current
     val toast = LocalVaultToast.current
     val colors = VaultTheme.colors
 
-    var pinPresentation by rememberSaveable { mutableStateOf(false) }
-    var manualPresentation by rememberSaveable { mutableStateOf(false) }
+    var showTools by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var manualCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmSleep by rememberSaveable { mutableStateOf(false) }
+    var showClipboardSheet by rememberSaveable { mutableStateOf(false) }
+
+    val serverRemaining = state.activeWindow?.sleepTimerRemainingSec
+    var localTimerSec by remember { mutableStateOf(serverRemaining ?: 0) }
+    LaunchedEffect(serverRemaining) {
+        localTimerSec = serverRemaining ?: 0
+    }
+    LaunchedEffect(localTimerSec > 0) {
+        while (localTimerSec > 0) {
+            delay(1_000L)
+            localTimerSec = (localTimerSec - 1).coerceAtLeast(0)
+        }
+    }
 
     fun fireMacro(macroId: String, feedbackRes: Int, strongHaptic: Boolean = false) {
         view.performHapticFeedback(
@@ -852,6 +901,61 @@ internal fun RemoteShortcuts(
         color = colors.textPrimary,
         modifier = Modifier.semantics { heading() },
     )
+
+    // Apple-inspired Segmented Control: Atalhos | Ferramentas (keeps bottom bar clean with 4 tabs!)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (colors.isDark) colors.surface else colors.elevated)
+            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        listOf(
+            false to R.string.shortcuts,
+            true to R.string.tools_tab_label,
+        ).forEach { (isTools, labelRes) ->
+            val selected = showTools == isTools
+            val bg by animateColorAsState(
+                targetValue = if (selected) (if (colors.isDark) colors.elevated else colors.surface) else Color.Transparent,
+                animationSpec = tween(160, easing = VaultEaseOut),
+                label = "shortcuts_seg_bg_$isTools",
+            )
+            val border by animateColorAsState(
+                targetValue = if (selected && colors.isDark) colors.borderStrong else Color.Transparent,
+                animationSpec = tween(160, easing = VaultEaseOut),
+                label = "shortcuts_seg_border_$isTools",
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 40.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(bg)
+                    .border(1.dp, border, RoundedCornerShape(9.dp))
+                    .clickable(role = Role.Tab) {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        showTools = isTools
+                    }
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(labelRes),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (selected) colors.textPrimary else colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+
+    if (showTools) {
+        SpecialistToolsHub(state = state, onOpenTool = onOpenTool)
+        return
+    }
 
     if (state.phase != LanPhase.CONNECTED) {
         VaultCard(
@@ -939,223 +1043,636 @@ internal fun RemoteShortcuts(
     }
 
     val activeWindow = state.activeWindow
-    val autoPresentation = activeWindow?.category == ActiveWindowCategory.PRESENTATION
-    val showPresentation = autoPresentation || pinPresentation || manualPresentation
-    val showMeeting = !showPresentation && activeWindow?.category == ActiveWindowCategory.MEETING
     val isMicMuted = activeWindow?.isMicMuted == true
     val focusAppLabel = activeWindow?.appLabel?.takeIf { it.isNotBlank() }
-
-    // 1. Contextual Module at Top (smooth 200ms transition, zero card-soup)
-    AnimatedVisibility(
-        visible = showPresentation,
-        enter = expandVertically(tween(200, easing = VaultEaseOut)) + fadeIn(tween(200)),
-        exit = shrinkVertically(tween(150, easing = VaultEaseOut)) + fadeOut(tween(150)),
-    ) {
-        VaultCard(
-            elevated = true,
-            contentPadding = PaddingValues(16.dp),
-            borderColor = colors.accentBorder,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_vault_presentation),
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.size(20.dp),
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(
-                        text = stringResource(R.string.shortcuts_presentation_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (focusAppLabel != null) {
-                        Text(
-                            text = focusAppLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (manualPresentation && !pinPresentation && !autoPresentation) {
-                    VaultButton(
-                        text = stringResource(R.string.shortcuts_presentation_close),
-                        onClick = { manualPresentation = false },
-                        variant = VaultButtonVariant.Ghost,
-                        compact = true,
-                    )
-                }
-            }
-
-            // Primary paired slide controls side-by-side: [ <- Prev (35%) ] + [ Next slide -> (65% Orange) ]
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PresentationButton(
-                    label = stringResource(R.string.shortcuts_slide_prev_short),
-                    icon = R.drawable.ic_vault_arrow_back,
-                    primary = false,
-                    onClick = { fireMacro("SLIDE_PREV", R.string.ui_toast_macro_slide_prev) },
-                    modifier = Modifier.weight(0.35f),
-                )
-                PresentationButton(
-                    label = stringResource(R.string.shortcuts_slide_next_primary),
-                    icon = R.drawable.ic_vault_arrow_right,
-                    primary = true,
-                    iconTrailing = true,
-                    onClick = { fireMacro("SLIDE_NEXT", R.string.ui_toast_macro_slide_next, strongHaptic = true) },
-                    modifier = Modifier.weight(0.65f),
-                )
-            }
-
-            // Secondary presentation strip: Start (F5) | Black screen | Exit (Esc)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(colors.canvas)
-                    .border(1.dp, colors.border, RoundedCornerShape(10.dp)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SegmentedActionCell(
-                    label = stringResource(R.string.shortcuts_slide_start),
-                    onClick = { fireMacro("SLIDE_START", R.string.ui_toast_macro_slide_start) },
-                    modifier = Modifier.weight(1f),
-                )
-                VerticalHairline()
-                SegmentedActionCell(
-                    label = stringResource(R.string.shortcuts_slide_black),
-                    onClick = { fireMacro("SLIDE_BLACK_SCREEN", R.string.ui_toast_macro_slide_black) },
-                    modifier = Modifier.weight(1f),
-                )
-                VerticalHairline()
-                SegmentedActionCell(
-                    label = stringResource(R.string.shortcuts_slide_exit),
-                    onClick = { fireMacro("SLIDE_EXIT", R.string.ui_toast_macro_slide_exit) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
+    val manualCategory = manualCategoryName?.let { name ->
+        runCatching { ActiveWindowCategory.valueOf(name) }.getOrNull()
     }
+    val effectiveCategory = manualCategory ?: (activeWindow?.category ?: ActiveWindowCategory.GENERAL)
 
-    AnimatedVisibility(
-        visible = showMeeting,
-        enter = expandVertically(tween(200, easing = VaultEaseOut)) + fadeIn(tween(200)),
-        exit = shrinkVertically(tween(150, easing = VaultEaseOut)) + fadeOut(tween(150)),
-    ) {
-        VaultCard(
-            elevated = true,
-            contentPadding = PaddingValues(16.dp),
-            borderColor = if (isMicMuted) colors.warningBorder else colors.borderStrong,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(
-                    painter = painterResource(if (isMicMuted) R.drawable.ic_vault_mic_off else R.drawable.ic_phase_mic),
-                    contentDescription = null,
-                    tint = if (isMicMuted) colors.warning else colors.accent,
-                    modifier = Modifier.size(20.dp),
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(R.string.shortcuts_meeting_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (focusAppLabel != null) {
-                        Text(
-                            text = focusAppLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                VaultBadge(
-                    text = stringResource(if (isMicMuted) R.string.shortcuts_mic_muted else R.string.shortcuts_mic_live),
-                    tone = if (isMicMuted) VaultBadgeTone.Warning else VaultBadgeTone.Connected,
-                    dot = true,
-                )
-            }
+    // Compact Quick Search & Context Selector Bar
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        VaultTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            label = stringResource(R.string.shortcuts_search_label),
+            placeholder = stringResource(R.string.shortcuts_search_placeholder),
+            leadingIcon = R.drawable.ic_vault_search,
+        )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                VaultButton(
-                    text = stringResource(if (isMicMuted) R.string.shortcuts_mic_unmute_action else R.string.shortcuts_mic_mute_action),
-                    onClick = { fireMacro("MUTE_MIC", R.string.ui_toast_macro_mic, strongHaptic = true) },
-                    variant = if (isMicMuted) VaultButtonVariant.Primary else VaultButtonVariant.Secondary,
-                    icon = if (isMicMuted) R.drawable.ic_vault_mic_off else R.drawable.ic_phase_mic,
-                    modifier = Modifier.weight(1.35f),
-                )
-                VaultButton(
-                    text = stringResource(R.string.phase3_capture),
-                    onClick = { fireMacro("SCREENSHOT", R.string.ui_toast_macro_capture) },
-                    variant = VaultButtonVariant.Secondary,
-                    icon = R.drawable.ic_phase_capture,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-
-    AnimatedVisibility(
-        visible = !showPresentation && !showMeeting,
-        enter = expandVertically(tween(180, easing = VaultEaseOut)) + fadeIn(tween(180)),
-        exit = shrinkVertically(tween(140, easing = VaultEaseOut)) + fadeOut(tween(140)),
-    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.surface)
-                .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            VaultStatusDot(color = colors.accent, size = 6.dp)
-            Text(
-                text = if (focusAppLabel != null) {
-                    stringResource(R.string.shortcuts_focus_app, focusAppLabel)
+            ContextSelectorChip(
+                label = if (focusAppLabel != null) {
+                    stringResource(R.string.shortcuts_context_auto_app, focusAppLabel)
                 } else {
-                    stringResource(R.string.shortcuts_focus_ready)
+                    stringResource(R.string.shortcuts_context_auto)
                 },
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                selected = manualCategory == null,
+                onClick = { manualCategoryName = null },
             )
-            VaultButton(
-                text = stringResource(R.string.shortcuts_presentation_open),
-                onClick = { manualPresentation = true },
-                variant = VaultButtonVariant.Ghost,
-                compact = true,
-                icon = R.drawable.ic_vault_presentation,
+            val manualOptions = listOf(
+                ActiveWindowCategory.PRESENTATION to R.string.shortcuts_context_slides,
+                ActiveWindowCategory.MEETING to R.string.shortcuts_context_meeting,
+                ActiveWindowCategory.MEDIA_VIDEO to R.string.shortcuts_context_video,
+                ActiveWindowCategory.BROWSER to R.string.shortcuts_context_browser,
+                ActiveWindowCategory.EDITOR_CODE to R.string.shortcuts_context_editor,
             )
+            manualOptions.forEach { (cat, labelRes) ->
+                ContextSelectorChip(
+                    label = stringResource(labelRes),
+                    selected = manualCategory == cat,
+                    onClick = { manualCategoryName = if (manualCategory == cat) null else cat.name },
+                )
+            }
         }
     }
 
-    // 2. Power & Session Segmented Bar (single cohesive surface with 1.dp vertical hairlines)
+    // Quick Search Results Mode — flat Inset Grouped List for instant 1-tap access
+    val trimmedQuery = searchQuery.trim()
+    if (trimmedQuery.isNotEmpty()) {
+        val allActions = listOf(
+            SearchableShortcut(R.string.shortcuts_slide_next_primary, R.drawable.ic_vault_arrow_right) {
+                fireMacro("SLIDE_NEXT", R.string.ui_toast_macro_slide_next, strongHaptic = true)
+            },
+            SearchableShortcut(R.string.shortcuts_slide_prev_short, R.drawable.ic_vault_arrow_back) {
+                fireMacro("SLIDE_PREV", R.string.ui_toast_macro_slide_prev)
+            },
+            SearchableShortcut(R.string.shortcuts_slide_start, R.drawable.ic_vault_presentation) {
+                fireMacro("SLIDE_START", R.string.ui_toast_macro_slide_start)
+            },
+            SearchableShortcut(R.string.shortcuts_slide_black, R.drawable.ic_vault_monitor_off) {
+                fireMacro("SLIDE_BLACK_SCREEN", R.string.ui_toast_macro_slide_black)
+            },
+            SearchableShortcut(R.string.shortcuts_slide_exit, R.drawable.ic_vault_close) {
+                fireMacro("SLIDE_EXIT", R.string.ui_toast_macro_slide_exit)
+            },
+            SearchableShortcut(R.string.shortcuts_video_back, R.drawable.ic_phase_prev) {
+                fireMacro("VIDEO_SEEK_BACK", R.string.ui_toast_macro_video_back)
+            },
+            SearchableShortcut(R.string.shortcuts_video_fwd, R.drawable.ic_phase_next) {
+                fireMacro("VIDEO_SEEK_FWD", R.string.ui_toast_macro_video_fwd)
+            },
+            SearchableShortcut(R.string.shortcuts_video_captions, R.drawable.ic_vault_file_text) {
+                fireMacro("VIDEO_CAPTIONS", R.string.ui_toast_macro_video_captions)
+            },
+            SearchableShortcut(R.string.shortcuts_video_mute, R.drawable.ic_phase_muted) {
+                fireMacro("VIDEO_MUTE", R.string.ui_toast_macro_video_mute)
+            },
+            SearchableShortcut(R.string.shortcuts_nav_back, R.drawable.ic_vault_arrow_back) {
+                fireMacro("NAV_BACK", R.string.ui_toast_macro_nav_back)
+            },
+            SearchableShortcut(R.string.shortcuts_nav_forward, R.drawable.ic_vault_arrow_right) {
+                fireMacro("NAV_FORWARD", R.string.ui_toast_macro_nav_forward)
+            },
+            SearchableShortcut(R.string.shortcuts_tab_prev, R.drawable.ic_phase_prev) {
+                fireMacro("TAB_PREV", R.string.ui_toast_macro_tab_prev)
+            },
+            SearchableShortcut(R.string.shortcuts_tab_next, R.drawable.ic_phase_next) {
+                fireMacro("TAB_NEXT", R.string.ui_toast_macro_tab_next)
+            },
+            SearchableShortcut(R.string.shortcuts_tab_new, R.drawable.ic_vault_windows) {
+                fireMacro("TAB_NEW", R.string.ui_toast_macro_tab_new)
+            },
+            SearchableShortcut(R.string.shortcuts_tab_close, R.drawable.ic_vault_close) {
+                fireMacro("TAB_CLOSE", R.string.ui_toast_macro_tab_close)
+            },
+            SearchableShortcut(R.string.shortcuts_tab_reopen, R.drawable.ic_vault_refresh) {
+                fireMacro("TAB_REOPEN", R.string.ui_toast_macro_tab_reopen)
+            },
+            SearchableShortcut(R.string.shortcuts_page_reload, R.drawable.ic_vault_refresh) {
+                fireMacro("PAGE_RELOAD", R.string.ui_toast_macro_page_reload)
+            },
+            SearchableShortcut(R.string.shortcuts_edit_save, R.drawable.ic_vault_check) {
+                fireMacro("EDIT_SAVE", R.string.ui_toast_macro_edit_save)
+            },
+            SearchableShortcut(R.string.shortcuts_edit_undo, R.drawable.ic_vault_arrow_back) {
+                fireMacro("EDIT_UNDO", R.string.ui_toast_macro_edit_undo)
+            },
+            SearchableShortcut(R.string.shortcuts_edit_redo, R.drawable.ic_vault_arrow_right) {
+                fireMacro("EDIT_REDO", R.string.ui_toast_macro_edit_redo)
+            },
+            SearchableShortcut(R.string.shortcuts_edit_find, R.drawable.ic_vault_search) {
+                fireMacro("EDIT_FIND", R.string.ui_toast_macro_edit_find)
+            },
+            SearchableShortcut(R.string.phase3_lock, R.drawable.ic_phase_lock) {
+                fireMacro("LOCK_PC", R.string.ui_toast_macro_lock)
+            },
+            SearchableShortcut(R.string.shortcuts_display_off, R.drawable.ic_vault_monitor_off) {
+                fireMacro("DISPLAY_OFF", R.string.ui_toast_macro_display_off)
+            },
+            SearchableShortcut(R.string.shortcuts_sleep_pc, R.drawable.ic_vault_moon) {
+                confirmSleep = true
+            },
+            SearchableShortcut(R.string.shortcuts_fullscreen, R.drawable.ic_vault_fullscreen) {
+                fireMacro("TOGGLE_FULLSCREEN", R.string.ui_toast_macro_fullscreen)
+            },
+            SearchableShortcut(R.string.shortcuts_switch_window, R.drawable.ic_vault_windows) {
+                fireMacro("SWITCH_WINDOW", R.string.ui_toast_macro_switch_window)
+            },
+            SearchableShortcut(R.string.shortcuts_show_desktop, R.drawable.ic_vault_desktop) {
+                fireMacro("SHOW_DESKTOP", R.string.ui_toast_macro_desktop)
+            },
+            SearchableShortcut(R.string.shortcuts_minimize_window, R.drawable.ic_vault_minimize) {
+                fireMacro("WINDOW_MINIMIZE", R.string.ui_toast_macro_minimize)
+            },
+            SearchableShortcut(R.string.shortcuts_app_explorer, R.drawable.ic_vault_folder) {
+                fireMacro("OPEN_EXPLORER", R.string.ui_toast_macro_open_explorer)
+            },
+            SearchableShortcut(R.string.shortcuts_app_browser, R.drawable.ic_vault_globe) {
+                fireMacro("OPEN_BROWSER", R.string.ui_toast_macro_open_browser)
+            },
+            SearchableShortcut(R.string.shortcuts_app_notepad, R.drawable.ic_vault_file_text) {
+                fireMacro("OPEN_NOTEPAD", R.string.ui_toast_macro_open_notepad)
+            },
+            SearchableShortcut(R.string.phase3_calc, R.drawable.ic_phase_calc) {
+                fireMacro("OPEN_CALC", R.string.ui_toast_macro_calc)
+            },
+            SearchableShortcut(R.string.shortcuts_task_manager, R.drawable.ic_vault_activity) {
+                fireMacro("OPEN_TASK_MANAGER", R.string.ui_toast_macro_task_manager)
+            },
+            SearchableShortcut(R.string.phase3_mic, R.drawable.ic_phase_mic) {
+                fireMacro("MUTE_MIC", R.string.ui_toast_macro_mic)
+            },
+            SearchableShortcut(R.string.phase3_capture, R.drawable.ic_phase_capture) {
+                fireMacro("SCREENSHOT", R.string.ui_toast_macro_capture)
+            },
+        )
+        val matches = allActions.filter { item ->
+            context.getString(item.labelRes).contains(trimmedQuery, ignoreCase = true)
+        }
+        if (matches.isEmpty()) {
+            VaultCard(contentPadding = PaddingValues(16.dp)) {
+                Text(
+                    text = stringResource(R.string.shortcuts_search_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                )
+            }
+        } else {
+            VaultGroupedList {
+                matches.forEachIndexed { idx, item ->
+                    if (idx > 0) VaultGroupedDivider(startIndent = 48.dp)
+                    UtilityListRow(
+                        label = stringResource(item.labelRes),
+                        icon = item.icon,
+                        onClick = item.action,
+                    )
+                }
+            }
+        }
+        return
+    }
+
+    // ZONA 1: Dynamic Contextual Module (AnimatedContent 200ms — silently hidden on GENERAL)
+    AnimatedContent(
+        targetState = effectiveCategory,
+        transitionSpec = {
+            (fadeIn(tween(200, easing = VaultEaseOut))) togetherWith (fadeOut(tween(140, easing = VaultEaseOut)))
+        },
+        label = "contextual_shortcut_module",
+    ) { category ->
+        when (category) {
+            ActiveWindowCategory.PRESENTATION -> {
+                VaultCard(
+                    elevated = true,
+                    contentPadding = PaddingValues(16.dp),
+                    borderColor = colors.accentBorder,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_vault_presentation),
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = stringResource(R.string.shortcuts_presentation_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (focusAppLabel != null) {
+                                Text(
+                                    text = focusAppLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PresentationButton(
+                            label = stringResource(R.string.shortcuts_slide_prev_short),
+                            icon = R.drawable.ic_vault_arrow_back,
+                            primary = false,
+                            onClick = { fireMacro("SLIDE_PREV", R.string.ui_toast_macro_slide_prev) },
+                            modifier = Modifier.weight(0.35f),
+                        )
+                        PresentationButton(
+                            label = stringResource(R.string.shortcuts_slide_next_primary),
+                            icon = R.drawable.ic_vault_arrow_right,
+                            primary = true,
+                            iconTrailing = true,
+                            onClick = { fireMacro("SLIDE_NEXT", R.string.ui_toast_macro_slide_next, strongHaptic = true) },
+                            modifier = Modifier.weight(0.65f),
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.canvas)
+                            .border(1.dp, colors.border, RoundedCornerShape(10.dp)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SegmentedActionCell(
+                            label = stringResource(R.string.shortcuts_slide_start),
+                            onClick = { fireMacro("SLIDE_START", R.string.ui_toast_macro_slide_start) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        VerticalHairline()
+                        SegmentedActionCell(
+                            label = stringResource(R.string.shortcuts_slide_black),
+                            onClick = { fireMacro("SLIDE_BLACK_SCREEN", R.string.ui_toast_macro_slide_black) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        VerticalHairline()
+                        SegmentedActionCell(
+                            label = stringResource(R.string.shortcuts_slide_exit),
+                            onClick = { fireMacro("SLIDE_EXIT", R.string.ui_toast_macro_slide_exit) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            ActiveWindowCategory.MEETING -> {
+                VaultCard(
+                    elevated = true,
+                    contentPadding = PaddingValues(16.dp),
+                    borderColor = if (isMicMuted) colors.warningBorder else colors.borderStrong,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(if (isMicMuted) R.drawable.ic_vault_mic_off else R.drawable.ic_phase_mic),
+                            contentDescription = null,
+                            tint = if (isMicMuted) colors.warning else colors.accent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.shortcuts_meeting_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (focusAppLabel != null) {
+                                Text(
+                                    text = focusAppLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        VaultBadge(
+                            text = stringResource(if (isMicMuted) R.string.shortcuts_mic_muted else R.string.shortcuts_mic_live),
+                            tone = if (isMicMuted) VaultBadgeTone.Warning else VaultBadgeTone.Connected,
+                            dot = true,
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        VaultButton(
+                            text = stringResource(if (isMicMuted) R.string.shortcuts_mic_unmute_action else R.string.shortcuts_mic_mute_action),
+                            onClick = { fireMacro("MUTE_MIC", R.string.ui_toast_macro_mic, strongHaptic = true) },
+                            variant = if (isMicMuted) VaultButtonVariant.Primary else VaultButtonVariant.Secondary,
+                            icon = if (isMicMuted) R.drawable.ic_vault_mic_off else R.drawable.ic_phase_mic,
+                            modifier = Modifier.weight(1.35f),
+                        )
+                        VaultButton(
+                            text = stringResource(R.string.phase3_capture),
+                            onClick = { fireMacro("SCREENSHOT", R.string.ui_toast_macro_capture) },
+                            variant = VaultButtonVariant.Secondary,
+                            icon = R.drawable.ic_phase_capture,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            ActiveWindowCategory.MEDIA_VIDEO -> {
+                VaultCard(
+                    elevated = true,
+                    contentPadding = PaddingValues(16.dp),
+                    borderColor = colors.accentBorder,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_vault_music),
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = stringResource(R.string.shortcuts_video_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (focusAppLabel != null) {
+                                Text(
+                                    text = focusAppLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+
+                    // Paired video transport: [ -10s | Play/Pause | +10s ]
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PresentationButton(
+                            label = stringResource(R.string.shortcuts_video_back),
+                            icon = R.drawable.ic_phase_prev,
+                            primary = false,
+                            onClick = { fireMacro("VIDEO_SEEK_BACK", R.string.ui_toast_macro_video_back) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        PresentationButton(
+                            label = stringResource(
+                                if (state.media?.playing == true) R.string.phase3_pause else R.string.phase3_play,
+                            ),
+                            icon = if (state.media?.playing == true) R.drawable.ic_phase_pause else R.drawable.ic_phase_play,
+                            primary = true,
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                media("PLAY_PAUSE")
+                            },
+                            modifier = Modifier.weight(1.15f),
+                        )
+                        PresentationButton(
+                            label = stringResource(R.string.shortcuts_video_fwd),
+                            icon = R.drawable.ic_phase_next,
+                            primary = false,
+                            iconTrailing = true,
+                            onClick = { fireMacro("VIDEO_SEEK_FWD", R.string.ui_toast_macro_video_fwd) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    // Secondary video strip: Fullscreen | Captions | Mute
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.canvas)
+                            .border(1.dp, colors.border, RoundedCornerShape(10.dp)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SegmentedActionCell(
+                            label = stringResource(R.string.shortcuts_fullscreen),
+                            onClick = { fireMacro("VIDEO_FULLSCREEN", R.string.ui_toast_macro_fullscreen) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        VerticalHairline()
+                        SegmentedActionCell(
+                            label = stringResource(R.string.shortcuts_video_captions),
+                            onClick = { fireMacro("VIDEO_CAPTIONS", R.string.ui_toast_macro_video_captions) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        VerticalHairline()
+                        SegmentedActionCell(
+                            label = stringResource(R.string.shortcuts_video_mute),
+                            onClick = { fireMacro("VIDEO_MUTE", R.string.ui_toast_macro_video_mute) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            ActiveWindowCategory.BROWSER -> {
+                VaultCard(
+                    elevated = true,
+                    contentPadding = PaddingValues(16.dp),
+                    borderColor = colors.borderStrong,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_vault_globe),
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = focusAppLabel ?: stringResource(R.string.shortcuts_context_browser),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.canvas)
+                            .border(1.dp, colors.border, RoundedCornerShape(10.dp)),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PairedNavCell(
+                                label = stringResource(R.string.shortcuts_nav_back),
+                                icon = R.drawable.ic_vault_arrow_back,
+                                iconTrailing = false,
+                                onClick = { fireMacro("NAV_BACK", R.string.ui_toast_macro_nav_back) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            VerticalHairline()
+                            PairedNavCell(
+                                label = stringResource(R.string.shortcuts_nav_forward),
+                                icon = R.drawable.ic_vault_arrow_right,
+                                iconTrailing = true,
+                                onClick = { fireMacro("NAV_FORWARD", R.string.ui_toast_macro_nav_forward) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        VaultGroupedDivider(startIndent = 0.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PairedNavCell(
+                                label = stringResource(R.string.shortcuts_tab_prev),
+                                icon = R.drawable.ic_phase_prev,
+                                iconTrailing = false,
+                                onClick = { fireMacro("TAB_PREV", R.string.ui_toast_macro_tab_prev) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            VerticalHairline()
+                            PairedNavCell(
+                                label = stringResource(R.string.shortcuts_tab_next),
+                                icon = R.drawable.ic_phase_next,
+                                iconTrailing = true,
+                                onClick = { fireMacro("TAB_NEXT", R.string.ui_toast_macro_tab_next) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        VaultGroupedDivider(startIndent = 0.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SegmentedActionCell(
+                                label = stringResource(R.string.shortcuts_tab_new),
+                                onClick = { fireMacro("TAB_NEW", R.string.ui_toast_macro_tab_new) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            VerticalHairline()
+                            SegmentedActionCell(
+                                label = stringResource(R.string.shortcuts_tab_reopen),
+                                onClick = { fireMacro("TAB_REOPEN", R.string.ui_toast_macro_tab_reopen) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            VerticalHairline()
+                            SegmentedActionCell(
+                                label = stringResource(R.string.shortcuts_page_reload),
+                                onClick = { fireMacro("PAGE_RELOAD", R.string.ui_toast_macro_page_reload) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            VerticalHairline()
+                            SegmentedActionCell(
+                                label = stringResource(R.string.shortcuts_tab_close_short),
+                                onClick = { fireMacro("TAB_CLOSE", R.string.ui_toast_macro_tab_close) },
+                                modifier = Modifier.weight(0.9f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            ActiveWindowCategory.EDITOR_CODE -> {
+                VaultCard(
+                    elevated = true,
+                    contentPadding = PaddingValues(16.dp),
+                    borderColor = colors.borderStrong,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_vault_file_text),
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = focusAppLabel ?: stringResource(R.string.shortcuts_context_editor),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.canvas)
+                            .border(1.dp, colors.border, RoundedCornerShape(10.dp)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SegmentedActionCell(
+                            label = stringResource(R.string.shortcuts_edit_save),
+                            onClick = { fireMacro("EDIT_SAVE", R.string.ui_toast_macro_edit_save) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        VerticalHairline()
+                        SegmentedActionCell(
+                            label = stringResource(R.string.shortcuts_edit_undo),
+                            onClick = { fireMacro("EDIT_UNDO", R.string.ui_toast_macro_edit_undo) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        VerticalHairline()
+                        SegmentedActionCell(
+                            label = stringResource(R.string.shortcuts_edit_redo),
+                            onClick = { fireMacro("EDIT_REDO", R.string.ui_toast_macro_edit_redo) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        VerticalHairline()
+                        SegmentedActionCell(
+                            label = stringResource(R.string.shortcuts_edit_find),
+                            onClick = { fireMacro("EDIT_FIND", R.string.ui_toast_macro_edit_find) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            ActiveWindowCategory.GENERAL -> {
+                // Collapsed quietly to keep the interface clean and focused
+                Spacer(Modifier.height(0.dp))
+            }
+        }
+    }
+
+    // ZONA 2: Power & PC Sleep Timer (single cohesive grouped container)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         VaultSectionHeader(title = stringResource(R.string.shortcuts_section_power))
         VaultGroupedList {
@@ -1186,66 +1703,90 @@ internal fun RemoteShortcuts(
                     modifier = Modifier.weight(1f),
                 )
             }
+
+            VaultGroupedDivider(startIndent = 0.dp)
+
+            VaultGroupedRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                if (localTimerSec > 0) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_vault_clock),
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = stringResource(R.string.shortcuts_sleep_timer_active),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = formatTimerCountdown(localTimerSec),
+                                style = VaultMonoStyle.copy(fontSize = 16.sp),
+                                color = colors.textPrimary,
+                            )
+                        }
+                        VaultButton(
+                            text = stringResource(R.string.lan_cancel),
+                            onClick = {
+                                localTimerSec = 0
+                                sleepTimerCommand("CANCEL")
+                                toast.info(context.getString(R.string.shortcuts_sleep_timer_cancelled))
+                            },
+                            variant = VaultButtonVariant.DangerSubtle,
+                            compact = true,
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_vault_clock),
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.shortcuts_sleep_timer_title),
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        listOf(15, 30, 60).forEach { mins ->
+                            VaultButton(
+                                text = stringResource(R.string.shortcuts_sleep_timer_min, mins),
+                                onClick = {
+                                    localTimerSec = mins * 60
+                                    sleepTimerCommand("SET", mins, "SLEEP")
+                                    toast.success(context.getString(R.string.shortcuts_sleep_timer_set, mins))
+                                },
+                                variant = VaultButtonVariant.Secondary,
+                                compact = true,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 
-    // 3. Navigation & Windows (paired controls in natural order inside a single grouped container)
+    // ZONA 3A: Windows & Safe PC App Launcher
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        VaultSectionHeader(title = stringResource(R.string.shortcuts_section_navigation))
+        VaultSectionHeader(title = stringResource(R.string.shortcuts_section_windows))
         VaultGroupedList {
-            // Pages: [ <- Back ] | [ Forward -> ]
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PairedNavCell(
-                    label = stringResource(R.string.shortcuts_nav_back),
-                    icon = R.drawable.ic_vault_arrow_back,
-                    iconTrailing = false,
-                    onClick = { fireMacro("NAV_BACK", R.string.ui_toast_macro_nav_back) },
-                    modifier = Modifier.weight(1f),
-                )
-                VerticalHairline()
-                PairedNavCell(
-                    label = stringResource(R.string.shortcuts_nav_forward),
-                    icon = R.drawable.ic_vault_arrow_right,
-                    iconTrailing = true,
-                    onClick = { fireMacro("NAV_FORWARD", R.string.ui_toast_macro_nav_forward) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            VaultGroupedDivider(startIndent = 0.dp)
-
-            // Tabs: [ <- Previous tab ] | [ Next tab -> ]
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PairedNavCell(
-                    label = stringResource(R.string.shortcuts_tab_prev),
-                    icon = R.drawable.ic_phase_prev,
-                    iconTrailing = false,
-                    onClick = { fireMacro("TAB_PREV", R.string.ui_toast_macro_tab_prev) },
-                    modifier = Modifier.weight(1f),
-                )
-                VerticalHairline()
-                PairedNavCell(
-                    label = stringResource(R.string.shortcuts_tab_next),
-                    icon = R.drawable.ic_phase_next,
-                    iconTrailing = true,
-                    onClick = { fireMacro("TAB_NEXT", R.string.ui_toast_macro_tab_next) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            VaultGroupedDivider(startIndent = 0.dp)
-
-            // Windows strip: Fullscreen | Switch window | Desktop
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1272,11 +1813,64 @@ internal fun RemoteShortcuts(
                     onClick = { fireMacro("SHOW_DESKTOP", R.string.ui_toast_macro_desktop) },
                     modifier = Modifier.weight(1f),
                 )
+                VerticalHairline()
+                SegmentedActionCell(
+                    label = stringResource(R.string.shortcuts_minimize_window),
+                    icon = R.drawable.ic_vault_minimize,
+                    onClick = { fireMacro("WINDOW_MINIMIZE", R.string.ui_toast_macro_minimize) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
 
-    // 4. System Utilities (Inset Grouped List with 1.dp hairlines)
+    // ZONA 3B: Open on PC (Allowlisted Safe Launcher Chips)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        VaultSectionHeader(title = stringResource(R.string.shortcuts_section_open_pc))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            VaultButton(
+                text = stringResource(R.string.shortcuts_app_explorer),
+                icon = R.drawable.ic_vault_folder,
+                variant = VaultButtonVariant.Secondary,
+                compact = true,
+                onClick = { fireMacro("OPEN_EXPLORER", R.string.ui_toast_macro_open_explorer) },
+            )
+            VaultButton(
+                text = stringResource(R.string.shortcuts_app_browser),
+                icon = R.drawable.ic_vault_globe,
+                variant = VaultButtonVariant.Secondary,
+                compact = true,
+                onClick = { fireMacro("OPEN_BROWSER", R.string.ui_toast_macro_open_browser) },
+            )
+            VaultButton(
+                text = stringResource(R.string.shortcuts_app_notepad),
+                icon = R.drawable.ic_vault_file_text,
+                variant = VaultButtonVariant.Secondary,
+                compact = true,
+                onClick = { fireMacro("OPEN_NOTEPAD", R.string.ui_toast_macro_open_notepad) },
+            )
+            VaultButton(
+                text = stringResource(R.string.phase3_calc),
+                icon = R.drawable.ic_phase_calc,
+                variant = VaultButtonVariant.Secondary,
+                compact = true,
+                onClick = { fireMacro("OPEN_CALC", R.string.ui_toast_macro_calc) },
+            )
+            VaultButton(
+                text = stringResource(R.string.shortcuts_task_manager),
+                icon = R.drawable.ic_vault_activity,
+                variant = VaultButtonVariant.Secondary,
+                compact = true,
+                onClick = { fireMacro("OPEN_TASK_MANAGER", R.string.ui_toast_macro_task_manager) },
+            )
+        }
+    }
+
+    // ZONA 3C: System Utilities (Inset Grouped List with 1.dp hairlines)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         VaultSectionHeader(title = stringResource(R.string.shortcuts_section_utilities))
         VaultGroupedList {
@@ -1301,46 +1895,38 @@ internal fun RemoteShortcuts(
             )
             VaultGroupedDivider(startIndent = 48.dp)
             UtilityListRow(
-                label = stringResource(R.string.phase3_calc),
-                icon = R.drawable.ic_phase_calc,
-                onClick = { fireMacro("OPEN_CALC", R.string.ui_toast_macro_calc) },
+                label = stringResource(R.string.clipboard_history_title),
+                icon = R.drawable.ic_vault_history,
+                trailing = {
+                    if (clipHistory.isNotEmpty()) {
+                        VaultBadge(
+                            text = clipHistory.size.toString(),
+                            tone = VaultBadgeTone.Neutral,
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_vault_chevron_right),
+                            contentDescription = null,
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                },
+                onClick = { showClipboardSheet = true },
             )
-            VaultGroupedDivider(startIndent = 48.dp)
-            UtilityListRow(
-                label = stringResource(R.string.shortcuts_task_manager),
-                icon = R.drawable.ic_vault_activity,
-                onClick = { fireMacro("OPEN_TASK_MANAGER", R.string.ui_toast_macro_task_manager) },
-            )
-            VaultGroupedDivider(startIndent = 48.dp)
-            VaultGroupedRow(
-                onClick = { pinPresentation = !pinPresentation },
-                role = Role.Switch,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_vault_presentation),
-                        contentDescription = null,
-                        tint = colors.accent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.shortcuts_pin_presentation),
-                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.5.sp),
-                        color = colors.textPrimary,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    VaultSwitch(
-                        checked = pinPresentation,
-                        onCheckedChange = null,
-                    )
-                }
+            if (state.customMacros.isNotEmpty()) {
+                VaultGroupedDivider(startIndent = 48.dp)
+                UtilityListRow(
+                    label = stringResource(R.string.tools_macros_title),
+                    icon = R.drawable.ic_vault_spark,
+                    trailing = {
+                        VaultBadge(
+                            text = state.customMacros.size.toString(),
+                            tone = VaultBadgeTone.Accent,
+                        )
+                    },
+                    onClick = { onOpenTool(SpecialistTool.CustomMacros) },
+                )
             }
         }
     }
@@ -1374,6 +1960,155 @@ internal fun RemoteShortcuts(
                     compact = true,
                 )
             },
+        )
+    }
+
+    if (showClipboardSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showClipboardSheet = false },
+            sheetState = sheetState,
+            containerColor = colors.surface,
+            contentColor = colors.textPrimary,
+            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+            dragHandle = {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 12.dp, bottom = 8.dp)
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(colors.borderStrong),
+                )
+            },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.clipboard_history_title),
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                            color = colors.textPrimary,
+                        )
+                        Text(
+                            text = stringResource(R.string.clipboard_history_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                    if (clipHistory.isNotEmpty()) {
+                        VaultButton(
+                            text = stringResource(R.string.clipboard_history_clear),
+                            onClick = {
+                                AndroidClipboard.clearHistory()
+                                toast.info(context.getString(R.string.clipboard_history_cleared))
+                            },
+                            variant = VaultButtonVariant.Ghost,
+                            compact = true,
+                            icon = R.drawable.ic_vault_trash,
+                        )
+                    }
+                }
+
+                if (clipHistory.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.clipboard_history_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(vertical = 18.dp),
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        VaultGroupedList {
+                            val timeFormatter = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+                            clipHistory.forEachIndexed { idx, entry ->
+                                if (idx > 0) VaultGroupedDivider(startIndent = 16.dp)
+                                VaultGroupedRow(
+                                    onClick = {
+                                        if (AndroidClipboard.copyFromHistory(context, entry)) {
+                                            toast.success(context.getString(R.string.clipboard_history_copied))
+                                        }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                                ) {
+                                    Text(
+                                        text = entry.text,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.textPrimary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${
+                                            stringResource(
+                                                if (entry.fromPc) R.string.clipboard_history_from_pc
+                                                else R.string.clipboard_history_from_phone,
+                                            )
+                                        } · ${timeFormatter.format(Date(entry.timestamp))}",
+                                        style = VaultMonoStyle.copy(fontSize = 11.5.sp),
+                                        color = colors.textMuted,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContextSelectorChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = VaultTheme.colors
+    val view = LocalView.current
+    val bg by animateColorAsState(
+        targetValue = if (selected) colors.accentSubtle else colors.surface,
+        animationSpec = tween(140, easing = VaultEaseOut),
+        label = "ctx_chip_bg",
+    )
+    val border by animateColorAsState(
+        targetValue = if (selected) colors.accentBorder else colors.border,
+        animationSpec = tween(140, easing = VaultEaseOut),
+        label = "ctx_chip_border",
+    )
+
+    Row(
+        modifier = Modifier
+            .heightIn(min = 34.dp)
+            .clip(CircleShape)
+            .background(bg)
+            .border(1.dp, border, CircleShape)
+            .clickable(role = Role.Tab) {
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                onClick()
+            }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+            color = if (selected) colors.accentText else colors.textSecondary,
+            maxLines = 1,
         )
     }
 }

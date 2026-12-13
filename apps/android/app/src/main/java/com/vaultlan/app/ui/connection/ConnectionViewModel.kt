@@ -73,6 +73,8 @@ class ConnectionViewModel(private val app: Application) : AndroidViewModel(app) 
     internal fun cancelTransfer(id: UUID) { service?.cancelTransfer(id) }
     internal fun clearFinishedTransfers() { service?.clearFinishedTransfers() }
     internal fun stopAlarm() { service?.stopAlarm() }
+    internal fun clearPendingScanRequest() { service?.clearPendingScanRequest() }
+    internal fun clearPendingBarcodeRequest() { service?.clearPendingBarcodeRequest() }
     fun setApproval(approval: NetworkApproval) { request = approval }
     fun cancelApproval() { request = null }
     fun authResult(accepted: Boolean) {

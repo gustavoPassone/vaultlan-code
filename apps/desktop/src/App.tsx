@@ -1,7 +1,7 @@
 import { useGSAP } from "@gsap/react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import gsap from "gsap";
-import { BellRing, BookOpen, LayoutDashboard, Link2, Newspaper, Settings2 } from "lucide-react";
+import { BellRing, BookOpen, LayoutDashboard, Link2, Newspaper, Settings2, SlidersHorizontal, Wrench } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlog, type FeedLocale } from "./blog";
@@ -10,6 +10,8 @@ import { AndroidMediaCard } from "./lan/AndroidMediaCard";
 import { useLan, type Grant } from "./lan/api";
 import { DeviceControlsList, ExchangeSettings, NotificationHistory, useExchange } from "./lan/ExchangeScreens";
 import { DesktopTransfers, DesktopTransferSettings, useControls, useTransfers } from "./lan/PhaseThree";
+import { ShortcutsScreen } from "./lan/ShortcutsScreen";
+import { ToolsScreen } from "./lan/ToolsScreen";
 import {
   ConnectedDeviceHero,
   ConnectionIndicator,
@@ -26,7 +28,7 @@ const Documentation = lazy(() => import("./editorial").then(({ Documentation }) 
 const BlogPage = lazy(() => import("./editorial").then(({ BlogPage }) => ({ default: BlogPage })));
 const BlogDashboard = lazy(() => import("./editorial").then(({ BlogDashboard }) => ({ default: BlogDashboard })));
 
-type Section = "dashboard" | "pairing" | "notifications" | "docs" | "news" | "settings";
+type Section = "dashboard" | "pairing" | "notifications" | "shortcuts" | "tools" | "docs" | "news" | "settings";
 
 const navGroups = [
   {
@@ -38,7 +40,11 @@ const navGroups = [
   },
   {
     labelKey: "sidebar.groupActivity",
-    items: [{ id: "notifications", Icon: BellRing }],
+    items: [
+      { id: "notifications", Icon: BellRing },
+      { id: "shortcuts", Icon: SlidersHorizontal },
+      { id: "tools", Icon: Wrench },
+    ],
   },
   {
     labelKey: "sidebar.groupSystem",
@@ -215,6 +221,22 @@ function AppShell() {
             {section === "pairing" && <PairingScreen snapshot={snapshot} grant={grant} onGrant={setGrant} />}
 
             {section === "notifications" && <NotificationHistory exchange={exchange} connected={isConnected} />}
+
+            {section === "shortcuts" && (
+              <ShortcutsScreen
+                snapshot={snapshot}
+                controls={controls}
+                onOpenPairing={() => navigate("pairing", true)}
+              />
+            )}
+
+            {section === "tools" && (
+              <ToolsScreen
+                snapshot={snapshot}
+                controls={controls}
+                onOpenPairing={() => navigate("pairing", true)}
+              />
+            )}
 
             <Suspense fallback={null}>
               {section === "docs" && <Documentation locale={locale} />}

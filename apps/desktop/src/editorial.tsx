@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Search,
   Shield,
+  Sparkles,
   Wrench,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -63,6 +64,7 @@ const docIcons: Record<DocIconName, typeof Link2> = {
   radio: Radio,
   shield: Shield,
   wrench: Wrench,
+  sparkles: Sparkles,
 };
 
 function loose(text: string) {

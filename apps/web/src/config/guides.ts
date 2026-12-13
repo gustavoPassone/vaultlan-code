@@ -3,7 +3,7 @@ import userDocsRaw from "./user-docs.generated.json";
 import type { Locale } from "@/lib/seo";
 
 export type GuideCategory = "start" | "daily" | "help";
-export type GuideIcon = "link" | "bell" | "clipboard" | "file-up" | "radio" | "shield" | "wrench";
+export type GuideIcon = "link" | "bell" | "clipboard" | "file-up" | "radio" | "shield" | "wrench" | "sparkles";
 
 export interface DocSection {
   id: string;
@@ -40,6 +40,7 @@ export type GuideSlug =
   | "clipboard-and-links"
   | "file-transfer"
   | "media-and-remote"
+  | "specialist-tools"
   | "privacy-and-security"
   | "troubleshooting";
 

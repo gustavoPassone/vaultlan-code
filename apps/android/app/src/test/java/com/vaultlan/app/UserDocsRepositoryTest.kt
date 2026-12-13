@@ -21,7 +21,8 @@ class UserDocsRepositoryTest {
 
         for (lang in listOf("en", "pt", "es")) {
             val guides = UserDocsRepository.parseGuides(raw, lang)
-            assertEquals("Expected 7 guides for $lang", 7, guides.size)
+            assertEquals("Expected 8 guides for $lang", 8, guides.size)
+            assertTrue("Expected specialist-tools guide for $lang", guides.any { it.slug == "specialist-tools" })
             guides.forEach { guide ->
                 assertTrue("Title blank for ${guide.slug}/$lang", guide.title.isNotBlank())
                 assertTrue("Description blank for ${guide.slug}/$lang", guide.description.isNotBlank())

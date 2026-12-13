@@ -78,6 +78,17 @@ pub enum Message {
         enabled: bool,
     },
     ActiveWindowState(ActiveWindowState),
+    SleepTimerCommand(SleepTimerCommand),
+    PhoneState(PhoneState),
+    PhoneCommand(PhoneCommand),
+    ScanCaptureRequest(ScanCaptureRequest),
+    BarcodeScanRequest(BarcodeScanRequest),
+    BarcodeScanResult(BarcodeScanResult),
+    TeleprompterSync(TeleprompterSync),
+    SystemStatsSubscribe(SystemStatsSubscribe),
+    SystemStats(SystemStats),
+    CustomMacrosSync(CustomMacrosSync),
+    CustomMacroExec(CustomMacroExec),
 }
 
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
@@ -148,6 +159,25 @@ pub const FEATURES: [Feature; 7] = [
     Feature::Ring,
 ];
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum FilePurpose {
+    #[default]
+    General,
+    ScanClipboard,
+    ScanFile,
+}
+
+impl FilePurpose {
+    pub fn is_general(&self) -> bool {
+        matches!(self, Self::General)
+    }
+
+    pub fn is_scan(&self) -> bool {
+        matches!(self, Self::ScanClipboard | Self::ScanFile)
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileOffer {
@@ -156,6 +186,8 @@ pub struct FileOffer {
     pub size_bytes: u64,
     pub sha256: String,
     pub chunk_size: u64,
+    #[serde(default, skip_serializing_if = "FilePurpose::is_general")]
+    pub purpose: FilePurpose,
 }
 
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
@@ -274,7 +306,9 @@ impl MediaCommand {
 pub enum ActiveWindowCategory {
     Presentation,
     Meeting,
-    Media,
+    MediaVideo,
+    Browser,
+    EditorCode,
     #[default]
     General,
 }
@@ -285,6 +319,110 @@ pub struct ActiveWindowState {
     pub category: ActiveWindowCategory,
     pub app_label: String,
     pub is_mic_muted: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sleep_timer_remaining_sec: Option<u32>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum SleepTimerAction {
+    Set,
+    Cancel,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum SleepTimerMode {
+    Sleep,
+    DisplayOff,
+    Lock,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SleepTimerCommand {
+    pub action: SleepTimerAction,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minutes: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<SleepTimerMode>,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum PhoneRingerMode {
+    #[default]
+    Normal,
+    Vibrate,
+    Silent,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum PhoneAppKey {
+    Camera,
+    Whatsapp,
+    Spotify,
+    Browser,
+    Settings,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PhoneState {
+    pub ringer_mode: PhoneRingerMode,
+    pub dnd_enabled: bool,
+    pub flashlight_on: bool,
+    pub brightness_percent: u8,
+    pub keep_screen_on: bool,
+    pub can_modify_dnd: bool,
+    pub can_modify_brightness: bool,
+    pub is_ringing: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(tag = "action", rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum PhoneCommand {
+    SetRingerMode {
+        #[serde(rename = "ringerMode")]
+        ringer_mode: PhoneRingerMode,
+    },
+    SetDnd {
+        enabled: bool,
+    },
+    ToggleFlashlight {
+        enabled: bool,
+    },
+    SetBrightness {
+        percent: u8,
+    },
+    SetKeepScreenOn {
+        enabled: bool,
+    },
+    DialNumber {
+        #[serde(rename = "phoneNumber")]
+        phone_number: String,
+    },
+    OpenPhoneApp {
+        #[serde(rename = "appKey")]
+        app_key: PhoneAppKey,
+    },
+}
+
+pub fn valid_dial_number(value: &str) -> bool {
+    let trimmed = value.trim();
+    if !(3..=24).contains(&trimmed.len()) {
+        return false;
+    }
+    let mut digits = 0usize;
+    for ch in trimmed.chars() {
+        if ch.is_ascii_digit() {
+            digits += 1;
+        } else if !matches!(ch, '+' | '-' | '(' | ')' | ' ') {
+            return false;
+        }
+    }
+    digits >= 3
 }
 
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
@@ -327,17 +465,34 @@ pub enum Macro {
     SlidePrev,
     SlideBlackScreen,
     SlideExit,
+    VideoSeekBack,
+    VideoSeekFwd,
+    VideoFullscreen,
+    VideoCaptions,
+    VideoMute,
     NavBack,
     NavForward,
     TabPrev,
     TabNext,
+    TabNew,
+    TabClose,
+    TabReopen,
+    PageReload,
+    EditSave,
+    EditUndo,
+    EditRedo,
+    EditFind,
     ToggleFullscreen,
     SwitchWindow,
     ShowDesktop,
+    WindowMinimize,
     MuteMic,
     Screenshot,
     OpenCalc,
     OpenTaskManager,
+    OpenExplorer,
+    OpenBrowser,
+    OpenNotepad,
 }
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -357,17 +512,34 @@ impl Macro {
             "SLIDE_PREV" => Ok(Self::SlidePrev),
             "SLIDE_BLACK_SCREEN" => Ok(Self::SlideBlackScreen),
             "SLIDE_EXIT" => Ok(Self::SlideExit),
+            "VIDEO_SEEK_BACK" => Ok(Self::VideoSeekBack),
+            "VIDEO_SEEK_FWD" => Ok(Self::VideoSeekFwd),
+            "VIDEO_FULLSCREEN" => Ok(Self::VideoFullscreen),
+            "VIDEO_CAPTIONS" => Ok(Self::VideoCaptions),
+            "VIDEO_MUTE" => Ok(Self::VideoMute),
             "NAV_BACK" => Ok(Self::NavBack),
             "NAV_FORWARD" => Ok(Self::NavForward),
             "TAB_PREV" => Ok(Self::TabPrev),
             "TAB_NEXT" => Ok(Self::TabNext),
+            "TAB_NEW" => Ok(Self::TabNew),
+            "TAB_CLOSE" => Ok(Self::TabClose),
+            "TAB_REOPEN" => Ok(Self::TabReopen),
+            "PAGE_RELOAD" => Ok(Self::PageReload),
+            "EDIT_SAVE" => Ok(Self::EditSave),
+            "EDIT_UNDO" => Ok(Self::EditUndo),
+            "EDIT_REDO" => Ok(Self::EditRedo),
+            "EDIT_FIND" => Ok(Self::EditFind),
             "TOGGLE_FULLSCREEN" => Ok(Self::ToggleFullscreen),
             "SWITCH_WINDOW" => Ok(Self::SwitchWindow),
             "SHOW_DESKTOP" => Ok(Self::ShowDesktop),
+            "WINDOW_MINIMIZE" => Ok(Self::WindowMinimize),
             "MUTE_MIC" => Ok(Self::MuteMic),
             "SCREENSHOT" => Ok(Self::Screenshot),
             "OPEN_CALC" => Ok(Self::OpenCalc),
             "OPEN_TASK_MANAGER" => Ok(Self::OpenTaskManager),
+            "OPEN_EXPLORER" => Ok(Self::OpenExplorer),
+            "OPEN_BROWSER" => Ok(Self::OpenBrowser),
+            "OPEN_NOTEPAD" => Ok(Self::OpenNotepad),
             _ => Err(MacroError::UnknownMacro),
         }
     }
@@ -445,6 +617,104 @@ pub struct ClipboardText {
     pub mime_type: String,
     pub content: String,
     pub sha256: String,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ScanMode {
+    #[default]
+    Document,
+    Photo,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanCaptureRequest {
+    pub request_id: Uuid,
+    pub mode: ScanMode,
+    pub copy_to_clipboard: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum BarcodeFormat {
+    QrCode,
+    Itf,
+    Ean13,
+    Code128,
+    #[default]
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BarcodeScanRequest {
+    pub request_id: Uuid,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BarcodeScanResult {
+    pub value: String,
+    #[serde(default)]
+    pub format: BarcodeFormat,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeleprompterSync {
+    pub title: String,
+    pub script: String,
+    pub font_size_sp: u8,
+    pub auto_scroll_speed: u8,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemStatsSubscribe {
+    pub active: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemStats {
+    pub cpu_percent: f32,
+    pub ram_used_bytes: u64,
+    pub ram_total_bytes: u64,
+    pub uptime_sec: u64,
+    pub hostname: String,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum MacroModifier {
+    Ctrl,
+    Shift,
+    Alt,
+    Win,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomMacro {
+    pub id: Uuid,
+    pub label: String,
+    pub icon: String,
+    pub modifiers: Vec<MacroModifier>,
+    pub key: String,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomMacrosSync {
+    pub macros: Vec<CustomMacro>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomMacroExec {
+    pub id: Uuid,
 }
 
 pub fn now_ms() -> u64 {

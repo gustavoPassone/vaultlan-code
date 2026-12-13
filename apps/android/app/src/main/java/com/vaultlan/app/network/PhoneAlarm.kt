@@ -10,23 +10,33 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-enum class ActiveWindowCategory { PRESENTATION, MEETING, MEDIA, GENERAL }
+enum class ActiveWindowCategory { PRESENTATION, MEETING, MEDIA_VIDEO, BROWSER, EDITOR_CODE, GENERAL }
 
 data class ActiveWindowState(
     val category: ActiveWindowCategory = ActiveWindowCategory.GENERAL,
     val appLabel: String = "",
     val isMicMuted: Boolean = false,
+    val sleepTimerRemainingSec: Int? = null,
 ) {
     companion object {
         internal fun parse(json: JSONObject): ActiveWindowState {
-            val category = runCatching {
-                ActiveWindowCategory.valueOf(json.optString("category", "GENERAL"))
-            }.getOrDefault(ActiveWindowCategory.GENERAL)
+            val rawCat = json.optString("category", "GENERAL")
+            val category = when (rawCat) {
+                "MEDIA" -> ActiveWindowCategory.MEDIA_VIDEO
+                else -> runCatching { ActiveWindowCategory.valueOf(rawCat) }
+                    .getOrDefault(ActiveWindowCategory.GENERAL)
+            }
             val label = json.optString("appLabel").filterNot(Char::isISOControl).trim().take(48)
+            val remaining = if (json.has("sleepTimerRemainingSec") && !json.isNull("sleepTimerRemainingSec")) {
+                json.optInt("sleepTimerRemainingSec", -1).takeIf { it >= 0 }
+            } else {
+                null
+            }
             return ActiveWindowState(
                 category = category,
                 appLabel = label,
                 isMicMuted = json.optBoolean("isMicMuted", false),
+                sleepTimerRemainingSec = remaining,
             )
         }
     }

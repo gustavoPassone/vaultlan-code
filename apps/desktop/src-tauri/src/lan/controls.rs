@@ -11,10 +11,14 @@ use uuid::Uuid;
 
 use super::{
     CommandError, CommandResult,
-    protocol::{Feature, InputEvent, Macro, MediaAction, MediaCommand, MediaState, Message},
+    protocol::{
+        Feature, InputEvent, Macro, MediaAction, MediaCommand, MediaState, Message, PhoneCommand,
+        PhoneState, SleepTimerAction, SleepTimerCommand, SleepTimerMode, valid_dial_number,
+    },
     server::Lan,
     storage,
 };
+use crate::sleep_timer::{SleepTimer, SleepTimerView};
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -48,6 +52,7 @@ struct State {
     input: bool,
     ringing: bool,
     android_media: Option<MediaState>,
+    phone_state: Option<PhoneState>,
     lock_timer: Option<CancellationToken>,
     ring_timer: Option<CancellationToken>,
     input_window: Option<(Instant, u16)>,
@@ -62,6 +67,7 @@ impl Default for State {
             session: None,
             ringing: false,
             android_media: None,
+            phone_state: None,
             lock_timer: None,
             ring_timer: None,
             input_window: None,
@@ -97,19 +103,54 @@ pub struct Controls {
     app: AppHandle,
     state: Arc<Mutex<State>>,
     context_notify: Arc<Notify>,
+    sleep_timer: Arc<SleepTimer>,
 }
 
 impl Controls {
     pub fn new(app: AppHandle) -> Self {
+        let context_notify = Arc::new(Notify::new());
+        let sleep_timer = Arc::new(SleepTimer::new(app.clone(), context_notify.clone()));
         Self {
             app,
             state: Arc::new(Mutex::default()),
-            context_notify: Arc::new(Notify::new()),
+            context_notify,
+            sleep_timer,
         }
     }
 
     pub fn context_signal(&self) -> Arc<Notify> {
         self.context_notify.clone()
+    }
+
+    pub async fn sleep_timer_view(&self) -> SleepTimerView {
+        self.sleep_timer.view().await
+    }
+
+    pub async fn set_sleep_timer(&self, minutes: u16, mode: SleepTimerMode) -> CommandResult<()> {
+        self.sleep_timer.set(minutes, mode).await
+    }
+
+    pub async fn cancel_sleep_timer(&self) {
+        self.sleep_timer.cancel().await;
+    }
+
+    pub async fn handle_sleep_timer_command(&self, session: Uuid, cmd: SleepTimerCommand) {
+        let allowed = {
+            let state = self.state.lock().await;
+            state.session == Some(session) && state.input
+        };
+        if !allowed {
+            return;
+        }
+        match cmd.action {
+            SleepTimerAction::Cancel => self.sleep_timer.cancel().await,
+            SleepTimerAction::Set => {
+                if let Some(minutes) = cmd.minutes {
+                    let mode = cmd.mode.unwrap_or(SleepTimerMode::Sleep);
+                    let _ = self.sleep_timer.set(minutes, mode).await;
+                }
+            }
+        }
     }
 
     fn changed(&self, state: &State) {
@@ -176,6 +217,7 @@ impl Controls {
         state.input_window = None;
         state.ringing = false;
         state.android_media = None;
+        state.phone_state = None;
         if let Some(timer) = state.lock_timer.take() {
             timer.cancel();
         }
@@ -184,6 +226,7 @@ impl Controls {
         }
         self.changed(&state);
         let _ = self.app.emit("lan:android-media", Option::<MediaState>::None);
+        let _ = self.app.emit("lan:phone-state", Option::<PhoneState>::None);
         self.context_notify.notify_one();
     }
 
@@ -197,11 +240,13 @@ impl Controls {
         state.input_window = None;
         state.ringing = false;
         state.android_media = None;
+        state.phone_state = None;
         if let Some(timer) = state.ring_timer.take() {
             timer.cancel();
         }
         self.changed(&state);
         let _ = self.app.emit("lan:android-media", Option::<MediaState>::None);
+        let _ = self.app.emit("lan:phone-state", Option::<PhoneState>::None);
         if !unexpected || !state.settings.auto_lock {
             return;
         }
@@ -302,6 +347,37 @@ impl Controls {
             Message::MediaCommand(MediaCommand::for_android(action)),
         )
         .await
+    }
+
+    pub async fn phone_state(&self) -> Option<PhoneState> {
+        self.state.lock().await.phone_state.clone()
+    }
+
+    pub async fn set_phone_state(&self, session: Uuid, phone: PhoneState) {
+        let mut state = self.state.lock().await;
+        if state.session != Some(session) {
+            return;
+        }
+        if state.phone_state.as_ref() == Some(&phone) {
+            return;
+        }
+        state.phone_state = Some(phone.clone());
+        let _ = self.app.emit("lan:phone-state", Some(phone));
+    }
+
+    pub async fn send_phone_command(&self, lan: &Lan, command: PhoneCommand) -> CommandResult<()> {
+        match &command {
+            PhoneCommand::SetBrightness { percent } if !(5..=100).contains(percent) => {
+                return Err(CommandError::InvalidAction);
+            }
+            PhoneCommand::DialNumber { phone_number } if !valid_dial_number(phone_number) => {
+                return Err(CommandError::InvalidAction);
+            }
+            _ => {}
+        }
+        let session = lan.feature_session(Feature::Input).await?;
+        lan.send_feature(session, Message::PhoneCommand(command))
+            .await
     }
 
     pub async fn toggle_ring(&self, lan: &Lan) -> CommandResult<()> {
@@ -409,7 +485,8 @@ pub async fn monitor_context(lan: Arc<Lan>) {
             sent = None;
             continue;
         };
-        let state = crate::context::snapshot().await;
+        let remaining = lan.controls.sleep_timer.remaining_sec().await;
+        let state = crate::context::snapshot(remaining).await;
         if sent
             .as_ref()
             .is_some_and(|(owner, value)| *owner == session && *value == state)

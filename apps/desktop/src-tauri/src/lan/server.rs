@@ -197,6 +197,7 @@ pub struct Lan {
     pub exchange: Exchange,
     pub transfers: super::transfer::Transfers,
     pub controls: super::controls::Controls,
+    pub tools: super::tools::Tools,
     resume: Arc<Notify>,
     inner: Mutex<Inner>,
 }
@@ -238,6 +239,7 @@ impl Lan {
             exchange: Exchange::new(app.clone()),
             transfers: super::transfer::Transfers::new(app.clone()),
             controls: super::controls::Controls::new(app.clone()),
+            tools: super::tools::Tools::new(app.clone()),
             app,
             resume,
             inner: Mutex::default(),
@@ -262,6 +264,7 @@ impl Lan {
             .await;
         self.transfers.load().await;
         self.controls.load().await;
+        self.tools.load().await;
         let path = directory.join("trusted_peers.json");
         let trust = storage::read_trust(&path).await?;
         let identity = storage::load_identity(directory).await?;
@@ -740,14 +743,18 @@ impl Lan {
             .as_mut()
             .filter(|active| active.connection == connection)
         {
-            let resumed =
-                active.device_status.is_none() && status.features.contains(&Feature::Transfer);
+            let first_status = active.device_status.is_none();
+            let resumed = first_status && status.features.contains(&Feature::Transfer);
+            let sync_macros = first_status && status.features.contains(&Feature::Input);
             let fingerprint = active.peer.cert_fingerprint_sha256.clone();
             active.device_status = Some(status);
             self.publish(&state);
             drop(state);
             if resumed {
                 self.transfers.resumed(self, connection, &fingerprint).await;
+            }
+            if sync_macros {
+                self.tools.sync_macros(self, connection).await;
             }
         }
     }
@@ -789,6 +796,7 @@ impl Lan {
         self.publish(&state);
         drop(state);
         self.controls.disconnected(connection, unexpected).await;
+        self.tools.disconnected(connection).await;
         self.transfers.disconnected(connection, !unexpected).await;
     }
 }

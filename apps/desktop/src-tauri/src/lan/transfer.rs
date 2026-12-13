@@ -22,7 +22,8 @@ use uuid::Uuid;
 use super::{
     CommandError, CommandResult,
     protocol::{
-        self, FileAccept, FileFailure, FileId, FileOffer, FileProgress, FileReject, Message,
+        self, FileAccept, FileFailure, FileId, FileOffer, FileProgress, FilePurpose, FileReject,
+        Message,
     },
     server::Lan,
     storage,
@@ -263,6 +264,7 @@ impl Transfers {
             size_bytes: size,
             sha256,
             chunk_size: files::CHUNK,
+            purpose: FilePurpose::General,
         };
         let tracked = self
             .insert(peer, session, offer.clone(), path, None)
@@ -575,13 +577,18 @@ impl Transfers {
             }
             entry.finish(Stage::Complete, None);
             self.emit(entry);
-            if !entry.view.sending
-                && let Some((title, body)) = self
+            if !entry.view.sending {
+                if entry.offer.purpose.is_scan() {
+                    let published = entry.path.clone();
+                    let purpose = entry.offer.purpose;
+                    lan.tools.handle_scan_received(published, purpose).await;
+                } else if let Some((title, body)) = self
                     .app
                     .try_state::<crate::tray::TrayMenu>()
                     .and_then(|tray| tray.file_received_toast(&entry.view.name))
-            {
-                crate::win_toast::show_toast(&self.app, title, body);
+                {
+                    crate::win_toast::show_toast(&self.app, title, body);
+                }
             }
         }
         let _ = lan
@@ -593,7 +600,7 @@ impl Transfers {
     }
 
     async fn commit(&self, tracked: &Tracked, entry: &mut Entry) -> Result<(), FileFailure> {
-        let destination = entry.destination.as_deref().ok_or(FileFailure::Invalid)?;
+        let base_destination = entry.destination.as_deref().ok_or(FileFailure::Invalid)?;
         let (size, digest) = files::hash(&entry.path, &tracked.cancel)
             .await
             .map_err(|_| FileFailure::IoError)?;
@@ -603,7 +610,16 @@ impl Transfers {
         if tracked.cancel.is_cancelled() {
             return Err(FileFailure::IoError);
         }
-        let path = files::publish(&entry.path, destination, &entry.view.name)
+        let (destination, publish_name) = if entry.offer.purpose.is_scan() {
+            let scans_dir = base_destination.join("Scans");
+            fs::create_dir_all(&scans_dir)
+                .await
+                .map_err(|_| FileFailure::IoError)?;
+            (scans_dir, crate::scanner::scan_file_name(&entry.view.name))
+        } else {
+            (base_destination.to_path_buf(), entry.view.name.clone())
+        };
+        let path = files::publish(&entry.path, &destination, &publish_name)
             .await
             .map_err(|_| FileFailure::IoError)?;
         entry.view.name = path

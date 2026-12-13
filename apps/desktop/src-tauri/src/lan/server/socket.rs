@@ -233,7 +233,7 @@ async fn wait_for_confirmations(
 
 async fn connected(
     socket: &mut Socket,
-    lan: &Lan,
+    lan: &Arc<Lan>,
     connection: Uuid,
     mut ping: mpsc::Receiver<()>,
     mut outbound: mpsc::Receiver<Message>,
@@ -317,6 +317,33 @@ async fn connected(
                     Message::InputEvent(event) => {
                         if lan.feature_session(protocol::Feature::Input).await == Ok(connection) {
                             lan.controls.input_event(connection, event).await;
+                        }
+                    }
+                    Message::SleepTimerCommand(cmd) => {
+                        if lan.feature_session(protocol::Feature::Input).await == Ok(connection) {
+                            lan.controls.handle_sleep_timer_command(connection, cmd).await;
+                        }
+                    }
+                    Message::PhoneState(phone) => {
+                        if lan.feature_session(protocol::Feature::Input).await == Ok(connection) {
+                            lan.controls.set_phone_state(connection, phone).await;
+                        }
+                    }
+                    Message::BarcodeScanResult(result) => {
+                        if lan.feature_session(protocol::Feature::Input).await == Ok(connection) {
+                            lan.tools.handle_barcode_result(lan, result).await;
+                        }
+                    }
+                    Message::SystemStatsSubscribe(sub) => {
+                        if lan.feature_session(protocol::Feature::Input).await == Ok(connection) {
+                            lan.tools
+                                .set_stats_subscribed(lan.clone(), connection, sub)
+                                .await;
+                        }
+                    }
+                    Message::CustomMacroExec(exec) => {
+                        if lan.feature_session(protocol::Feature::Input).await == Ok(connection) {
+                            lan.tools.exec_custom_macro(lan, exec).await;
                         }
                     }
                     Message::RingDevice { active } => {

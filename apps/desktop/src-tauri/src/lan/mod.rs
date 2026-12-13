@@ -8,6 +8,7 @@ pub mod protocol;
 pub mod resume;
 pub mod server;
 pub(crate) mod storage;
+pub mod tools;
 pub mod transfer;
 
 use serde::Serialize;

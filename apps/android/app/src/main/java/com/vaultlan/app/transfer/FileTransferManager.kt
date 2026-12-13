@@ -50,9 +50,19 @@ internal data class TransferConnection(
 )
 
 internal class FileTransferManager(private val context: Context, private val scope: CoroutineScope) {
-    private data class Offer(val id: UUID, val name: String, val size: Long, val hash: String) {
-        fun json() = id(id).put("fileName", name).put("sizeBytes", size).put("sha256", hash)
+    private data class Offer(
+        val id: UUID,
+        val name: String,
+        val size: Long,
+        val hash: String,
+        val purpose: String = "GENERAL",
+    ) {
+        fun json() = id(id)
+            .put("fileName", name)
+            .put("sizeBytes", size)
+            .put("sha256", hash)
             .put("chunkSize", TransferRules.CHUNK)
+            .apply { if (purpose != "GENERAL") put("purpose", purpose) }
     }
 
     private class Entry(val owner: String, val id: UUID, val file: File?, val part: TransferStorage.Part?, initial: TransferRow) {
@@ -167,6 +177,71 @@ internal class FileTransferManager(private val context: Context, private val sco
                     }
                 }
             } finally { withContext(NonCancellable + Dispatchers.Main.immediate) { finished() } }
+        }
+        return true
+    }
+
+    fun enqueueScanFile(
+        sourceFile: File,
+        displayName: String,
+        purpose: String,
+        onQueued: (Boolean) -> Unit = {},
+    ): Boolean {
+        val peer = connection ?: run {
+            runCatching { sourceFile.delete() }
+            return false
+        }
+        if (!sourceFile.isFile || entries.size >= LIMIT) {
+            runCatching { sourceFile.delete() }
+            return false
+        }
+        val safePurpose = if (purpose == "SCAN_CLIPBOARD") "SCAN_CLIPBOARD" else "SCAN_FILE"
+        val cleanName = TransferRules.name(displayName)
+        scope.launch(Dispatchers.IO) {
+            var ok = false
+            try {
+                if (connection?.fingerprint != peer.fingerprint) return@launch
+                val id = UUID.randomUUID()
+                val entry = Entry(
+                    peer.fingerprint,
+                    id,
+                    storage.outbound(id),
+                    null,
+                    TransferRow(id, cleanName, 0, 0, true, TransferStage.PREPARING),
+                )
+                entries[id] = entry
+                publish()
+                try {
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    val staged = checkNotNull(entry.file)
+                    sourceFile.inputStream().buffered().use { input ->
+                        staged.outputStream().buffered().use { output ->
+                            stream(input, digest) { bytes, count ->
+                                if (entry.terminal()) throw CancellationException()
+                                output.write(bytes, 0, count)
+                            }
+                        }
+                    }
+                    if (entry.terminal()) {
+                        discard(entry)
+                        return@launch
+                    }
+                    val offer = Offer(id, cleanName, staged.length(), PairingCrypto.hex(digest.digest()), safePurpose)
+                    entry.offer = offer
+                    entry.row = entry.row.copy(size = offer.size)
+                    val current = connection?.takeIf { it.fingerprint == entry.owner }
+                    state(entry, TransferStage.WAITING)
+                    ok = current?.send(MessageType.FILE_OFFER, offer.json()) == true
+                    if (!ok) state(entry, TransferStage.PAUSED)
+                } catch (error: Exception) {
+                    discard(entry)
+                    if (error is CancellationException) throw error
+                    state(entry, TransferStage.FAILED, error = "IO_ERROR")
+                }
+            } finally {
+                runCatching { sourceFile.delete() }
+                withContext(NonCancellable + Dispatchers.Main.immediate) { onQueued(ok) }
+            }
         }
         return true
     }

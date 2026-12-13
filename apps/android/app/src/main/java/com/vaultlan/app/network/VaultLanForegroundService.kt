@@ -32,6 +32,8 @@ class VaultLanForegroundService : Service() {
         internal fun cancelTransfer(id: UUID) = engine.transfers.cancel(id)
         internal fun clearFinishedTransfers() = engine.transfers.clearFinished()
         internal fun stopAlarm() = engine.stopAlarm()
+        internal fun clearPendingScanRequest() = engine.clearPendingScanRequest()
+        internal fun clearPendingBarcodeRequest() = engine.clearPendingBarcodeRequest()
         fun scan(text: String) = engine.scan(text)
         fun manual(ip: String, port: String, pin: String) = engine.manual(ip, port, pin)
         fun confirm(id: UUID, accept: Boolean) = engine.confirm(id, accept)

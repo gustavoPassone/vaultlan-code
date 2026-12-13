@@ -151,24 +151,88 @@ JSON
    - Payload: `{ "kind": "MOUSE_MOVE | MOUSE_CLICK | SCROLL | KEY_TEXT | MACRO", "dx": 12, "dy": -4, "button": "LEFT | RIGHT", "text": "", "macroId": "<ALLOWLISTED_MACRO>" }`
    - Strict `macroId` Allowlist (any value outside this allowlist MUST be rejected with a typed error):
      - Presentation: `SLIDE_START`, `SLIDE_PREV`, `SLIDE_NEXT`, `SLIDE_BLACK_SCREEN`, `SLIDE_EXIT`
+     - Video / Media: `VIDEO_SEEK_BACK`, `VIDEO_SEEK_FWD`, `VIDEO_FULLSCREEN`, `VIDEO_CAPTIONS`, `VIDEO_MUTE`
+     - Browser: `NAV_BACK`, `NAV_FORWARD`, `TAB_PREV`, `TAB_NEXT`, `TAB_NEW`, `TAB_CLOSE`, `TAB_REOPEN`, `PAGE_RELOAD`
+     - Editor / Office: `EDIT_SAVE`, `EDIT_UNDO`, `EDIT_REDO`, `EDIT_FIND`
      - Power & Session: `LOCK_PC`, `SLEEP_PC`, `DISPLAY_OFF`
-     - Navigation & Windows: `NAV_BACK`, `NAV_FORWARD`, `TAB_PREV`, `TAB_NEXT`, `TOGGLE_FULLSCREEN`, `SWITCH_WINDOW`, `SHOW_DESKTOP`
-     - System Utilities: `MUTE_MIC`, `SCREENSHOT`, `OPEN_CALC`, `OPEN_TASK_MANAGER`
+     - Windows & Safe Launcher: `TOGGLE_FULLSCREEN`, `SWITCH_WINDOW`, `SHOW_DESKTOP`, `WINDOW_MINIMIZE`, `OPEN_EXPLORER`, `OPEN_BROWSER`, `OPEN_NOTEPAD`, `OPEN_CALC`, `OPEN_TASK_MANAGER`
+     - System Utilities: `MUTE_MIC`, `SCREENSHOT`
    - Desktop defaults remote input permission (`remote_control_enabled`) to `true` and persists user preference locally. Desktop sends `INPUT_STATE` (`{ "enabled": true | false }`) immediately upon session start and whenever toggled from the Dashboard. Macros use fixed actions and accept no arguments. `SCROLL` uses signed wheel ticks in `dy`. Keyboard text is bounded, with line feed and backspace as the only controls.
 10. `ACTIVE_WINDOW_STATE` (Desktop -> Android)
-    - Payload: `{ "category": "PRESENTATION | MEETING | MEDIA | GENERAL", "appLabel": "PowerPoint", "isMicMuted": false }`
-    - _Privacy Rule:_ Desktop inspects the foreground process locally and transmits ONLY the coarse category, a sanitized friendly app label, and the default microphone mute boolean — NEVER private browser tab titles, document names, or banking window titles. Emitted only when `category`, `appLabel`, or `isMicMuted` changes while connected.
-11. `RING_DEVICE` (Bidirectional — Find My Phone)
+    - Payload:
+      ```json
+      {
+        "category": "PRESENTATION | MEETING | MEDIA_VIDEO | BROWSER | EDITOR_CODE | GENERAL",
+        "appLabel": "PowerPoint",
+        "isMicMuted": false,
+        "sleepTimerRemainingSec": null
+      }
+      ```
+    - _Privacy Rule:_ Desktop inspects the foreground process locally and transmits ONLY the coarse category, a sanitized friendly app label, the default microphone mute boolean, and the remaining seconds of any active PC sleep timer (`sleepTimerRemainingSec`, `null` when inactive) — NEVER private browser tab titles, document names, or banking window titles. Emitted only when state changes while connected.
+11. `SLEEP_TIMER_COMMAND` (Bidirectional: Android <-> Desktop)
+    - Payload:
+      ```json
+      {
+        "action": "SET | CANCEL",
+        "minutes": 30,
+        "mode": "SLEEP | DISPLAY_OFF | LOCK"
+      }
+      ```
+    - Allowed `minutes` values when `action == "SET"`: `15`, `30`, `60`. Desktop triggers a native Windows Toast warning 30 seconds before execution so the user can cancel if still active at the PC. Active timer state is reflected in `ACTIVE_WINDOW_STATE.sleepTimerRemainingSec` and Desktop UI.
+12. `PHONE_STATE` (Android -> Desktop)
+    - Payload:
+      ```json
+      {
+        "ringerMode": "NORMAL | VIBRATE | SILENT",
+        "dndEnabled": false,
+        "flashlightOn": false,
+        "brightnessPercent": 60,
+        "keepScreenOn": false,
+        "canModifyDnd": true,
+        "canModifyBrightness": true,
+        "isRinging": false
+      }
+      ```
+    - Android publishes `PHONE_STATE` upon connecting and whenever any tracked hardware/permission state changes. Missing special permissions (`ACCESS_NOTIFICATION_POLICY` / `WRITE_SETTINGS`) MUST report `canModifyDnd = false` or `canModifyBrightness = false` gracefully without crashing.
+13. `PHONE_COMMAND` (Desktop -> Android)
+    - Payload variants (strictly allowlisted):
+      - `{ "action": "SET_RINGER_MODE", "ringerMode": "NORMAL | VIBRATE | SILENT" }`
+      - `{ "action": "SET_DND", "enabled": true }`
+      - `{ "action": "TOGGLE_FLASHLIGHT", "enabled": true }`
+      - `{ "action": "SET_BRIGHTNESS", "percent": 60 }` (`5..100`)
+      - `{ "action": "SET_KEEP_SCREEN_ON", "enabled": true }` (automatically released on disconnect)
+      - `{ "action": "DIAL_NUMBER", "phoneNumber": "+55 11 99999-8888" }` — validated strictly against `^[0-9+\-() ]{3,24}$`; opens Android's dialer (`ACTION_DIAL`) and NEVER places a call automatically.
+      - `{ "action": "OPEN_PHONE_APP", "appKey": "CAMERA | WHATSAPP | SPOTIFY | BROWSER | SETTINGS" }` — strict allowlist; no arbitrary package launching.
+14. `RING_DEVICE` (Bidirectional — Find My Phone)
     - Payload: `{ "active": true }`
     - Desktop requests start or stop. Android returns the actual state, including after an on-device stop, timeout or playback error. Playback ends within 45 seconds, upon explicit stop or when the active connection ends.
-12. File Transfer (Bidirectional over the Desktop mTLS port)
-    - `FILE_OFFER`: `{ "transferId": "uuid", "fileName": "video.mp4", "sizeBytes": 1073741824, "sha256": "hex", "chunkSize": 1048576 }`
+15. File Transfer (Bidirectional over the Desktop mTLS port)
+    - `FILE_OFFER`: `{ "transferId": "uuid", "fileName": "video.mp4", "sizeBytes": 1073741824, "sha256": "hex", "chunkSize": 1048576, "purpose": "GENERAL | SCAN_CLIPBOARD | SCAN_FILE" }`
+      - `purpose` is optional and defaults to `"GENERAL"` when omitted. When `"SCAN_CLIPBOARD"` or `"SCAN_FILE"`, Desktop publishes the verified capture into `Downloads/VaultLAN/Scans/scan-YYYYMMDD-HHMMSS.<ext>`. When `"SCAN_CLIPBOARD"`, Desktop additionally validates size (`<= 15 MiB`) and image dimensions (`<= 4096x4096`) before decoding (anti-Image-Bomb) and writes the native bitmap to the Windows clipboard for direct `Ctrl+V`.
     - Receiver checks real free space (`freeSpace > sizeBytes * 1.05` for a fresh transfer, counting already written bytes for a resume). `FILE_REJECT` carries `{ "transferId": "uuid", "reason": "INSUFFICIENT_STORAGE | INVALID | BUSY | IO_ERROR | INTEGRITY" }`.
     - Android to Desktop: Desktop sends `FILE_ACCEPT` with `{ "transferId": "uuid", "resumeOffset": 0, "transferPath": "/transfer/<transferId>" }`. Android sends HTTPS `PUT` with `Content-Range: bytes <start>-<end>/<total>`. Each successful response is `204` with the next offset in `VaultLAN-Offset`.
     - Desktop to Android: Android sends `FILE_ACCEPT` with `transferId` and `resumeOffset`. Android sends HTTPS `GET` with `Range: bytes=<start>-<end>` to the same relative path. Desktop returns `206` with exact `Content-Range` and body length. Requests use the same pinned OkHttp mTLS client and address as `/ws/v1`. Android does not open a server.
     - Accept only sequential chunks of at most 1 MiB, with inclusive end and a final short chunk. Both HTTPS methods require the authorized WebSocket peer's certificate, active session and accepted transfer ID. A zero-byte file has no HTTP chunks. Verify the complete SHA-256 before publishing a receiver's temporary `<transferId>.part` file under a sanitized collision-free name.
     - `FILE_PROGRESS` carries `{ "transferId": "uuid", "bytesTransferred": 1048576 }`. `FILE_COMPLETE` carries `{ "transferId": "uuid" }` and is sent by the receiver after verification and publication. `FILE_CANCEL` carries `{ "transferId": "uuid" }` and stops I/O and removes staging data. Failed integrity checks remove staging data and return `FILE_REJECT`.
     - After an unexpected disconnect, a sender may repeat the same offer after the same peer authenticates again. A receiver responds with its committed offset and retains staging data for up to ten minutes. Reuse requires matching offer metadata and peer identity. Explicit disconnect or revocation cancels the transfer.
+16. `SCAN_CAPTURE_REQUEST` (Desktop -> Android)
+    - Payload: `{ "requestId": "uuid", "mode": "DOCUMENT | PHOTO", "copyToClipboard": true }`
+    - Prompts Android to open the Scanner tool preconfigured with `mode` and `copyToClipboard`. Android captures or picks the image, processes it locally, and sends it over the existing mTLS HTTP file transfer channel with `FILE_OFFER.purpose` set to `"SCAN_CLIPBOARD"` or `"SCAN_FILE"`.
+17. `BARCODE_SCAN_REQUEST` (Desktop -> Android) & `BARCODE_SCAN_RESULT` (Android -> Desktop)
+    - `BARCODE_SCAN_REQUEST`: `{ "requestId": "uuid" }`
+    - `BARCODE_SCAN_RESULT`: `{ "value": "string", "format": "QR_CODE | ITF | EAN_13 | CODE_128 | OTHER" }`
+    - `value` is bounded to `1..=2048` UTF-8 bytes with control characters rejected. Desktop defaults to showing the decoded value with an explicit `[ Copy ]` action and optional opt-in typing into the active cursor when remote control is enabled.
+18. `TELEPROMPTER_SYNC` (Desktop -> Android)
+    - Payload: `{ "title": "string", "script": "string", "fontSizeSp": 24, "autoScrollSpeed": 2 }`
+    - `title` is bounded to 120 characters, `script` to 12,000 UTF-8 bytes (within the 16 KiB frame limit), `fontSizeSp` to `18..=36`, and `autoScrollSpeed` to `1..=5`.
+19. `SYSTEM_STATS_SUBSCRIBE` (Android -> Desktop) & `SYSTEM_STATS` (Desktop -> Android)
+    - `SYSTEM_STATS_SUBSCRIBE`: `{ "active": true | false }`
+    - `SYSTEM_STATS`: `{ "cpuPercent": 24.5, "ramUsedBytes": 8589934592, "ramTotalBytes": 17179869184, "uptimeSec": 14520, "hostname": "Workstation" }`
+    - _Zero-Idle-Overhead Rule:_ Desktop starts sampling CPU/RAM every `2s` ONLY upon receiving `active: true` and stops immediately upon `active: false` or session disconnect.
+20. `CUSTOM_MACROS_SYNC` (Desktop -> Android) & `CUSTOM_MACRO_EXEC` (Android -> Desktop)
+    - `CUSTOM_MACROS_SYNC`: `{ "macros": [{ "id": "uuid", "label": "Gravar OBS", "icon": "record", "modifiers": ["CTRL", "ALT"], "key": "R" }] }` (maximum 8 macros).
+    - `CUSTOM_MACRO_EXEC`: `{ "id": "uuid" }`
+    - _Security Rule:_ Desktop never accepts arbitrary keystrokes or shell commands in `CUSTOM_MACRO_EXEC`. It validates `id` exclusively against its locally saved allowlisted macro definitions (`CTRL | SHIFT | ALT | WIN` + fixed safe key allowlist: `A-Z`, `0-9`, `F1-F12`, `SPACE`, `ENTER`, `TAB`, `ESC`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `HOME`, `END`, `PAGE_UP`, `PAGE_DOWN`, `INSERT`, `DELETE`) and honors `remote_control_enabled`.
 
 ---
 

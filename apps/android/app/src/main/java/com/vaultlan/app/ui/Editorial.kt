@@ -98,6 +98,7 @@ private fun docIconRes(icon: String): Int = when (icon) {
     "radio" -> R.drawable.ic_command
     "shield" -> R.drawable.ic_phase_lock
     "wrench" -> R.drawable.ic_settings
+    "sparkles" -> R.drawable.ic_vault_spark
     else -> R.drawable.ic_book_open
 }
 
