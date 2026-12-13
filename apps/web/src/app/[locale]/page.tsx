@@ -180,8 +180,12 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         <ScrollReveal className="privacy-columns">
           {privacyPillars.map(([key, Icon]) => (
             <article key={key} className="privacy-col" data-reveal-item>
-              <Icon size={24} strokeWidth={1.75} aria-hidden />
-              <h3>{t(key + ".title")}</h3>
+              <div className="privacy-col-head">
+                <span className="privacy-icon-badge" aria-hidden>
+                  <Icon size={18} strokeWidth={1.75} />
+                </span>
+                <h3>{t(key + ".title")}</h3>
+              </div>
               <p>{t(key + ".description")}</p>
             </article>
           ))}

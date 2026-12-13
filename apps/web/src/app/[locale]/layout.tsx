@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Script from "next/script";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
+import { AmbientSiteBackground } from "@/components/motion/AmbientSiteBackground";
 import { SmoothScrollProvider } from "@/components/motion/SmoothScrollProvider";
 import { routing } from "@/i18n/routing";
 import { site } from "@/config/site";
@@ -54,6 +55,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       <body>
         <Script id="vaultlan-theme" strategy="beforeInteractive">{restoreTheme}</Script>
         <NextIntlClientProvider>
+          <AmbientSiteBackground />
           <SmoothScrollProvider>{children}</SmoothScrollProvider>
         </NextIntlClientProvider>
       </body>

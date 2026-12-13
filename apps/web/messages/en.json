@@ -117,6 +117,14 @@
         "description": "Make sure the same 6-digit code appears on both screens and tap confirm. From then on, they reconnect automatically."
       }
     },
+    "stepsUi": {
+      "step1Chip": "Windows + Android",
+      "step1Done": "Apps ready",
+      "step2Chip": "Same Wi-Fi",
+      "step2Done": "QR scanned",
+      "step3Chip": "Code 482-915",
+      "step3Done": "Paired"
+    },
     "dailyEyebrow": "Everyday workflow",
     "dailyTitle": "What you get done without picking up your phone",
     "dailyDescription": "Every feature removes real day-to-day friction between Android and Windows — without routing your life through external servers.",
@@ -131,6 +139,7 @@
         "mockLabel": "Confirmation code",
         "mockCopy": "Copy",
         "mockCopied": "Copied",
+        "mockIncoming": "Incoming verification alert",
         "mockClipboardSafe": "Your current Ctrl+C stays untouched until you click Copy."
       },
       "files": {
@@ -140,28 +149,54 @@
         "point2": "If Wi-Fi drops briefly, transfers resume automatically right where they stopped.",
         "mockFile": "Vacation_4K_Clip.mp4",
         "mockOriginal": "Original quality preserved",
-        "mockResume": "Automatic resume"
+        "mockResume": "Automatic resume",
+        "mockFrom": "Android",
+        "mockTo": "Windows",
+        "mockTransferring": "Transferring over local Wi-Fi",
+        "mockResuming": "Wi-Fi dipped · Resuming...",
+        "mockCompleted": "Saved with full quality",
+        "mockNextFile": "Trip_RAW_Photos.zip · 620 MB",
+        "mockQueued": "Queued"
       },
       "notifications": {
         "title": "Notifications, replies, and links in one tap",
         "description": "Read phone alerts on your monitor, reply without leaving your keyboard, and mute noisy apps in one click. Want to open a phone page on your PC? Tap Share on Android and it opens right in your browser.",
         "point1": "Reply to supported messages and mute distractions per app.",
         "point2": "Send copied text and web links both ways with zero extra tools.",
+        "tabAlert": "01 · Alert",
+        "tabReply": "02 · Reply",
+        "tabLink": "03 · Link",
         "mockSender": "Ana · Messages",
         "mockMessage": "Can you send over today’s presentation slides?",
         "mockMute": "Mute app",
+        "mockAppMuted": "Muteable per app",
         "mockReplyDraft": "Just sent them via VaultLAN",
         "mockReplyAction": "Reply",
-        "mockLinkLabel": "Link opened in PC browser"
+        "mockDelivered": "Sent from PC",
+        "mockLinkLabel": "Link opened in PC browser",
+        "mockShareFrom": "Shared from Android",
+        "mockPageTitle": "Quick guide · VaultLAN",
+        "mockPageBadge": "Opened in 1 tap"
       },
       "remote": {
         "title": "Media controls, trackpad, and slide clicker",
         "description": "Pause Spotify or YouTube, adjust PC volume from across the room, use your phone screen as a wireless mouse and keyboard, or advance presentation slides right from Android.",
         "point1": "Windows media playback and volume controls always in reach on your phone.",
         "point2": "Two-finger trackpad gestures plus one-tap shortcuts for slides and screen lock.",
+        "tabMedia": "01 · Media",
+        "tabTrackpad": "02 · Trackpad",
+        "tabSlides": "03 · Slides",
         "mockTrack": "Deep Focus — Live Mix",
         "mockArtist": "Playing on Windows",
-        "mockSlide": "Presentation · Slide 3 of 18"
+        "mockPlaying": "Playing on PC",
+        "mockGestureMove": "1 finger: move & click",
+        "mockGestureScroll": "2 fingers: scroll page",
+        "mockSlide": "Presentation · Slide 3 of 18",
+        "mockSlideLabel": "Q4 Presentation",
+        "mockSlideCounter": "Slide",
+        "mockSlideOf": "of 18",
+        "mockPrev": "Previous",
+        "mockNext": "Next"
       }
     },
     "comparisonEyebrow": "Local network vs. Cloud",

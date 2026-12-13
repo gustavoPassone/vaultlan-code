@@ -117,6 +117,14 @@
         "description": "Comprueba que aparezca el mismo código en ambas pantallas y toca confirmar. En adelante se reconectan solos."
       }
     },
+    "stepsUi": {
+      "step1Chip": "Windows + Android",
+      "step1Done": "Apps listas",
+      "step2Chip": "Mismo Wi-Fi",
+      "step2Done": "QR leído",
+      "step3Chip": "Código 482-915",
+      "step3Done": "Vinculado"
+    },
     "dailyEyebrow": "Uso real diario",
     "dailyTitle": "Lo que haces sin tocar el móvil",
     "dailyDescription": "Cada función elimina fricciones reales entre Android y Windows — sin depender de servidores externos.",
@@ -131,6 +139,7 @@
         "mockLabel": "Código de confirmación",
         "mockCopy": "Copiar",
         "mockCopied": "Copiado",
+        "mockIncoming": "Nueva notificación recibida",
         "mockClipboardSafe": "Tu Ctrl+C actual permanece intacto hasta que hagas clic en Copiar."
       },
       "files": {
@@ -140,28 +149,54 @@
         "point2": "Si el Wi-Fi falla un segundo, la transferencia continúa sola desde donde quedó.",
         "mockFile": "Video_4K_Vacaciones.mp4",
         "mockOriginal": "Calidad original intacta",
-        "mockResume": "Reanudación automática"
+        "mockResume": "Reanudación automática",
+        "mockFrom": "Android",
+        "mockTo": "Windows",
+        "mockTransferring": "Transfiriendo por Wi-Fi local",
+        "mockResuming": "Wi-Fi osciló · Reanudando...",
+        "mockCompleted": "Archivo guardado intacto",
+        "mockNextFile": "Fotos_RAW_Viaje.zip · 620 MB",
+        "mockQueued": "En cola"
       },
       "notifications": {
         "title": "Notificaciones, respuestas y enlaces en 1 toque",
         "description": "Lee mensajes del móvil en tu monitor, responde sin soltar el teclado y silencia apps molestas con un clic. ¿Quieres abrir una página del móvil en el PC? Usa Compartir en Android y se abre al instante en tu navegador.",
         "point1": "Responde mensajes compatibles y silencia alertas por aplicación.",
         "point2": "Envía texto copiado y enlaces en ambos sentidos sin herramientas extra.",
+        "tabAlert": "01 · Aviso",
+        "tabReply": "02 · Respuesta",
+        "tabLink": "03 · Enlace",
         "mockSender": "Ana · Mensajes",
         "mockMessage": "¿Puedes enviarme las diapositivas de la presentación de hoy?",
         "mockMute": "Silenciar app",
+        "mockAppMuted": "Silenciable por app",
         "mockReplyDraft": "Acabo de enviarlas por VaultLAN",
         "mockReplyAction": "Responder",
-        "mockLinkLabel": "Enlace abierto en el navegador del PC"
+        "mockDelivered": "Enviado desde el PC",
+        "mockLinkLabel": "Enlace abierto en el navegador del PC",
+        "mockShareFrom": "Compartido desde Android",
+        "mockPageTitle": "Guía rápida · VaultLAN",
+        "mockPageBadge": "Abierto en 1 toque"
       },
       "remote": {
         "title": "Control multimedia, panel táctil y pasador de diapositivas",
         "description": "Pausa Spotify o YouTube, ajusta el volumen del PC desde el sofá, usa el móvil como ratón y teclado inalámbricos o avanza diapositivas de tus presentaciones desde Android.",
         "point1": "Control de reproducción y volumen de Windows siempre a mano en el móvil.",
         "point2": "Gestos de dos dedos en el panel táctil y atajos para presentaciones y bloqueo.",
+        "tabMedia": "01 · Multimedia",
+        "tabTrackpad": "02 · Panel táctil",
+        "tabSlides": "03 · Diapositivas",
         "mockTrack": "Sesión de Enfoque — En vivo",
         "mockArtist": "Reproduciendo en Windows",
-        "mockSlide": "Presentación · Diapositiva 3 de 18"
+        "mockPlaying": "Sonando en el PC",
+        "mockGestureMove": "1 dedo: mover y clic",
+        "mockGestureScroll": "2 dedos: desplazar",
+        "mockSlide": "Presentación · Diapositiva 3 de 18",
+        "mockSlideLabel": "Presentación Q4",
+        "mockSlideCounter": "Diapositiva",
+        "mockSlideOf": "de 18",
+        "mockPrev": "Anterior",
+        "mockNext": "Siguiente"
       }
     },
     "comparisonEyebrow": "Red local vs. Nube",

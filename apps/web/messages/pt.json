@@ -117,6 +117,14 @@
         "description": "Confira se o mesmo código aparece nas duas telas e toque em confirmar. Nos próximos dias, os dois reconectam sozinhos."
       }
     },
+    "stepsUi": {
+      "step1Chip": "Windows + Android",
+      "step1Done": "Apps prontos",
+      "step2Chip": "Mesmo Wi-Fi",
+      "step2Done": "QR lido",
+      "step3Chip": "Código 482-915",
+      "step3Done": "Pareado"
+    },
     "dailyEyebrow": "Uso real no dia a dia",
     "dailyTitle": "O que você faz sem pegar o celular",
     "dailyDescription": "Cada recurso foi pensado para tirar fricção real da sua rotina entre Android e Windows — sem depender de servidores externos.",
@@ -132,6 +140,7 @@
         "mockLabel": "Código de confirmação",
         "mockCopy": "Copiar",
         "mockCopied": "Copiado",
+        "mockIncoming": "Nova notificação recebida",
         "mockClipboardSafe": "Seu Ctrl+C atual permanece intacto até você clicar em Copiar."
       },
       "files": {
@@ -141,28 +150,54 @@
         "point2": "Se o Wi-Fi piscar no meio do caminho, a transferência retoma sozinha de onde parou.",
         "mockFile": "Video_4K_Ferias.mp4",
         "mockOriginal": "Qualidade original preservada",
-        "mockResume": "Retomada automática"
+        "mockResume": "Retomada automática",
+        "mockFrom": "Android",
+        "mockTo": "Windows",
+        "mockTransferring": "Transferindo pela rede local",
+        "mockResuming": "Wi-Fi oscilou · Retomando...",
+        "mockCompleted": "Arquivo salvo com integridade",
+        "mockNextFile": "Fotos_RAW_Viagem.zip · 620 MB",
+        "mockQueued": "Na fila"
       },
       "notifications": {
         "title": "Notificações, respostas e links em 1 toque",
         "description": "Veja mensagens do celular direto no monitor, responda sem tirar a mão do teclado e silencie apps barulhentos com um clique. Quer abrir uma página do celular no PC? Use o botão Compartilhar do Android e ela abre na hora no navegador.",
         "point1": "Responda mensagens compatíveis e silencie notificações por aplicativo.",
         "point2": "Envie textos copiados e links nos dois sentidos sem aplicativos extras.",
+        "tabAlert": "01 · Notificação",
+        "tabReply": "02 · Resposta",
+        "tabLink": "03 · Link",
         "mockSender": "Ana · Mensagens",
         "mockMessage": "Consegue mandar os slides da apresentação de hoje?",
         "mockMute": "Silenciar app",
+        "mockAppMuted": "Silenciável por app",
         "mockReplyDraft": "Mandei agora pelo VaultLAN",
         "mockReplyAction": "Responder",
-        "mockLinkLabel": "Link aberto no navegador do PC"
+        "mockDelivered": "Enviado pelo PC",
+        "mockLinkLabel": "Link aberto no navegador do PC",
+        "mockShareFrom": "Compartilhar do Android",
+        "mockPageTitle": "Guia rápido · VaultLAN",
+        "mockPageBadge": "Aberto em 1 toque"
       },
       "remote": {
         "title": "Controle de mídia, trackpad e passador de slides",
         "description": "Pause Spotify ou YouTube, ajuste o volume do PC do outro lado da sala, use a tela do celular como mouse e teclado ou transforme o Android em um passador de slides durante apresentações.",
         "point1": "Player de mídia e volume do Windows sempre à mão no celular.",
         "point2": "Trackpad com gestos de dois dedos e atalhos para apresentações e bloqueio de tela.",
+        "tabMedia": "01 · Mídia",
+        "tabTrackpad": "02 · Trackpad",
+        "tabSlides": "03 · Slides",
         "mockTrack": "Sessão de Foco — Ao Vivo",
         "mockArtist": "Reproduzindo no Windows",
-        "mockSlide": "Apresentação · Slide 3 de 18"
+        "mockPlaying": "Tocando no PC",
+        "mockGestureMove": "1 dedo: mover e clicar",
+        "mockGestureScroll": "2 dedos: rolar página",
+        "mockSlide": "Apresentação · Slide 3 de 18",
+        "mockSlideLabel": "Apresentação Q4",
+        "mockSlideCounter": "Slide",
+        "mockSlideOf": "de 18",
+        "mockPrev": "Anterior",
+        "mockNext": "Próximo"
       }
     },
     "comparisonEyebrow": "Rede local vs. Nuvem",
