@@ -98,7 +98,7 @@ pub async fn set_app_muted(
     package: String,
     muted: bool,
 ) -> CommandResult<()> {
-    lan.exchange.mute(package, muted).await
+    lan.exchange.mute(&lan, package, muted).await
 }
 
 #[tauri::command]
@@ -109,6 +109,17 @@ pub async fn act_on_notification(
     reply: Option<String>,
 ) -> CommandResult<()> {
     lan.exchange.action(&lan, id, action, reply).await
+}
+
+#[tauri::command]
+pub async fn copy_two_fa_code(lan: State<'_, Arc<Lan>>, code: String) -> CommandResult<()> {
+    lan.exchange.copy_two_fa(code).await
+}
+
+#[tauri::command]
+pub async fn dismiss_two_fa_code(lan: State<'_, Arc<Lan>>, id: Uuid) -> CommandResult<()> {
+    lan.exchange.dismiss_two_fa(id).await;
+    Ok(())
 }
 
 #[tauri::command]

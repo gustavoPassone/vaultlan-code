@@ -7,7 +7,6 @@ use std::{
 use reqwest::{Client, Url};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
-use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use tokio::sync::{Mutex, OnceCell};
@@ -385,10 +384,7 @@ pub async fn blog_refresh(
             .try_state::<TrayMenu>()
             .and_then(|tray| tray.blog_notice())
     {
-        let app = blog.app.clone();
-        tauri::async_runtime::spawn_blocking(move || {
-            let _ = app.notification().builder().title(label).body(body).show();
-        });
+        crate::win_toast::show_toast(&blog.app, label, body);
     }
     Ok(view)
 }

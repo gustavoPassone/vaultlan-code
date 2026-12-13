@@ -66,7 +66,7 @@
     <string name="permission_vendor_huawei">Si VaultLAN se desconecta, permite el inicio automático y el funcionamiento en segundo plano.</string>
     <string name="permission_settings_failed">No se pudo abrir esta pantalla. Revisa los permisos en los ajustes de Android.</string>
     <string name="permission_app_filter">Filtro de aplicaciones</string>
-    <string name="permission_app_filter_hint">Elige qué apps se reflejan en el PC. Los códigos 2FA se quedan aquí.</string>
+    <string name="permission_app_filter_hint">Todas las apps se reflejan por defecto. Desactiva las que quieras silenciar en el PC.</string>
     <string name="permission_find_app">Buscar una aplicación</string>
     <string name="permission_apps_loading">Cargando aplicaciones…</string>
     <string name="permission_apps_empty">Ninguna aplicación coincide con la búsqueda.</string>
@@ -287,8 +287,8 @@
     <string name="ui_section_appearance_language">Apariencia e idioma</string>
     <string name="ui_security_local_only">Túnel cifrado 100% local</string>
     <string name="ui_security_local_only_hint">Cifrado directo en red local. Cero nube o cuentas.</string>
-    <string name="ui_security_2fa_local">Los códigos 2FA se quedan aquí</string>
-    <string name="ui_security_2fa_local_hint">Los códigos de verificación nunca se copian automáticamente al PC.</string>
+    <string name="ui_security_2fa_local">Copia manual de códigos 2FA</string>
+    <string name="ui_security_2fa_local_hint">Los códigos de verificación nunca se copian automáticamente al portapapeles del PC.</string>
     <string name="ui_security_saved_pcs_count">%1$d PC(s) vinculado(s)</string>
     <string name="ui_security_manage_pcs">Gestionar en Conexión</string>
 </resources>

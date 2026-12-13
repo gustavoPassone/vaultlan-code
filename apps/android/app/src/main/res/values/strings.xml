@@ -66,7 +66,7 @@
     <string name="permission_vendor_huawei">Enable automatic launch and background activity for VaultLAN if it keeps disconnecting.</string>
     <string name="permission_settings_failed">These settings could not open. Check the app settings in Android.</string>
     <string name="permission_app_filter">App filter</string>
-    <string name="permission_app_filter_hint">Choose which apps mirror to your PC. 2FA codes stay on phone.</string>
+    <string name="permission_app_filter_hint">All apps mirror by default. Turn off apps you want to silence on your PC.</string>
     <string name="permission_find_app">Find an app</string>
     <string name="permission_apps_loading">Loading apps…</string>
     <string name="permission_apps_empty">No apps match your search.</string>
@@ -287,8 +287,8 @@
     <string name="ui_section_appearance_language">Appearance &amp; language</string>
     <string name="ui_security_local_only">Local-only encrypted tunnel</string>
     <string name="ui_security_local_only_hint">Direct LAN encryption. Zero cloud relays or accounts.</string>
-    <string name="ui_security_2fa_local">2FA codes stay on phone</string>
-    <string name="ui_security_2fa_local_hint">Verification codes are never copied automatically to your PC.</string>
+    <string name="ui_security_2fa_local">Manual-only 2FA copy</string>
+    <string name="ui_security_2fa_local_hint">Verification codes are never copied automatically to your PC clipboard.</string>
     <string name="ui_security_saved_pcs_count">%1$d paired PC(s)</string>
     <string name="ui_security_manage_pcs">Manage in Connection</string>
 </resources>

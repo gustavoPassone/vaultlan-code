@@ -164,6 +164,8 @@ async fn websocket(lan: Arc<Lan>, fingerprint: [u8; 32], peer_ip: Option<String>
     .await
     .is_ok()
     {
+        let input_enabled = lan.controls.input_enabled().await;
+        let _ = write(&mut socket, Message::InputState { enabled: input_enabled }).await;
         unexpected = connected(&mut socket, &lan, connection, ping_rx, send_rx, close_rx).await;
     }
     lan.ended(connection, unexpected).await;
@@ -280,6 +282,11 @@ async fn connected(
                     Message::NotificationPost(notice) => {
                         if lan.feature_session(protocol::Feature::Notifications).await == Ok(connection) {
                             lan.exchange.notification(connection, notice).await;
+                        }
+                    }
+                    Message::TwoFaDetected(two_fa) => {
+                        if lan.feature_session(protocol::Feature::Notifications).await == Ok(connection) {
+                            lan.exchange.two_fa(connection, two_fa).await;
                         }
                     }
                     Message::ClipboardSync(clip) => {

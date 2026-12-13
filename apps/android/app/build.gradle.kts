@@ -40,6 +40,16 @@ android {
     }
 }
 
+val syncUserDocs = tasks.register<Copy>("syncUserDocs") {
+    from(rootProject.file("../../docs/USER_DOCS.json"))
+    into(layout.projectDirectory.dir("src/main/assets"))
+    rename("USER_DOCS.json", "user_docs.json")
+}
+
+tasks.named("preBuild") {
+    dependsOn(syncUserDocs)
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

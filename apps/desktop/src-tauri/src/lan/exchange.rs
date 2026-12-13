@@ -8,7 +8,6 @@ use std::{
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, Manager, Url};
-use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::{sync::Mutex, time::Instant};
 use uuid::Uuid;
@@ -16,7 +15,8 @@ use uuid::Uuid;
 use super::{
     CommandError, CommandResult,
     protocol::{
-        self, Action, ClipboardText, Feature, Message, NotificationAction, NotificationPost,
+        self, Action, ChatMessage, ClipboardText, Feature, Message, NotificationAction,
+        NotificationPost, TwoFaDetected,
     },
     server::Lan,
     storage,
@@ -24,6 +24,11 @@ use super::{
 
 const MAX_CLIPBOARD: usize = 2048;
 const HISTORY_LIMIT: usize = 100;
+const MAX_CONVERSATION_MESSAGES: usize = 30;
+const MAX_ICON_CACHE: usize = 256;
+const MAX_ICON_B64_LEN: usize = 12_288;
+const MAX_TWO_FA: usize = 5;
+const TWO_FA_TTL_MS: u64 = 90_000;
 const FLOOD_WINDOW: Duration = Duration::from_secs(5);
 const FOCUS_DURATION: Duration = Duration::from_secs(3600);
 
@@ -34,12 +39,39 @@ struct Preferences {
     muted: BTreeSet<String>,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConversationMessage {
+    pub id: String,
+    pub sender: String,
+    pub text: String,
+    pub ts: u64,
+}
+
+#[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Record {
-    #[serde(flatten)]
-    notification: NotificationPost,
+    notif_id: String,
+    app_package: String,
+    app_name: String,
+    title: String,
+    body: String,
+    messages: Vec<ConversationMessage>,
+    is_silent: bool,
+    can_reply: bool,
     received_at: u64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TwoFaRecord {
+    pub id: Uuid,
+    pub code: String,
+    pub sender: String,
+    pub app_name: String,
+    pub app_package: String,
+    pub received_at: u64,
+    pub expires_at: u64,
 }
 
 #[derive(Clone, Serialize)]
@@ -49,6 +81,8 @@ pub struct ExchangeView {
     muted: Vec<String>,
     focus_until: Option<u64>,
     notifications: Vec<Record>,
+    app_icons: HashMap<String, String>,
+    two_fa: Vec<TwoFaRecord>,
 }
 
 struct Window {
@@ -64,6 +98,8 @@ struct Data {
     path: Option<PathBuf>,
     focus: Option<(Instant, u64)>,
     history: VecDeque<Record>,
+    app_icons: HashMap<String, String>,
+    two_fa: Vec<TwoFaRecord>,
     flood: HashMap<String, Window>,
 }
 
@@ -74,7 +110,124 @@ impl Data {
             muted: self.preferences.muted.iter().cloned().collect(),
             focus_until: self.focus.map(|(_, expires)| expires),
             notifications: self.history.iter().cloned().collect(),
+            app_icons: self.app_icons.clone(),
+            two_fa: self.two_fa.clone(),
         }
+    }
+
+    fn cache_icon(&mut self, notice: &NotificationPost) {
+        let Some(raw) = notice.app_icon_base64.as_deref() else {
+            return;
+        };
+        if raw.is_empty()
+            || raw.len() > MAX_ICON_B64_LEN
+            || !raw
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
+        {
+            return;
+        }
+        if self.app_icons.len() >= MAX_ICON_CACHE && !self.app_icons.contains_key(&notice.app_package)
+        {
+            return;
+        }
+        let mime = match notice.app_icon_mime.as_deref() {
+            Some("image/png") => "image/png",
+            _ => "image/webp",
+        };
+        self.app_icons
+            .insert(notice.app_package.clone(), format!("data:{mime};base64,{raw}"));
+    }
+
+    /// Merges an incoming notification into existing conversation history (up to 30 messages)
+    /// without erasing earlier messages from the same chat. Returns `Some((title, body))` when
+    /// at least one genuinely new message was added and warrants a popup.
+    fn merge_notification(&mut self, notice: NotificationPost, now_ms: u64) -> Option<(String, String)> {
+        self.cache_icon(&notice);
+
+        let incoming = build_incoming_messages(&notice, now_ms);
+        let match_idx = self.history.iter().position(|item| {
+            item.notif_id == notice.notif_id
+                || (!notice.title.is_empty()
+                    && item.app_package == notice.app_package
+                    && item.title == notice.title)
+        });
+
+        let (mut record, added_latest) = if let Some(idx) = match_idx {
+            let mut existing = self.history.remove(idx)?;
+            let mut latest_added: Option<ConversationMessage> = None;
+            for msg in incoming {
+                let duplicate = existing.messages.iter().any(|prev| {
+                    prev.id == msg.id
+                        || (prev.sender == msg.sender
+                            && prev.text == msg.text
+                            && prev.ts.abs_diff(msg.ts) <= 2_000)
+                });
+                if !duplicate {
+                    latest_added = Some(msg.clone());
+                    existing.messages.push(msg);
+                }
+            }
+            if existing.messages.len() > MAX_CONVERSATION_MESSAGES {
+                let excess = existing.messages.len() - MAX_CONVERSATION_MESSAGES;
+                existing.messages.drain(..excess);
+            }
+            existing.notif_id = notice.notif_id;
+            existing.app_name = notice.app_name;
+            if !notice.title.is_empty() {
+                existing.title = notice.title;
+            }
+            existing.can_reply = notice.can_reply;
+            existing.is_silent = notice.is_silent;
+            if let Some(last) = existing.messages.last() {
+                existing.body = last.text.clone();
+            } else if !notice.body.is_empty() {
+                existing.body = notice.body;
+            }
+            if latest_added.is_some() {
+                existing.received_at = now_ms;
+            }
+            (existing, latest_added)
+        } else {
+            let latest = incoming.last().cloned();
+            let body = latest
+                .as_ref()
+                .map(|m| m.text.clone())
+                .unwrap_or_else(|| notice.body.clone());
+            let record = Record {
+                notif_id: notice.notif_id,
+                app_package: notice.app_package,
+                app_name: notice.app_name,
+                title: notice.title,
+                body,
+                messages: incoming,
+                is_silent: notice.is_silent,
+                can_reply: notice.can_reply,
+                received_at: now_ms,
+            };
+            (record, latest)
+        };
+
+        // Ensure messages never exceed cap even on brand-new payloads
+        if record.messages.len() > MAX_CONVERSATION_MESSAGES {
+            let excess = record.messages.len() - MAX_CONVERSATION_MESSAGES;
+            record.messages.drain(..excess);
+        }
+
+        let popup_payload = added_latest.map(|msg| {
+            let preview_body = if record.title.is_empty() {
+                msg.text
+            } else if msg.text.is_empty() {
+                record.title.clone()
+            } else {
+                format!("{}\n{}", record.title, msg.text)
+            };
+            (record.app_name.clone(), preview_body)
+        });
+
+        self.history.push_front(record);
+        self.history.truncate(HISTORY_LIMIT);
+        popup_payload
     }
 
     fn track(&mut self, notice: &NotificationPost, now: Instant) -> bool {
@@ -92,6 +245,62 @@ impl Data {
         window.count = window.count.saturating_add(1);
         window.count <= 3
     }
+}
+
+fn build_incoming_messages(notice: &NotificationPost, now_ms: u64) -> Vec<ConversationMessage> {
+    if !notice.messages.is_empty() {
+        let mut out = Vec::with_capacity(notice.messages.len().min(MAX_CONVERSATION_MESSAGES));
+        for ChatMessage { sender, text, ts } in notice.messages.iter().take(MAX_CONVERSATION_MESSAGES)
+        {
+            let clean_text = text.trim();
+            if clean_text.is_empty() || clean_text.len() > 2048 {
+                continue;
+            }
+            let clean_sender = sender.trim();
+            let effective_ts = if *ts > 0 { *ts } else { now_ms };
+            let id = message_digest(&notice.notif_id, clean_sender, clean_text, effective_ts);
+            out.push(ConversationMessage {
+                id,
+                sender: clean_sender.to_owned(),
+                text: clean_text.to_owned(),
+                ts: effective_ts,
+            });
+        }
+        if !out.is_empty() {
+            return out;
+        }
+    }
+
+    if !notice.body.trim().is_empty() {
+        let text = notice.body.trim().to_owned();
+        let id = notice
+            .message_id
+            .as_deref()
+            .filter(|v| !v.is_empty() && v.len() <= 64)
+            .map(str::to_owned)
+            .unwrap_or_else(|| message_digest(&notice.notif_id, &notice.title, &text, now_ms));
+        vec![ConversationMessage {
+            id,
+            sender: notice.title.clone(),
+            text,
+            ts: now_ms,
+        }]
+    } else {
+        Vec::new()
+    }
+}
+
+fn message_digest(notif_id: &str, sender: &str, text: &str, ts: u64) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(notif_id.as_bytes());
+    hasher.update(b"\n");
+    hasher.update(sender.as_bytes());
+    hasher.update(b"\n");
+    hasher.update(text.as_bytes());
+    hasher.update(b"\n");
+    hasher.update(ts.to_string().as_bytes());
+    let hexed = hex::encode(hasher.finalize());
+    hexed.chars().take(24).collect()
 }
 
 pub struct Exchange {
@@ -137,6 +346,8 @@ impl Exchange {
         let mut data = self.data.lock().await;
         data.session = session;
         data.history.clear();
+        data.app_icons.clear();
+        data.two_fa.clear();
         data.flood.clear();
         self.publish(&data);
     }
@@ -148,6 +359,7 @@ impl Exchange {
     pub async fn clear_history(&self) {
         let mut data = self.data.lock().await;
         data.history.clear();
+        data.two_fa.clear();
         self.publish(&data);
     }
 
@@ -180,10 +392,11 @@ impl Exchange {
             .await
     }
 
-    pub async fn mute(&self, package: String, muted: bool) -> CommandResult<()> {
+    pub async fn mute(&self, lan: &Lan, package: String, muted: bool) -> CommandResult<()> {
         if !valid_package(&package) {
             return Err(CommandError::InvalidAction);
         }
+        let sync_package = package.clone();
         self.save_preferences(|prefs| {
             if muted {
                 prefs.muted.insert(package);
@@ -191,7 +404,27 @@ impl Exchange {
                 prefs.muted.remove(&package);
             }
         })
-        .await
+        .await?;
+
+        // Sync mute/unmute preference to Android blacklist when connected.
+        if let Ok(session) = lan.feature_session(Feature::Notifications).await {
+            let _ = lan
+                .send_feature(
+                    session,
+                    Message::NotificationAction(NotificationAction {
+                        notif_id: String::new(),
+                        action: if muted {
+                            Action::MuteApp
+                        } else {
+                            Action::UnmuteApp
+                        },
+                        reply_text: None,
+                        app_package: Some(sync_package),
+                    }),
+                )
+                .await;
+        }
+        Ok(())
     }
 
     async fn save_preferences(&self, change: impl FnOnce(&mut Preferences)) -> CommandResult<()> {
@@ -214,7 +447,7 @@ impl Exchange {
             || notice.app_name.len() > 512
             || notice.title.len() > 1024
             || notice.body.len() > 4096
-            || (notice.title.is_empty() && notice.body.is_empty())
+            || (notice.title.is_empty() && notice.body.is_empty() && notice.messages.is_empty())
         {
             return;
         }
@@ -223,26 +456,85 @@ impl Exchange {
         if data.session != Some(session) || data.preferences.muted.contains(&notice.app_package) {
             return;
         }
-        if data.history.iter().any(|item| item.notification == notice) {
+        let silent = notice.is_silent;
+        let allow_popup = !silent && data.focus.is_none() && data.track(&notice, Instant::now());
+        let popup_payload = data.merge_notification(notice, protocol::now_ms());
+        self.publish(&data);
+        if allow_popup && let Some((title, body)) = popup_payload {
+            crate::win_toast::show_toast(&self.app, title, body);
+        }
+    }
+
+    pub async fn two_fa(&self, session: Uuid, incoming: TwoFaDetected) {
+        if !valid_package(&incoming.app_package)
+            || !valid_two_fa_code(&incoming.code)
+            || incoming.sender.len() > 256
+            || incoming.app_name.len() > 256
+        {
             return;
         }
-        data.history
-            .retain(|item| item.notification.notif_id != notice.notif_id);
-        data.history.push_front(Record {
-            notification: notice.clone(),
-            received_at: protocol::now_ms(),
-        });
-        data.history.truncate(HISTORY_LIMIT);
+        self.flush().await;
+        let now_ms = protocol::now_ms();
+        let expires_at = incoming
+            .expires_at
+            .clamp(now_ms + 15_000, now_ms + TWO_FA_TTL_MS);
+
+        let mut data = self.data.lock().await;
+        if data.session != Some(session) || data.preferences.muted.contains(&incoming.app_package) {
+            return;
+        }
+        if data
+            .two_fa
+            .iter()
+            .any(|item| item.code == incoming.code && item.app_package == incoming.app_package)
+        {
+            return;
+        }
+        let sender = if incoming.sender.trim().is_empty() {
+            incoming.app_name.clone()
+        } else {
+            incoming.sender.trim().to_owned()
+        };
+        let entry = TwoFaRecord {
+            id: Uuid::new_v4(),
+            code: incoming.code.clone(),
+            sender: sender.clone(),
+            app_name: incoming.app_name,
+            app_package: incoming.app_package,
+            received_at: now_ms,
+            expires_at,
+        };
+        data.two_fa.insert(0, entry);
+        data.two_fa.truncate(MAX_TWO_FA);
+        let focus_active = data.focus.is_some();
         self.publish(&data);
-        if !notice.is_silent && data.focus.is_none() && data.track(&notice, Instant::now()) {
-            let body = if notice.title.is_empty() {
-                notice.body
-            } else if notice.body.is_empty() {
-                notice.title
-            } else {
-                format!("{}\n{}", notice.title, notice.body)
-            };
-            self.popup(notice.app_name, body);
+        drop(data);
+
+        // ZERO AUTO-COPY: show interactive Windows Toast with VaultLAN AUMID and [ Copy <code> ] button.
+        if !focus_active
+            && let Some(tray) = self.app.try_state::<crate::tray::TrayMenu>()
+            && let Some((title, body, copy_label)) = tray.two_fa_toast(&sender, &incoming.code)
+        {
+            crate::win_toast::show_two_fa_toast(&self.app, title, body, incoming.code, copy_label);
+        }
+    }
+
+    pub async fn copy_two_fa(&self, code: String) -> CommandResult<()> {
+        if !valid_two_fa_code(&code) {
+            return Err(CommandError::InvalidAction);
+        }
+        tokio::task::spawn_blocking(move || write_clipboard_text(code))
+            .await
+            .map_err(|_| CommandError::ClipboardUnavailable)?
+            .map_err(|_| CommandError::ClipboardUnavailable)
+    }
+
+    pub async fn dismiss_two_fa(&self, id: Uuid) {
+        let mut data = self.data.lock().await;
+        let before = data.two_fa.len();
+        data.two_fa.retain(|item| item.id != id);
+        if data.two_fa.len() != before {
+            self.publish(&data);
         }
     }
 
@@ -259,12 +551,12 @@ impl Exchange {
             let record = data
                 .history
                 .iter()
-                .find(|record| record.notification.notif_id == id)
+                .find(|record| record.notif_id == id)
                 .filter(|_| data.session == Some(session))
                 .ok_or(CommandError::InvalidAction)?;
             match action {
                 Action::Reply
-                    if record.notification.can_reply
+                    if record.can_reply
                         && reply
                             .as_ref()
                             .is_some_and(|text| !text.trim().is_empty() && text.len() <= 1024) => {}
@@ -276,12 +568,13 @@ impl Exchange {
             notif_id: id.clone(),
             action,
             reply_text: reply,
+            app_package: None,
         });
         lan.send_feature(session, message).await?;
         if action == Action::Dismiss {
             let mut data = self.data.lock().await;
             if data.session == Some(session) {
-                data.history.retain(|item| item.notification.notif_id != id);
+                data.history.retain(|item| item.notif_id != id);
                 self.publish(&data);
             }
         }
@@ -291,10 +584,22 @@ impl Exchange {
     async fn flush(&self) {
         let mut data = self.data.lock().await;
         let now = Instant::now();
+        let now_ms = protocol::now_ms();
+        let mut changed = false;
+
         if data.focus.is_some_and(|(until, _)| now >= until) {
             data.focus = None;
+            changed = true;
+        }
+        let before_2fa = data.two_fa.len();
+        data.two_fa.retain(|item| item.expires_at > now_ms);
+        if data.two_fa.len() != before_2fa {
+            changed = true;
+        }
+        if changed {
             self.publish(&data);
         }
+
         let focused = data.focus.is_some();
         let muted = data.preferences.muted.clone();
         data.flood.retain(|package, window| {
@@ -307,25 +612,9 @@ impl Exchange {
                 && let Some(menu) = self.app.try_state::<crate::tray::TrayMenu>()
                 && let Some(summary) = menu.summary(window.count - 3)
             {
-                self.popup(window.app_name.clone(), summary);
+                crate::win_toast::show_toast(&self.app, window.app_name.clone(), summary);
             }
             false
-        });
-    }
-
-    fn popup(&self, title: String, body: String) {
-        let app = self.app.clone();
-        tauri::async_runtime::spawn_blocking(move || {
-            if app
-                .notification()
-                .builder()
-                .title(title)
-                .body(body)
-                .show()
-                .is_err()
-            {
-                eprintln!("exchange_native_notification_failed");
-            }
         });
     }
 
@@ -343,7 +632,7 @@ impl Exchange {
         {
             return;
         }
-        let result = tokio::task::spawn_blocking(move || write_clipboard(clip.content)).await;
+        let result = tokio::task::spawn_blocking(move || write_clipboard_text(clip.content)).await;
         if matches!(result, Ok(Ok(()))) {
             *received = Some((session, clip.sha256));
         }
@@ -441,6 +730,9 @@ fn digest(text: &str) -> String {
 fn valid_clip(text: &str) -> bool {
     !text.is_empty() && text.len() <= MAX_CLIPBOARD && !text.contains('\0')
 }
+fn valid_two_fa_code(code: &str) -> bool {
+    (4..=8).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_digit())
+}
 
 fn clipboard_payload(content: String) -> ClipboardText {
     ClipboardText {
@@ -462,7 +754,7 @@ fn clipboard_sequence() -> Option<u32> {
     None
 }
 
-fn write_clipboard(text: String) -> Result<(), arboard::Error> {
+pub(crate) fn write_clipboard_text(text: String) -> Result<(), arboard::Error> {
     let mut clipboard = arboard::Clipboard::new()?;
     #[cfg(windows)]
     {

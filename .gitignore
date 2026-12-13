@@ -41,6 +41,8 @@ hs_err_pid*.log
 replay_pid*.log
 *.apk
 *.aab
+apps/android/app/src/main/assets/user_docs.json
+apps/web/src/config/user-docs.generated.json
 
 # Editors, operating systems and local design previews
 .idea/

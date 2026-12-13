@@ -13,9 +13,15 @@ internal object TwoFaPrivacyFilter {
     )
     private val candidate = Regex("""(?<![\p{L}\d])(?:[0-9]{2,4}[- ][0-9]{2,4}|[0-9]{4,8})(?![\p{L}\d])""")
 
-    fun isPrivate(title: String, body: String): Boolean {
+    fun isPrivate(title: String, body: String): Boolean = extractCode(title, body) != null
+
+    fun extractCode(title: String, body: String): String? {
         val text = accents.replace(Normalizer.normalize("$title $body", Normalizer.Form.NFD), "")
             .lowercase(Locale.ROOT)
-        return context.containsMatchIn(text) && candidate.containsMatchIn(unrelatedNumbers.replace(text, " "))
+        if (!context.containsMatchIn(text)) return null
+        val cleaned = unrelatedNumbers.replace(text, " ")
+        val match = candidate.find(cleaned) ?: return null
+        val digits = match.value.filter(Char::isDigit)
+        return digits.takeIf { it.length in 4..8 }
     }
 }

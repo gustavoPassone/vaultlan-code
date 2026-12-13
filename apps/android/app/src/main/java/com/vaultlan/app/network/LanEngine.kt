@@ -103,7 +103,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
     fun offer(type: MessageType, payload: JSONObject): Boolean {
         val session = exchange ?: return false
         val feature = when (type) {
-            MessageType.NOTIFICATION_POST -> "notifications"
+            MessageType.NOTIFICATION_POST, MessageType.TWO_FA_DETECTED -> "notifications"
             MessageType.CLIPBOARD_SYNC -> "clipboard"
             MessageType.OPEN_URL -> "links"
             MessageType.MEDIA_COMMAND -> "media"
@@ -517,6 +517,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
 
     private fun close() {
         exchange = null
+        VaultLanNotificationListenerService.resetSession()
         if (active?.connected == true) transfers.disconnected(explicit = false)
         alarm.set(false)
         active?.let {
@@ -539,6 +540,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
         alarm.set(false)
         if (connection.socket.close(1000, null)) {
             exchange = null
+            VaultLanNotificationListenerService.resetSession()
             active = null
             scope.launch {
                 delay(500)

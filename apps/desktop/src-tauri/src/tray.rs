@@ -47,6 +47,9 @@ struct TrayLabels {
     resume: String,
     send_clipboard: String,
     native_summary: String,
+    two_fa_title: String,
+    two_fa_body: String,
+    two_fa_copy: String,
     ring: String,
     stop_ring: String,
     pick_file: String,
@@ -232,6 +235,16 @@ impl TrayMenu {
                 .native_summary
                 .replace("{{count}}", &count.to_string()),
         )
+    }
+
+    pub fn two_fa_toast(&self, sender: &str, code: &str) -> Option<(String, String, String)> {
+        let locale = self.display.lock().ok()?.0;
+        let labels = locale.labels().ok()?;
+        Some((
+            labels.two_fa_title.replace("{{sender}}", sender),
+            labels.two_fa_body.replace("{{code}}", code),
+            labels.two_fa_copy.replace("{{code}}", code),
+        ))
     }
 
     fn update_status(&self, locale: Locale, peer: Option<&str>) -> Result<(), LocaleError> {

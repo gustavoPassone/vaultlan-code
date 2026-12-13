@@ -1,11 +1,13 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
   ArrowUpRight,
-  BookOpen,
+  Bell,
   ChevronDown,
+  CircleAlert,
   CircleHelp,
   Clipboard,
   FileUp,
+  Lightbulb,
   Link2,
   Mail,
   Newspaper,
@@ -19,6 +21,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { siteLanguage, type Blog, type FeedLocale } from "./blog";
+import { getUserDocs, type DocIconName } from "./docs";
 import { Badge, Button, Input, InsetGroup, SectionHeading, useToast } from "./components/ui";
 
 function SiteAction({
@@ -52,21 +55,21 @@ function SiteAction({
   );
 }
 
-const guides = [
-  ["getting-started", Link2],
-  ["notifications", BookOpen],
-  ["clipboard-and-links", Clipboard],
-  ["file-transfer", FileUp],
-  ["media-and-remote", Radio],
-  ["privacy-and-security", Shield],
-  ["troubleshooting", Wrench],
-] as const;
+const docIcons: Record<DocIconName, typeof Link2> = {
+  link: Link2,
+  bell: Bell,
+  clipboard: Clipboard,
+  "file-up": FileUp,
+  radio: Radio,
+  shield: Shield,
+  wrench: Wrench,
+};
 
 function loose(text: string) {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
 }
 
-// Clean Inset Grouped Accordion (1px horizontal dividers between guides — zero stacked boxes!)
+// Clean Inset Grouped Accordion powered by master docs/USER_DOCS.json (100% offline!)
 export function Documentation({ locale }: { locale: FeedLocale }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
@@ -76,17 +79,17 @@ export function Documentation({ locale }: { locale: FeedLocale }) {
   const terms = loose(query).trim().split(/\s+/).filter(Boolean);
   const base = `https://vaultlan.com/${siteLanguage(locale)}/docs`;
 
-  const rows = guides
-    .map(([slug, Icon]) => {
-      const key = `phase4.guides.${slug}`;
-      const title = t(`${key}.title`);
-      const steps = t(`${key}.steps`, { returnObjects: true }) as string[];
-      return { slug, Icon, title, steps };
-    })
-    .filter((guide) => {
-      const body = loose([guide.title, ...guide.steps].join(" "));
-      return terms.every((term) => body.includes(term));
-    });
+  const rows = getUserDocs(locale).filter((guide) => {
+    const body = loose(
+      [
+        guide.title,
+        guide.description,
+        ...guide.sections.flatMap((section) => [section.heading, section.body]),
+        guide.tip,
+      ].join(" "),
+    );
+    return terms.every((term) => body.includes(term));
+  });
 
   return (
     <div className="grid gap-4">
@@ -109,11 +112,13 @@ export function Documentation({ locale }: { locale: FeedLocale }) {
         </p>
       ) : (
         <InsetGroup className="divide-y divide-[var(--divider-subtle)]">
-          {rows.map(({ slug, Icon, title, steps }) => {
-            const expanded = open === slug;
-            const panel = `guide-${slug}`;
+          {rows.map((guide) => {
+            const Icon = docIcons[guide.icon] ?? Link2;
+            const TipIcon = guide.caution ? CircleAlert : Lightbulb;
+            const expanded = open === guide.slug;
+            const panel = `guide-${guide.slug}`;
             return (
-              <div key={slug}>
+              <div key={guide.slug}>
                 <h2 className="m-0">
                   <button
                     type="button"
@@ -121,7 +126,7 @@ export function Documentation({ locale }: { locale: FeedLocale }) {
                     aria-controls={panel}
                     onClick={(event) => {
                       setAnimate(event.detail > 0);
-                      setOpen(expanded ? "" : slug);
+                      setOpen(expanded ? "" : guide.slug);
                     }}
                     className="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-3.5 text-left transition-colors duration-140 hover:bg-[var(--bg-elevated)]"
                   >
@@ -131,9 +136,14 @@ export function Documentation({ locale }: { locale: FeedLocale }) {
                       aria-hidden="true"
                       className={`shrink-0 ${expanded ? "text-[var(--accent-primary)]" : "text-[var(--text-muted)]"}`}
                     />
-                    <span className="min-w-0 flex-1 font-[var(--font-display)] text-[0.9375rem] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-                      {title}
-                    </span>
+                    <div className="min-w-0 flex-1">
+                      <span className="block font-[var(--font-display)] text-[0.9375rem] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+                        {guide.title}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[0.78125rem] text-[var(--text-secondary)]">
+                        {guide.description}
+                      </span>
+                    </div>
                     <ChevronDown
                       size={16}
                       strokeWidth={1.75}
@@ -162,19 +172,41 @@ export function Documentation({ locale }: { locale: FeedLocale }) {
                           ease: [0.23, 1, 0.32, 1],
                         }}
                       >
-                        <div className="grid gap-3 px-4 pt-1 pb-4 pl-11">
-                          {steps.map((step, index) => (
-                            <div key={step} className="flex items-start gap-2.5">
+                        <div className="grid gap-3.5 px-4 pt-1 pb-4 pl-11">
+                          {guide.sections.map((section, index) => (
+                            <div key={section.id} className="flex items-start gap-2.5">
                               <span className="font-tabular mt-0.5 text-[0.75rem] font-semibold text-[var(--accent-text)]">
                                 {index + 1}.
                               </span>
-                              <p className="m-0 max-w-[65ch] text-[0.875rem] leading-relaxed text-[var(--text-secondary)]">
-                                {step}
-                              </p>
+                              <div className="grid gap-0.5">
+                                <h3 className="m-0 font-[var(--font-display)] text-[0.875rem] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+                                  {section.heading}
+                                </h3>
+                                <p className="m-0 max-w-[65ch] text-[0.84375rem] leading-relaxed text-[var(--text-secondary)]">
+                                  {section.body}
+                                </p>
+                              </div>
                             </div>
                           ))}
+
+                          {guide.tip && (
+                            <div className="mt-0.5 flex items-start gap-2.5 border-l-2 border-[var(--accent-primary)] pl-3 py-0.5">
+                              <TipIcon
+                                size={15}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                                className={`mt-0.5 shrink-0 ${
+                                  guide.caution ? "text-[var(--status-warning)]" : "text-[var(--accent-primary)]"
+                                }`}
+                              />
+                              <p className="m-0 max-w-[62ch] text-[0.8125rem] leading-relaxed text-[var(--text-secondary)]">
+                                {guide.tip}
+                              </p>
+                            </div>
+                          )}
+
                           <div className="pt-1">
-                            <SiteAction href={`${base}/${slug}`}>{t("phase4.guideLink")}</SiteAction>
+                            <SiteAction href={`${base}/${guide.slug}`}>{t("phase4.guideLink")}</SiteAction>
                           </div>
                         </div>
                       </motion.div>

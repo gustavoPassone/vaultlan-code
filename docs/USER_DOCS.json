@@ -1,0 +1,524 @@
+{
+  "version": 1,
+  "categories": ["start", "daily", "help"],
+  "guides": [
+    {
+      "slug": "getting-started",
+      "category": "start",
+      "icon": "link",
+      "caution": true,
+      "locales": {
+        "en": {
+          "title": "Getting started and pairing",
+          "description": "Connect Windows and Android on the same Wi-Fi and verify both devices before sharing anything.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Use the QR code",
+              "body": "On the PC, open Pairing and generate a code. On your phone, open Connection, tap Scan PC QR code, and allow camera access when Android asks."
+            },
+            {
+              "id": "second",
+              "heading": "Pair without a camera",
+              "body": "Without a camera, choose Pair without camera. Enter the network address, port number, and six-digit PIN shown on the PC in their separate fields."
+            },
+            {
+              "id": "third",
+              "heading": "Compare the confirmation code",
+              "body": "Both devices show a six-digit confirmation code. Compare the codes and confirm on both screens only if they match. Generate a new pairing code if the old one expires."
+            }
+          ],
+          "tip": "If the six digits differ, cancel on both devices and generate a new pairing code."
+        },
+        "pt": {
+          "title": "Primeiros passos e pareamento",
+          "description": "Conecte Windows e Android no mesmo Wi-Fi e confira os dois dispositivos antes de compartilhar.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Use o QR Code",
+              "body": "No PC, abra Pareamento e gere um código. No celular, abra Conexão, toque em Escanear QR Code do PC e permita o uso da câmera quando o Android pedir."
+            },
+            {
+              "id": "second",
+              "heading": "Pareie sem câmera",
+              "body": "Para conectar sem câmera, escolha Parear sem câmera. Digite em campos separados o endereço da rede, o número da porta e o PIN de seis dígitos mostrados no PC."
+            },
+            {
+              "id": "third",
+              "heading": "Compare o código de confirmação",
+              "body": "Os dois aparelhos exibem um código de confirmação de seis dígitos. Compare os números e confirme nas duas telas apenas se forem iguais. Se o código expirar, gere outro no PC."
+            }
+          ],
+          "tip": "Se os seis dígitos forem diferentes, cancele nos dois aparelhos e gere um novo código de pareamento."
+        },
+        "es": {
+          "title": "Primeros pasos y vinculación",
+          "description": "Conecta Windows y Android en el mismo Wi-Fi y comprueba ambos dispositivos antes de compartir.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Usa el código QR",
+              "body": "En el PC, abre Vinculación y genera un código. En el teléfono, abre Conexión, toca Escanear el código QR del PC y permite el uso de la cámara cuando Android lo solicite."
+            },
+            {
+              "id": "second",
+              "heading": "Empareja sin cámara",
+              "body": "Para conectarte sin cámara, elige Vincular sin cámara. Escribe la dirección de red, el número de puerto y el PIN de seis dígitos mostrados en el PC en sus campos correspondientes."
+            },
+            {
+              "id": "third",
+              "heading": "Compara el código de confirmación",
+              "body": "Ambos dispositivos muestran un código de confirmación de seis dígitos. Compáralos y confirma en ambas pantallas solo si son idénticos. Si el código caduca, genera otro en el PC."
+            }
+          ],
+          "tip": "Si los seis dígitos no coinciden, cancela en ambos dispositivos y genera un código nuevo."
+        }
+      }
+    },
+    {
+      "slug": "notifications",
+      "category": "daily",
+      "icon": "bell",
+      "caution": false,
+      "locales": {
+        "en": {
+          "title": "Notifications and verification codes",
+          "description": "Receive alerts with real app icons, keep chat conversations grouped together, reply from Windows, and copy verification codes only when you click.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "All apps enabled by default",
+              "body": "In the phone's Settings tab, grant notification access in the permissions checklist. All your installed apps mirror notifications to the PC automatically, while system noise is filtered out. Open App filter whenever you want to silence specific apps."
+            },
+            {
+              "id": "second",
+              "heading": "Grouped conversations, icons, and quick replies",
+              "body": "Open Notifications and 2FA on the PC to see alerts with each app's icon. Chat apps like WhatsApp keep every recent message in the same conversation in chronological order instead of replacing earlier messages. Use Reply on supported chats, Dismiss to clear an alert, or Mute app to silence it on both devices."
+            },
+            {
+              "id": "third",
+              "heading": "Manual-only verification codes",
+              "body": "When a login or bank verification code arrives, VaultLAN highlights the code at the top of Notifications and 2FA and in the Windows alert with a Copy button. Your current Windows clipboard is never overwritten automatically; the code is copied only when you click Copy, and expires automatically after 90 seconds."
+            }
+          ],
+          "tip": "Silencing an app on Windows syncs with your phone filter so distracting alerts stop appearing on your PC while staying intact on your phone."
+        },
+        "pt": {
+          "title": "Notificações e códigos de verificação",
+          "description": "Receba avisos com os ícones reais dos apps, acompanhe conversas agrupadas sem perder mensagens, responda pelo Windows e copie códigos 2FA só quando clicar.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Todos os apps ativados por padrão",
+              "body": "Na aba Ajustes do celular, conceda o acesso às notificações no checklist de permissões. Todos os aplicativos instalados já enviam avisos ao PC automaticamente, filtrando ruídos técnicos do sistema. Abra Filtro de apps quando quiser desligar avisos de algum app específico."
+            },
+            {
+              "id": "second",
+              "heading": "Conversas agrupadas, ícones reais e resposta rápida",
+              "body": "Abra Notificações e 2FA no PC para ver cada aviso com o ícone oficial do aplicativo. Apps de mensagem como WhatsApp mantêm todas as mensagens recentes da mesma conversa em ordem cronológica, sem apagar mensagens anteriores. Use Responder em conversas compatíveis, Dispensar ou Silenciar app."
+            },
+            {
+              "id": "third",
+              "heading": "Códigos de verificação com cópia manual",
+              "body": "Quando chega um código de verificação do banco ou de um login, o VaultLAN destaca o código no topo de Notificações e 2FA e no aviso do Windows com um botão Copiar. Seu Ctrl+C atual nunca é substituído sozinho: o código só vai para a área de transferência quando você clica e expira após 90 segundos."
+            }
+          ],
+          "tip": "Silenciar um app no Windows também atualiza o filtro do celular, reduzindo distrações no PC sem apagar os avisos no telefone."
+        },
+        "es": {
+          "title": "Notificaciones y códigos de verificación",
+          "description": "Recibe avisos con los iconos reales de cada aplicación, conserva conversaciones agrupadas sin perder mensajes, responde desde Windows y copia códigos 2FA solo al hacer clic.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Todas las aplicaciones activas por defecto",
+              "body": "En Ajustes del teléfono, concede el acceso a notificaciones en la lista de permisos. Todas tus aplicaciones envían avisos al PC automáticamente mientras se filtra el ruido del sistema. Abre Filtro de aplicaciones cuando quieras silenciar alguna app concreta."
+            },
+            {
+              "id": "second",
+              "heading": "Conversaciones agrupadas, iconos reales y respuesta rápida",
+              "body": "Abre Notificaciones y 2FA en el PC para ver cada aviso con el icono oficial de la aplicación. Aplicaciones de mensajería como WhatsApp conservan todos los mensajes recientes de la misma conversación en orden cronológico sin borrar los anteriores. Usa Responder, Descartar o Silenciar app."
+            },
+            {
+              "id": "third",
+              "heading": "Códigos de verificación con copia manual",
+              "body": "Cuando llega un código de verificación, VaultLAN lo destaca en la parte superior de Notificaciones y 2FA y en el aviso de Windows con un botón Copiar. Tu portapapeles nunca se sobrescribe solo: el código se copia únicamente cuando haces clic y caduca tras 90 segundos."
+            }
+          ],
+          "tip": "Silenciar una aplicación en Windows también se sincroniza con el filtro del teléfono para reducir distracciones en el PC sin perder tus avisos en el móvil."
+        }
+      }
+    },
+    {
+      "slug": "clipboard-and-links",
+      "category": "daily",
+      "icon": "clipboard",
+      "caution": false,
+      "locales": {
+        "en": {
+          "title": "Clipboard and quick links",
+          "description": "Send a snippet of text or open a link on the other device in one tap.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Share copied text",
+              "body": "Copy text and choose Send copied text on your phone or Send clipboard to phone on the PC, then paste on the other device. To sync automatically, enable automatic clipboard sync in Settings on both devices and keep the phone app open."
+            },
+            {
+              "id": "second",
+              "heading": "Send a link",
+              "body": "On Android, share any web link, choose VaultLAN and confirm Send to open it directly in your PC browser. To send a link the other way, paste it into the quick link field on the PC dashboard."
+            },
+            {
+              "id": "third",
+              "heading": "Protect sensitive clipboard items",
+              "body": "VaultLAN automatically skips clipboard entries that Android or your password manager marks as sensitive, so private passwords stay on your device."
+            }
+          ],
+          "tip": "Use the manual send buttons whenever you want complete control over what crosses between devices."
+        },
+        "pt": {
+          "title": "Área de transferência e links rápidos",
+          "description": "Envie um trecho de texto ou abra um link no outro aparelho com um toque.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Compartilhe texto copiado",
+              "body": "Copie um texto e escolha Enviar texto copiado no celular ou Enviar área de transferência para o celular no PC. Depois, cole no outro aparelho. Para sincronizar automaticamente, ative a opção nos ajustes dos dois aparelhos e mantenha o app aberto no celular."
+            },
+            {
+              "id": "second",
+              "heading": "Envie um link",
+              "body": "No Android, compartilhe qualquer link, escolha VaultLAN e confirme Enviar para abrir direto no navegador do PC. Para enviar no sentido contrário, use o campo de link no Dashboard do PC."
+            },
+            {
+              "id": "third",
+              "heading": "Proteja itens sensíveis",
+              "body": "O celular ignora automaticamente itens que o Android ou seu gerenciador de senhas marca como sensíveis, mantendo senhas privadas fora da sincronização."
+            }
+          ],
+          "tip": "Use os botões de envio manual sempre que quiser escolher exatamente o que vai para o outro aparelho."
+        },
+        "es": {
+          "title": "Portapapeles y enlaces rápidos",
+          "description": "Envía un fragmento de texto o abre un enlace en el otro dispositivo con un toque.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Comparte texto copiado",
+              "body": "Copia un texto y elige Enviar texto copiado en el teléfono o Enviar portapapeles al teléfono en el PC, luego pégalo en el otro dispositivo. Para la sincronización automática, actívala en los ajustes de ambos dispositivos y mantén abierta la aplicación móvil."
+            },
+            {
+              "id": "second",
+              "heading": "Envía un enlace",
+              "body": "En Android, comparte cualquier enlace, elige VaultLAN y confirma Enviar para abrirlo directamente en el navegador del PC. En sentido contrario, usa el campo de enlaces del panel del PC."
+            },
+            {
+              "id": "third",
+              "heading": "Protege los elementos sensibles",
+              "body": "El teléfono omite automáticamente los elementos que Android o tu gestor de contraseñas marca como sensibles."
+            }
+          ],
+          "tip": "Usa los botones de envío manual cuando quieras elegir exactamente qué llega al otro dispositivo."
+        }
+      }
+    },
+    {
+      "slug": "file-transfer",
+      "category": "daily",
+      "icon": "file-up",
+      "caution": false,
+      "locales": {
+        "en": {
+          "title": "Wireless file transfer",
+          "description": "Move photos, videos, documents, and large files directly over your Wi-Fi without compression.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Send a file",
+              "body": "Drag any file onto Transfers in the PC dashboard, or choose Select file. On your phone, tap Send file to send photos or documents to the PC, or use Android's Share menu from another app and choose VaultLAN."
+            },
+            {
+              "id": "second",
+              "heading": "Find received files",
+              "body": "Find received files in Downloads/VaultLAN. You can change the receiving folder on the PC under Settings. Every file keeps its original resolution and is checked for integrity before finishing."
+            },
+            {
+              "id": "third",
+              "heading": "Resume after a connection drop",
+              "body": "If Wi-Fi drops briefly, reconnect the same devices within ten minutes to resume automatically from where the transfer paused. Cancel a transfer at any time if you no longer need it."
+            }
+          ],
+          "tip": "Keep the original file in place until the receiving device confirms that the transfer is complete."
+        },
+        "pt": {
+          "title": "Transferência de arquivos sem cabos",
+          "description": "Envie fotos, vídeos, documentos e arquivos pesados diretamente pelo Wi-Fi sem compressão.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Envie um arquivo",
+              "body": "Arraste qualquer arquivo para Transferências no Dashboard do PC ou escolha Selecionar arquivo. No celular, toque em Enviar arquivo ou compartilhe fotos e PDFs de outro app escolhendo o VaultLAN."
+            },
+            {
+              "id": "second",
+              "heading": "Encontre arquivos recebidos",
+              "body": "Encontre os arquivos recebidos em Downloads/VaultLAN. Você pode mudar a pasta de recebimento no PC em Configurações. Cada arquivo preserva a qualidade original e passa por verificação de integridade antes de finalizar."
+            },
+            {
+              "id": "third",
+              "heading": "Retome após perder a conexão",
+              "body": "Se o Wi-Fi cair por um instante, reconecte os mesmos aparelhos em até dez minutos para retomar de onde parou. Cancele a transferência quando quiser se não precisar mais do arquivo."
+            }
+          ],
+          "tip": "Mantenha o arquivo original no lugar até o aparelho de destino confirmar que o envio terminou."
+        },
+        "es": {
+          "title": "Transferencia de archivos sin cables",
+          "description": "Envía fotos, vídeos, documentos y archivos grandes directamente por Wi-Fi sin compresión.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Envía un archivo",
+              "body": "Arrastra un archivo a Transferencias en el panel del PC o elige Seleccionar archivo. En el teléfono, toca Enviar archivo o comparte fotos y PDF desde otra aplicación eligiendo VaultLAN."
+            },
+            {
+              "id": "second",
+              "heading": "Encuentra los archivos recibidos",
+              "body": "Encuentra los archivos recibidos en Downloads/VaultLAN. Puedes cambiar la carpeta del PC en Ajustes. Cada archivo conserva su calidad original y se verifica su integridad antes de completarse."
+            },
+            {
+              "id": "third",
+              "heading": "Reanuda tras un corte",
+              "body": "Si el Wi-Fi falla un momento, vuelve a conectar los mismos dispositivos en un plazo de diez minutos para continuar exactamente donde quedó. Puedes cancelar el envío en cualquier momento."
+            }
+          ],
+          "tip": "Mantén el archivo original en su lugar hasta que el receptor confirme que la transferencia terminó."
+        }
+      }
+    },
+    {
+      "slug": "media-and-remote",
+      "category": "daily",
+      "icon": "radio",
+      "caution": false,
+      "locales": {
+        "en": {
+          "title": "Media, trackpad and shortcuts",
+          "description": "Control PC playback, volume, mouse, keyboard, and presentation slides right from Android.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Control playback and volume",
+              "body": "Use the PC media player on the Connection tab of your phone to pause, switch tracks, mute audio, or adjust Windows volume smoothly from across the room."
+            },
+            {
+              "id": "second",
+              "heading": "Use the trackpad and keyboard right away",
+              "body": "Allow remote control is enabled by default on the PC so Trackpad and Shortcuts work immediately after connecting. Open Trackpad on your phone to drag with one finger to move, tap to click, tap with two fingers to right-click, drag with two fingers to scroll, or open Keyboard to type on your PC."
+            },
+            {
+              "id": "third",
+              "heading": "Advance slides and trigger quick shortcuts",
+              "body": "Open the Shortcuts tab to advance or go back during presentations, mute your microphone, take a screenshot, open the calculator, or lock your PC with one tap."
+            }
+          ],
+          "tip": "Remote control is enabled by default for convenience, and you can turn it off or back on at any time from Dashboard > Device controls > Allow remote control on the PC."
+        },
+        "pt": {
+          "title": "Controle de mídia, trackpad e atalhos",
+          "description": "Controle reprodução, volume, mouse, teclado e slides de apresentações do PC direto pelo Android.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Controle a reprodução e o volume",
+              "body": "Use o Player de mídia do PC na aba Conexão do celular para pausar, trocar de faixa, silenciar o áudio ou ajustar o volume do Windows com suavidade à distância."
+            },
+            {
+              "id": "second",
+              "heading": "Use trackpad e teclado imediatamente",
+              "body": "A opção Permitir controle remoto já vem ativada por padrão no PC para que o Trackpad e os Atalhos funcionem assim que você conectar. Abra Trackpad no celular para mover com um dedo, tocar para clicar, tocar com dois dedos para clique direito, arrastar com dois dedos para rolar ou abrir o Teclado para digitar no PC."
+            },
+            {
+              "id": "third",
+              "heading": "Avance slides e dispare atalhos rápidos",
+              "body": "Abra a aba Atalhos no celular para avançar ou voltar slides em apresentações, silenciar o microfone, capturar a tela, abrir a calculadora ou bloquear o PC com um toque."
+            }
+          ],
+          "tip": "O controle remoto já vem ativo por padrão para uso imediato e pode ser desligado ou reativado quando quiser em Dashboard > Controles do aparelho > Permitir controle remoto no PC."
+        },
+        "es": {
+          "title": "Multimedia, panel táctil y atajos",
+          "description": "Controla la reproducción, el volumen, el ratón, el teclado y las diapositivas del PC directamente desde Android.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Controla la reproducción y el volumen",
+              "body": "Usa el reproductor del PC en la pestaña Conexión del teléfono para pausar, cambiar de pista, silenciar el audio o ajustar el volumen de Windows a distancia."
+            },
+            {
+              "id": "second",
+              "heading": "Usa el panel táctil y el teclado al instante",
+              "body": "Permitir control remoto viene activado por defecto en el PC para que el panel táctil y los atajos funcionen en cuanto te conectas. Arrastra con un dedo para mover el cursor, toca para hacer clic, toca con dos dedos para clic derecho, arrastra con dos dedos para desplazarte o abre el Teclado para escribir en el PC."
+            },
+            {
+              "id": "third",
+              "heading": "Avanza diapositivas y usa atajos rápidos",
+              "body": "Abre la pestaña Atajos para pasar diapositivas en tus presentaciones, silenciar el micrófono, hacer capturas de pantalla, abrir la calculadora o bloquear el PC con un toque."
+            }
+          ],
+          "tip": "El control remoto viene activado por defecto para empezar sin fricción, y puedes desactivarlo o volver a activarlo cuando quieras en Panel > Controles del dispositivo > Permitir control remoto en el PC."
+        }
+      }
+    },
+    {
+      "slug": "privacy-and-security",
+      "category": "help",
+      "icon": "shield",
+      "caution": true,
+      "locales": {
+        "en": {
+          "title": "Privacy and automatic lock",
+          "description": "Manage paired devices, approve unfamiliar Wi-Fi networks with biometrics, and set up automatic PC screen lock.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Manage paired devices",
+              "body": "VaultLAN connects directly over your local Wi-Fi with encryption and requires no account. To remove an old phone, revoke access under Settings > Security on the PC. You can also revoke a saved PC from your phone."
+            },
+            {
+              "id": "second",
+              "heading": "Approve a new Wi-Fi network",
+              "body": "Whenever you join a new Wi-Fi network, your phone asks for your fingerprint or screen-lock code before trusting that network and reconnecting to your saved PC."
+            },
+            {
+              "id": "third",
+              "heading": "Lock your PC or find your phone",
+              "body": "Enable proximity lock in PC Settings and choose a grace delay so Windows warns you and locks automatically after an unexpected disconnect. Use Find phone on the PC dashboard to play an alarm you can stop on either device."
+            }
+          ],
+          "tip": "Only approve a new Wi-Fi network if you recognize it. On shared or guest networks, check whether you can switch to a private network instead."
+        },
+        "pt": {
+          "title": "Privacidade e bloqueio automático",
+          "description": "Gerencie dispositivos pareados, autorize novas redes Wi-Fi com biometria e configure o bloqueio automático da tela.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Gerencie os dispositivos pareados",
+              "body": "O VaultLAN usa uma conexão direta e criptografada pela sua rede Wi-Fi sem exigir conta. Para remover um celular antigo, revogue o acesso em Configurações > Segurança no PC. Você também pode revogar um PC salvo pelo celular."
+            },
+            {
+              "id": "second",
+              "heading": "Autorize uma rede Wi-Fi nova",
+              "body": "Sempre que você entra em uma rede Wi-Fi nova, o celular pede sua biometria ou o código de desbloqueio da tela antes de confiar nessa rede e reconectar ao PC salvo."
+            },
+            {
+              "id": "third",
+              "heading": "Bloqueie o PC ou encontre o celular",
+              "body": "Ative o bloqueio por proximidade nas Configurações do PC e escolha o tempo de espera. O Windows avisa antes de bloquear após uma desconexão inesperada. Use Encontrar celular no Dashboard para tocar um alarme que pode ser parado nos dois aparelhos."
+            }
+          ],
+          "tip": "Autorize uma rede nova somente se você a reconhecer. Em redes compartilhadas ou de visitantes, dê preferência a uma rede privada."
+        },
+        "es": {
+          "title": "Privacidad y bloqueo automático",
+          "description": "Gestiona dispositivos emparejados, autoriza redes Wi-Fi nuevas con biometría y configura el bloqueo automático de pantalla.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Gestiona los dispositivos emparejados",
+              "body": "VaultLAN establece una conexión directa y cifrada en tu red local sin necesidad de cuenta. Para quitar un teléfono antiguo, revoca su acceso en Ajustes > Seguridad en el PC. También puedes revocar un PC guardado desde el teléfono."
+            },
+            {
+              "id": "second",
+              "heading": "Autoriza una red Wi-Fi nueva",
+              "body": "Al entrar en una red Wi-Fi nueva, el teléfono pide tu huella o el código de desbloqueo de pantalla antes de confiar en ella y reconectar con tu PC."
+            },
+            {
+              "id": "third",
+              "heading": "Bloquea el PC o encuentra el móvil",
+              "body": "Activa el bloqueo por proximidad en los ajustes del PC y elige el tiempo de espera. Windows avisa antes de bloquearse tras una caída inesperada. Usa Encontrar teléfono en el panel para hacer sonar una alarma que puedes detener en ambos dispositivos."
+            }
+          ],
+          "tip": "Autoriza una red nueva solo si la reconoces. En redes compartidas o de invitados, comprueba si puedes usar una red privada."
+        }
+      }
+    },
+    {
+      "slug": "troubleshooting",
+      "category": "help",
+      "icon": "wrench",
+      "caution": true,
+      "locales": {
+        "en": {
+          "title": "Troubleshooting",
+          "description": "Check your Wi-Fi network, Windows Firewall, and Android battery settings if devices cannot connect.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Check the Wi-Fi connection",
+              "body": "Connect both devices to the same Wi-Fi network. If you are on a guest network, switch to the main private network. Make sure Windows Firewall allows VaultLAN on private networks, and pause mobile data briefly if your phone keeps switching to 4G or 5G."
+            },
+            {
+              "id": "second",
+              "heading": "Keep VaultLAN active on Android",
+              "body": "If the connection drops in the background, set VaultLAN battery usage to Unrestricted in Android Settings. On Samsung phones, remove VaultLAN from Sleeping apps. On Xiaomi or Motorola, enable background activity in battery settings."
+            },
+            {
+              "id": "third",
+              "heading": "Understand shared network limits",
+              "body": "Office, campus, and hotel Wi-Fi networks often isolate devices from one another for security. Ask the network administrator if local device communication is permitted, or test on a private router or personal hotspot."
+            }
+          ],
+          "tip": "Limit Windows Firewall permission for VaultLAN to private networks you trust."
+        },
+        "pt": {
+          "title": "Solução de problemas comuns",
+          "description": "Confira o Wi-Fi, o Firewall do Windows e os ajustes de bateria do Android se os aparelhos não se conectarem.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Confira a conexão Wi-Fi",
+              "body": "Conecte os dois aparelhos à mesma rede Wi-Fi. Se estiver na rede de visitantes, troque para a rede privada principal. Verifique se o Firewall do Windows permite o VaultLAN na rede privada e pause os dados móveis durante o teste caso o celular fique alternando para 4G ou 5G."
+            },
+            {
+              "id": "second",
+              "heading": "Mantenha o VaultLAN ativo no Android",
+              "body": "Se a conexão cair em segundo plano, coloque o uso de bateria do VaultLAN como Irrestrito nos Ajustes do Android. Em aparelhos Samsung, remova o VaultLAN de Aplicativos em suspensão. Em Xiaomi ou Motorola, permita atividade em segundo plano nos ajustes de bateria."
+            },
+            {
+              "id": "third",
+              "heading": "Entenda os limites das redes compartilhadas",
+              "body": "Redes de empresas, faculdades e hotéis costumam isolar os aparelhos entre si por segurança. Confirme com o administrador se a comunicação local é permitida ou teste em uma rede privada sob seu controle."
+            }
+          ],
+          "tip": "Limite a permissão do VaultLAN no Firewall do Windows apenas às redes privadas em que você confia."
+        },
+        "es": {
+          "title": "Solución de problemas frecuentes",
+          "description": "Comprueba el Wi-Fi, el firewall de Windows y la batería de Android si los equipos no se conectan.",
+          "sections": [
+            {
+              "id": "first",
+              "heading": "Comprueba la conexión Wi-Fi",
+              "body": "Conecta ambos dispositivos a la misma red Wi-Fi. Si usas la red de invitados, cambia a la red privada principal. Revisa que el Firewall de Windows permita VaultLAN en tu red privada y pausa los datos móviles durante la prueba si el móvil salta a 4G o 5G."
+            },
+            {
+              "id": "second",
+              "heading": "Mantén VaultLAN activo en Android",
+              "body": "Si la aplicación se desconecta en segundo plano, configura la batería de VaultLAN como Sin restricciones en Ajustes de Android. En Samsung, quita VaultLAN de Aplicaciones suspendidas. En Xiaomi o Motorola, permite la actividad en segundo plano."
+            },
+            {
+              "id": "third",
+              "heading": "Entiende los límites de las redes compartidas",
+              "body": "Las redes de oficinas, universidades y hoteles suelen aislar los dispositivos entre sí. Consulta con el administrador si está permitida la comunicación local o prueba en una red privada bajo tu control."
+            }
+          ],
+          "tip": "Limita el permiso de VaultLAN en el firewall de Windows únicamente a redes privadas de confianza."
+        }
+      }
+    }
+  ]
+}

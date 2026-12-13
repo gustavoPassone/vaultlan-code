@@ -9,6 +9,7 @@ Read this file completely before writing or modifying any code. Every rule here 
 ## 1. Monorepo Architecture
 - `docs/PROTOCOL_SPEC.md`: Single source of truth for PC <-> Android communication. NEVER deviate from message types, field names, or security flows defined there. Update the spec first if a protocol change is required.
 - `docs/DESIGN_SYSTEM.md`: Single source of truth for brand identity, typography, palette, spacing, and motion tokens across Desktop, Android, and Web.
+- `docs/USER_DOCS.json`: Single source of truth for all public user documentation across Web (`/docs`), Desktop (offline Documentation tab), and Android (offline Docs tab via Gradle `syncUserDocs`).
 - `apps/desktop`: Windows 10/11 desktop app built with **Tauri v2** (Rust backend + React 19 + TypeScript + Tailwind CSS v4 frontend).
 - `apps/android`: Native Android app built with **Kotlin + Jetpack Compose (Material 3)** targeting minSdk 26, targetSdk 35.
 - `apps/web`: Marketing landing page, public documentation, SEO blog, and `/studio` admin CMS built with **Next.js (App Router) + TypeScript + Tailwind CSS v4**, deployed via `@opennextjs/cloudflare` using **Cloudflare D1** (SQLite) and **Cloudflare R2** (media storage).
@@ -36,6 +37,8 @@ Read this file completely before writing or modifying any code. Every rule here 
    - `apps/web`: `next-intl` with localized routes (`/en`, `/pt`, `/es`) and proper `hreflang` + `canonical` SEO metadata.
 6. **Public Documentation Security Rule:**
    - The in-app Documentation screen and `/docs` web pages are consumer-facing user guides ONLY. NEVER expose internal code architecture, programming languages, library names, TCP ports, JSON schemas, crypto primitives implementation details, or database/hosting internals in user-facing documentation.
+7. **Single Source of Truth de Documentação (`docs/USER_DOCS.json`):**
+   - `docs/USER_DOCS.json` é o único arquivo mestre da documentação pública para Web, Desktop e Android. SEMPRE que adicionar, remover, renomear ou mudar o fluxo de qualquer funcionalidade, atualize `docs/USER_DOCS.json` na mesma tarefa (mantendo zero termos técnicos internos e zero emojis).
 
 ---
 

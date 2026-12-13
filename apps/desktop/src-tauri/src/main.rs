@@ -6,6 +6,7 @@ mod lan;
 mod media;
 mod preferences;
 mod tray;
+mod win_toast;
 
 use std::{process::ExitCode, sync::Arc};
 
@@ -54,6 +55,8 @@ fn run() -> tauri::Result<()> {
             commands::clear_notification_history,
             commands::set_app_muted,
             commands::act_on_notification,
+            commands::copy_two_fa_code,
+            commands::dismiss_two_fa_code,
             commands::transfer_list,
             commands::transfer_pick,
             commands::transfer_send,
@@ -68,6 +71,7 @@ fn run() -> tauri::Result<()> {
             commands::toggle_phone_ring,
         ])
         .setup(|app| {
+            win_toast::initialize(app.handle());
             app.manage(tray::install(app.handle())?);
             app.manage(blog::Blog::new(app.handle())?);
             app.manage(preferences::Preferences::new(app.handle())?);

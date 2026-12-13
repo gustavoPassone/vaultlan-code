@@ -2,7 +2,6 @@ use std::{sync::Arc, time::Duration};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_notification::NotificationExt;
 use tokio::{
     sync::Mutex,
     time::{Instant, sleep},
@@ -22,12 +21,14 @@ use super::{
 struct Settings {
     auto_lock: bool,
     grace: u64,
+    remote_control_enabled: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
         Self {
             auto_lock: false,
             grace: 60,
+            remote_control_enabled: true,
         }
     }
 }
@@ -41,7 +42,6 @@ pub struct ControlsView {
     ringing: bool,
 }
 
-#[derive(Default)]
 struct State {
     settings: Settings,
     session: Option<Uuid>,
@@ -50,6 +50,21 @@ struct State {
     lock_timer: Option<CancellationToken>,
     ring_timer: Option<CancellationToken>,
     input_window: Option<(Instant, u16)>,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        let settings = Settings::default();
+        Self {
+            input: settings.remote_control_enabled,
+            settings,
+            session: None,
+            ringing: false,
+            lock_timer: None,
+            ring_timer: None,
+            input_window: None,
+        }
+    }
 }
 
 impl State {
@@ -105,17 +120,24 @@ impl Controls {
     }
 
     pub async fn load(&self) {
+        let mut state = self.state.lock().await;
         if let Ok(path) = self.path()
             && let Ok(data) = tokio::fs::read(path).await
             && let Ok(settings) = serde_json::from_slice::<Settings>(&data)
             && valid_grace(settings.grace)
         {
-            self.state.lock().await.settings = settings;
+            state.settings = settings;
+            state.input = settings.remote_control_enabled;
         }
+        self.changed(&state);
     }
 
     pub async fn view(&self) -> ControlsView {
         self.state.lock().await.view()
+    }
+
+    pub async fn input_enabled(&self) -> bool {
+        self.state.lock().await.input
     }
 
     pub async fn settings(&self, auto_lock: bool, grace: u64) -> CommandResult<()> {
@@ -123,7 +145,11 @@ impl Controls {
             return Err(CommandError::InvalidAction);
         }
         let mut state = self.state.lock().await;
-        let next = Settings { auto_lock, grace };
+        let next = Settings {
+            auto_lock,
+            grace,
+            remote_control_enabled: state.settings.remote_control_enabled,
+        };
         storage::write_json(&self.path()?, &next)
             .await
             .map_err(|_| CommandError::StorageFailed)?;
@@ -138,7 +164,7 @@ impl Controls {
     pub async fn connected(&self, session: Uuid) {
         let mut state = self.state.lock().await;
         state.session = Some(session);
-        state.input = false;
+        state.input = state.settings.remote_control_enabled;
         state.input_window = None;
         state.ringing = false;
         if let Some(timer) = state.lock_timer.take() {
@@ -156,7 +182,7 @@ impl Controls {
             return;
         }
         state.session = None;
-        state.input = false;
+        state.input = state.settings.remote_control_enabled;
         state.input_window = None;
         state.ringing = false;
         if let Some(timer) = state.ring_timer.take() {
@@ -181,15 +207,7 @@ impl Controls {
                 .try_state::<crate::tray::TrayMenu>()
                 .and_then(|tray| tray.lock_warning())
             {
-                let notify = app.clone();
-                tauri::async_runtime::spawn_blocking(move || {
-                    let _ = notify
-                        .notification()
-                        .builder()
-                        .title(notify.package_info().name.clone())
-                        .body(text)
-                        .show();
-                });
+                crate::win_toast::show_toast(&app, app.package_info().name.clone(), text);
             }
             if !wait(&timer, 15).await {
                 return;
@@ -210,6 +228,12 @@ impl Controls {
             if state.session != Some(session) {
                 return Err(CommandError::SessionEnded);
             }
+            let mut next = state.settings;
+            next.remote_control_enabled = enabled;
+            storage::write_json(&self.path()?, &next)
+                .await
+                .map_err(|_| CommandError::StorageFailed)?;
+            state.settings = next;
             state.input = enabled;
             self.changed(&state);
         }

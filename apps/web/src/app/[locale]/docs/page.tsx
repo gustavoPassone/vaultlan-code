@@ -24,12 +24,19 @@ export default async function Docs({ params }: PageProps<"/[locale]/docs">) {
   return <SiteShell locale={locale} path={path}>
     <div className="site-frame page-stack">
       <header className="page-heading"><h1>{t("title")}</h1><p>{t("description")}</p></header>
-      <DocsSearch locale={locale} guides={guides.map((guide) => ({
-        ...guide,
-        title: t("guides." + guide.slug + ".title"),
-        description: t("guides." + guide.slug + ".description"),
-        text: (t.raw("guides." + guide.slug + ".steps") as string[]).join(" ") + " " + t("guides." + guide.slug + ".tip"),
-      }))} />
+      <DocsSearch locale={locale} guides={guides.map((guide) => {
+        const content = guide.locales[locale] ?? guide.locales.en;
+        return {
+          slug: guide.slug,
+          category: guide.category,
+          title: content.title,
+          description: content.description,
+          text:
+            content.sections.map((section) => `${section.heading} ${section.body}`).join(" ") +
+            " " +
+            content.tip,
+        };
+      })} />
     </div>
   </SiteShell>;
 }

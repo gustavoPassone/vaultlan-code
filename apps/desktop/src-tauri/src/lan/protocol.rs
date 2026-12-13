@@ -57,6 +57,7 @@ pub enum Message {
     DeviceStatus(DeviceStatus),
     NotificationPost(NotificationPost),
     NotificationAction(NotificationAction),
+    TwoFaDetected(TwoFaDetected),
     ClipboardSync(ClipboardText),
     OpenUrl {
         url: String,
@@ -260,14 +261,40 @@ pub enum Macro {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ChatMessage {
+    pub sender: String,
+    pub text: String,
+    pub ts: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct NotificationPost {
     pub notif_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message_id: Option<String>,
     pub app_package: String,
     pub app_name: String,
     pub title: String,
     pub body: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub messages: Vec<ChatMessage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_icon_base64: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_icon_mime: Option<String>,
     pub is_silent: bool,
     pub can_reply: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TwoFaDetected {
+    pub code: String,
+    pub sender: String,
+    pub app_name: String,
+    pub app_package: String,
+    pub expires_at: u64,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -277,6 +304,8 @@ pub struct NotificationAction {
     pub action: Action,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reply_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_package: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
@@ -284,6 +313,8 @@ pub struct NotificationAction {
 pub enum Action {
     Dismiss,
     Reply,
+    MuteApp,
+    UnmuteApp,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

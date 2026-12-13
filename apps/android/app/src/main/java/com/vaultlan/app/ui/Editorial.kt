@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.HapticFeedbackConstants
-import androidx.annotation.ArrayRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -44,6 +43,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,7 +58,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -72,6 +71,7 @@ import com.vaultlan.app.R
 import com.vaultlan.app.blog.BlogPost
 import com.vaultlan.app.blog.BlogView
 import com.vaultlan.app.blog.siteUrl
+import com.vaultlan.app.docs.UserDocsRepository
 import com.vaultlan.app.ui.components.LocalVaultToast
 import com.vaultlan.app.ui.components.VaultButton
 import com.vaultlan.app.ui.components.VaultButtonVariant
@@ -89,22 +89,17 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-private data class Guide(
-    val slug: String,
-    @get:StringRes val title: Int,
-    @get:ArrayRes val steps: Int,
-    @get:DrawableRes val icon: Int,
-)
-
-private val guides = listOf(
-    Guide("getting-started", R.string.guide_getting_started_title, R.array.guide_getting_started_steps, R.drawable.ic_link),
-    Guide("notifications", R.string.guide_notifications_title, R.array.guide_notifications_steps, R.drawable.ic_book_open),
-    Guide("clipboard-and-links", R.string.guide_clipboard_and_links_title, R.array.guide_clipboard_and_links_steps, R.drawable.ic_vault_clipboard),
-    Guide("file-transfer", R.string.guide_file_transfer_title, R.array.guide_file_transfer_steps, R.drawable.ic_phase4_file),
-    Guide("media-and-remote", R.string.guide_media_and_remote_title, R.array.guide_media_and_remote_steps, R.drawable.ic_command),
-    Guide("privacy-and-security", R.string.guide_privacy_and_security_title, R.array.guide_privacy_and_security_steps, R.drawable.ic_phase_lock),
-    Guide("troubleshooting", R.string.guide_troubleshooting_title, R.array.guide_troubleshooting_steps, R.drawable.ic_settings),
-)
+@DrawableRes
+private fun docIconRes(icon: String): Int = when (icon) {
+    "link" -> R.drawable.ic_link
+    "bell" -> R.drawable.ic_book_open
+    "clipboard" -> R.drawable.ic_vault_clipboard
+    "file-up" -> R.drawable.ic_phase4_file
+    "radio" -> R.drawable.ic_command
+    "shield" -> R.drawable.ic_phase_lock
+    "wrench" -> R.drawable.ic_settings
+    else -> R.drawable.ic_book_open
+}
 
 private enum class Filter(@get:StringRes val label: Int) {
     All(R.string.phase4_all),
@@ -235,10 +230,9 @@ private fun SegmentedTab(
     }
 }
 
-private data class LocalGuide(val guide: Guide, val title: String, val steps: List<String>)
-
 @Composable
 private fun Guides(language: String, modifier: Modifier) {
+    val context = LocalContext.current
     val colors = VaultTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
     var opened by rememberSaveable { mutableStateOf<String?>("getting-started") }
@@ -246,12 +240,26 @@ private fun Guides(language: String, modifier: Modifier) {
     val focus = LocalFocusManager.current
     val view = LocalView.current
 
+    val allGuides = remember(context, language) {
+        UserDocsRepository.loadGuides(context, language)
+    }
     val terms = loose(query).trim().split(Regex("\\s+")).filter(String::isNotBlank)
-    val rows = guides.map { LocalGuide(it, stringResource(it.title), stringArrayResource(it.steps).toList()) }
-        .filter { guide ->
-            val text = loose((listOf(guide.title) + guide.steps).joinToString(" "))
-            terms.all(text::contains)
+    val rows = remember(allGuides, terms) {
+        allGuides.filter { guide ->
+            val searchable = loose(
+                buildList {
+                    add(guide.title)
+                    add(guide.description)
+                    guide.sections.forEach {
+                        add(it.heading)
+                        add(it.body)
+                    }
+                    add(guide.tip)
+                }.joinToString(" "),
+            )
+            terms.all(searchable::contains)
         }
+    }
     val base = "https://vaultlan.com/$language/docs"
 
     LazyColumn(
@@ -279,14 +287,14 @@ private fun Guides(language: String, modifier: Modifier) {
             }
         } else {
             item {
-                // Single continuous grouped accordion (zero card-per-guide soup)
+                // Single continuous grouped accordion powered by master docs/USER_DOCS.json
                 VaultGroupedList {
                     rows.forEachIndexed { idx, row ->
-                        val expanded = opened == row.guide.slug
+                        val expanded = opened == row.slug
                         val chevronRotation by animateFloatAsState(
                             targetValue = if (expanded) 180f else 0f,
                             animationSpec = tween(180, easing = VaultEaseOut),
-                            label = "guide_chevron_${row.guide.slug}",
+                            label = "guide_chevron_${row.slug}",
                         )
                         if (idx > 0) {
                             VaultGroupedDivider(startIndent = 16.dp)
@@ -300,24 +308,38 @@ private fun Guides(language: String, modifier: Modifier) {
                                         focus.clearFocus()
                                         keyboard?.hide()
                                         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                        opened = if (expanded) null else row.guide.slug
+                                        opened = if (expanded) null else row.slug
                                     }
                                     .padding(horizontal = 16.dp, vertical = 14.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    painter = painterResource(row.guide.icon),
+                                    painter = painterResource(docIconRes(row.icon)),
                                     contentDescription = null,
                                     tint = if (expanded) colors.accent else colors.textMuted,
                                     modifier = Modifier.size(19.dp),
                                 )
-                                Text(
-                                    text = row.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.weight(1f).semantics { heading() },
-                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = row.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = colors.textPrimary,
+                                        modifier = Modifier.semantics { heading() },
+                                    )
+                                    if (row.description.isNotBlank()) {
+                                        Text(
+                                            text = row.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.textSecondary,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
                                 Icon(
                                     painter = painterResource(R.drawable.ic_phase4_chevron),
                                     contentDescription = stringResource(
@@ -335,9 +357,9 @@ private fun Guides(language: String, modifier: Modifier) {
                             ) {
                                 Column(
                                     modifier = Modifier.padding(start = 47.dp, end = 16.dp, bottom = 16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    row.steps.forEachIndexed { stepIdx, step ->
+                                    row.sections.forEachIndexed { stepIdx, section ->
                                         Row(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.Top,
@@ -347,15 +369,54 @@ private fun Guides(language: String, modifier: Modifier) {
                                                 style = VaultMonoStyle.copy(fontSize = 12.5.sp),
                                                 color = colors.accentText,
                                             )
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(3.dp),
+                                            ) {
+                                                if (section.heading.isNotBlank()) {
+                                                    Text(
+                                                        text = section.heading,
+                                                        style = MaterialTheme.typography.labelLarge.copy(
+                                                            fontWeight = FontWeight.SemiBold,
+                                                        ),
+                                                        color = colors.textPrimary,
+                                                    )
+                                                }
+                                                Text(
+                                                    text = section.body,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = colors.textSecondary,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (row.tip.isNotBlank()) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(if (row.caution) colors.warningSubtle else colors.accentSubtle)
+                                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.Top,
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(
+                                                    if (row.caution) R.drawable.ic_vault_alert else R.drawable.ic_vault_shield_check,
+                                                ),
+                                                contentDescription = null,
+                                                tint = if (row.caution) colors.warning else colors.accent,
+                                                modifier = Modifier.padding(top = 2.dp).size(14.dp),
+                                            )
                                             Text(
-                                                text = step,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = colors.textSecondary,
+                                                text = row.tip,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colors.textPrimary,
                                                 modifier = Modifier.weight(1f),
                                             )
                                         }
                                     }
-                                    SiteLinkRow("$base/${row.guide.slug}", R.string.phase4_guide_link)
+                                    SiteLinkRow("$base/${row.slug}", R.string.phase4_guide_link)
                                 }
                             }
                         }
