@@ -1,6 +1,14 @@
 package com.vaultlan.app.ui
 
+import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,20 +20,23 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,13 +44,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,16 +63,24 @@ import com.vaultlan.app.R
 import com.vaultlan.app.blog.BlogViewModel
 import com.vaultlan.app.blog.feedLanguages
 import com.vaultlan.app.network.LanPhase
+import com.vaultlan.app.transfer.TransferRow
+import com.vaultlan.app.transfer.TransferRules
+import com.vaultlan.app.transfer.TransferStage
 import com.vaultlan.app.ui.components.LocalVaultToast
 import com.vaultlan.app.ui.components.VaultBadge
 import com.vaultlan.app.ui.components.VaultBadgeTone
 import com.vaultlan.app.ui.components.VaultBottomBar
+import com.vaultlan.app.ui.components.VaultEaseOut
+import com.vaultlan.app.ui.components.VaultProgressBar
 import com.vaultlan.app.ui.components.VaultToastController
 import com.vaultlan.app.ui.components.VaultToastHost
 import com.vaultlan.app.ui.connection.ConnectionScreen
 import com.vaultlan.app.ui.connection.ConnectionViewModel
+import com.vaultlan.app.ui.theme.VaultMonoStyle
 import com.vaultlan.app.ui.theme.VaultTheme
 import com.vaultlan.app.ui.theme.VaultWordmarkStyle
+import kotlinx.coroutines.delay
+import java.util.UUID
 
 @Composable
 internal fun VaultLanApp(
@@ -70,6 +93,7 @@ internal fun VaultLanApp(
     val selected by viewModel.destination.collectAsStateWithLifecycle()
     val blogState by blog.view.collectAsStateWithLifecycle()
     val lanState by connection.state.collectAsStateWithLifecycle()
+    val transfers by connection.transfers.collectAsStateWithLifecycle()
     var showBlog by rememberSaveable { mutableStateOf(false) }
     val toastController = remember { VaultToastController() }
     val language = LocalConfiguration.current.locales[0].language.takeIf(feedLanguages::contains) ?: "en"
@@ -89,11 +113,14 @@ internal fun VaultLanApp(
             containerColor = colors.canvas,
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
-                VaultBottomBar(
-                    selected = selected,
-                    unread = blogState.issue.unread,
-                    onSelect = viewModel::navigate,
-                )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    GlobalTransferBanner(transfers = transfers)
+                    VaultBottomBar(
+                        selected = selected,
+                        unread = blogState.issue.unread,
+                        onSelect = viewModel::navigate,
+                    )
+                }
             },
         ) { insets ->
             Box(
@@ -178,6 +205,133 @@ internal fun VaultLanApp(
                     toastController.info(context.getString(R.string.ui_toast_alarm_stopped))
                 },
             )
+        }
+    }
+}
+
+/**
+ * Discrete global transfer progress strip docked above VaultBottomBar across all tabs.
+ * Shows active transfer progress + % + MB/s, briefly confirms "Done" for 3s upon completion,
+ * and collapses automatically (never stays stuck).
+ */
+@Composable
+private fun GlobalTransferBanner(transfers: List<TransferRow>) {
+    val colors = VaultTheme.colors
+    val context = LocalContext.current
+
+    val activeRows = remember(transfers) {
+        transfers.filter {
+            it.stage in listOf(TransferStage.PREPARING, TransferStage.WAITING, TransferStage.ACTIVE)
+        }
+    }
+    val seenActive = remember { mutableStateMapOf<UUID, TransferStage>() }
+    var completedName by remember { mutableStateOf<String?>(null) }
+    var completedToken by remember { mutableStateOf(0L) }
+
+    LaunchedEffect(transfers) {
+        var finishedNow: String? = null
+        transfers.forEach { row ->
+            val prev = seenActive[row.id]
+            if (prev != null && row.stage == TransferStage.COMPLETE) {
+                finishedNow = row.name
+            }
+        }
+        seenActive.clear()
+        activeRows.forEach { seenActive[it.id] = it.stage }
+
+        if (activeRows.isNotEmpty()) {
+            completedName = null
+        } else if (finishedNow != null) {
+            completedName = finishedNow
+            completedToken += 1L
+        }
+    }
+
+    LaunchedEffect(completedToken) {
+        if (completedName != null) {
+            delay(3_000L)
+            completedName = null
+        }
+    }
+
+    val primary = activeRows.firstOrNull()
+    val visible = primary != null || completedName != null
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(tween(180, easing = VaultEaseOut)) { it / 2 } + fadeIn(tween(180)),
+        exit = slideOutVertically(tween(140, easing = VaultEaseOut)) { it / 2 } + fadeOut(tween(140)),
+    ) {
+        val doneState = primary == null && completedName != null
+        val progress = when {
+            doneState -> 1f
+            primary == null -> 0f
+            primary.stage == TransferStage.PREPARING -> null
+            primary.size <= 0L -> 0f
+            else -> TransferRules.progress(primary.bytes, primary.size)
+        }
+        val percent = ((progress ?: 0f) * 100f).toInt().coerceIn(0, 100)
+        val borderColor = if (doneState) colors.connectedBorder else colors.accentBorder
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 6.dp)
+                .shadow(
+                    elevation = 8.dp,
+                    shape = RoundedCornerShape(12.dp),
+                    ambientColor = Color.Black.copy(alpha = 0.25f),
+                    spotColor = Color.Black.copy(alpha = 0.25f),
+                ),
+            shape = RoundedCornerShape(12.dp),
+            color = colors.elevated,
+            border = BorderStroke(1.dp, borderColor),
+            tonalElevation = 0.dp,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (doneState) R.drawable.ic_vault_check else R.drawable.ic_phase4_file,
+                        ),
+                        contentDescription = null,
+                        tint = if (doneState) colors.connected else colors.accent,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = primary?.name ?: completedName.orEmpty(),
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = when {
+                            doneState -> stringResource(R.string.phase3_complete)
+                            primary != null && primary.bytesPerSecond > 0 ->
+                                "$percent% · ${Formatter.formatShortFileSize(context, primary.bytesPerSecond)}/s"
+                            else -> "$percent%"
+                        },
+                        style = VaultMonoStyle.copy(fontSize = 11.5.sp),
+                        color = if (doneState) colors.connectedText else colors.textSecondary,
+                        maxLines = 1,
+                    )
+                }
+                VaultProgressBar(
+                    progress = progress,
+                    color = if (doneState) colors.connected else colors.accent,
+                )
+            }
         }
     }
 }

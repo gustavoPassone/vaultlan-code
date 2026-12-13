@@ -31,26 +31,35 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -95,6 +104,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vaultlan.app.R
+import com.vaultlan.app.network.ActiveWindowCategory
 import com.vaultlan.app.network.AndroidClipboard
 import com.vaultlan.app.network.ExchangePort
 import com.vaultlan.app.network.LanPhase
@@ -102,6 +112,7 @@ import com.vaultlan.app.network.LanView
 import com.vaultlan.app.network.MessageType
 import com.vaultlan.app.network.PcMedia
 import com.vaultlan.app.network.TextTransfer
+import com.vaultlan.app.transfer.TransferNotifications
 import com.vaultlan.app.transfer.TransferRow
 import com.vaultlan.app.transfer.TransferRules
 import com.vaultlan.app.transfer.TransferStage
@@ -109,6 +120,7 @@ import com.vaultlan.app.transfer.TransferStorage
 import com.vaultlan.app.transferMessage
 import com.vaultlan.app.ui.components.LocalVaultToast
 import com.vaultlan.app.ui.components.VaultActionTile
+import com.vaultlan.app.ui.components.VaultAlertDialog
 import com.vaultlan.app.ui.components.VaultBadge
 import com.vaultlan.app.ui.components.VaultBadgeTone
 import com.vaultlan.app.ui.components.VaultBreadcrumbPath
@@ -123,6 +135,7 @@ import com.vaultlan.app.ui.components.VaultIconButton
 import com.vaultlan.app.ui.components.VaultProgressBar
 import com.vaultlan.app.ui.components.VaultSectionHeader
 import com.vaultlan.app.ui.components.VaultStatusDot
+import com.vaultlan.app.ui.components.VaultSwitch
 import com.vaultlan.app.ui.components.VaultTextFieldValue
 import com.vaultlan.app.ui.components.VaultVolumeSlider
 import com.vaultlan.app.ui.connection.ConnectionViewModel
@@ -314,7 +327,11 @@ internal fun ConnectedDashboardSections(model: ConnectionViewModel, state: LanVi
         enter = expandVertically(tween(180, easing = VaultEaseOut)) + fadeIn(tween(180)),
         exit = shrinkVertically(tween(140, easing = VaultEaseOut)) + fadeOut(tween(140)),
     ) {
-        TransferCards(rows, model::cancelTransfer)
+        TransferCards(
+            rows = rows,
+            cancel = model::cancelTransfer,
+            clearFinished = model::clearFinishedTransfers,
+        )
     }
 
     if (trackpad && state.inputEnabled) {
@@ -338,113 +355,231 @@ internal fun PcRemoteBreadcrumb(modifier: Modifier = Modifier) {
     )
 }
 
+/**
+ * Single reusable TransferItemRow shared by ConnectionScreen (max 2) and AllTransfersSheet (all).
+ */
 @Composable
-private fun TransferCards(rows: List<TransferRow>, cancel: (java.util.UUID) -> Unit) {
+internal fun TransferItemRow(
+    row: TransferRow,
+    onCancel: (java.util.UUID) -> Unit,
+    onOpen: (TransferRow) -> Unit,
+) {
     val context = LocalContext.current
     val colors = VaultTheme.colors
+
+    val label = when (row.stage) {
+        TransferStage.PREPARING -> R.string.phase3_preparing
+        TransferStage.WAITING -> R.string.phase3_waiting
+        TransferStage.ACTIVE -> if (row.sending) R.string.phase3_sending else R.string.phase3_receiving
+        TransferStage.PAUSED -> R.string.phase3_paused
+        TransferStage.COMPLETE -> R.string.phase3_complete
+        TransferStage.CANCELLED -> R.string.phase3_cancelled
+        TransferStage.FAILED -> when (row.error) {
+            "INSUFFICIENT_STORAGE" -> R.string.phase3_space
+            "INTEGRITY" -> R.string.phase3_integrity
+            else -> R.string.phase3_file_error
+        }
+    }
+    val tone = when (row.stage) {
+        TransferStage.COMPLETE -> VaultBadgeTone.Connected
+        TransferStage.FAILED -> VaultBadgeTone.Error
+        TransferStage.PAUSED -> VaultBadgeTone.Warning
+        TransferStage.ACTIVE -> VaultBadgeTone.Accent
+        else -> VaultBadgeTone.Neutral
+    }
+    val barColor = when (row.stage) {
+        TransferStage.COMPLETE -> colors.connected
+        TransferStage.FAILED -> colors.error
+        else -> colors.accent
+    }
+
+    VaultGroupedRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = row.name,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            VaultBadge(text = stringResource(label), tone = tone)
+        }
+
+        VaultProgressBar(
+            progress = if (row.stage == TransferStage.PREPARING) {
+                null
+            } else if (row.stage == TransferStage.COMPLETE) {
+                1f
+            } else if (row.size == 0L) {
+                0f
+            } else {
+                TransferRules.progress(row.bytes, row.size)
+            },
+            color = barColor,
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            if (row.size > 0) {
+                val current = Formatter.formatShortFileSize(context, row.bytes)
+                val size = Formatter.formatShortFileSize(context, row.size)
+                val progress = stringResource(R.string.phase3_amount, current, size)
+                Text(
+                    text = if (row.bytesPerSecond > 0) {
+                        stringResource(
+                            R.string.phase3_speed,
+                            progress,
+                            Formatter.formatShortFileSize(context, row.bytesPerSecond),
+                        )
+                    } else {
+                        progress
+                    },
+                    style = VaultMonoStyle.copy(fontSize = 12.sp),
+                    color = colors.textSecondary,
+                )
+            }
+            if (row.stage == TransferStage.COMPLETE && !row.sending && row.publishedUri != null) {
+                VaultButton(
+                    text = stringResource(R.string.transfer_open_file),
+                    onClick = { onOpen(row) },
+                    variant = VaultButtonVariant.Ghost,
+                    compact = true,
+                )
+            } else if (row.stage in listOf(
+                    TransferStage.PREPARING,
+                    TransferStage.WAITING,
+                    TransferStage.ACTIVE,
+                    TransferStage.PAUSED,
+                )
+            ) {
+                VaultButton(
+                    text = stringResource(R.string.lan_cancel),
+                    onClick = { onCancel(row.id) },
+                    variant = VaultButtonVariant.Ghost,
+                    compact = true,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TransferCards(
+    rows: List<TransferRow>,
+    cancel: (java.util.UUID) -> Unit,
+    clearFinished: () -> Unit,
+) {
+    val context = LocalContext.current
+    val toast = LocalVaultToast.current
+    val colors = VaultTheme.colors
+    var showAllSheet by rememberSaveable { mutableStateOf(false) }
+
+    val visibleRows = rows.take(2)
+    val openRow: (TransferRow) -> Unit = { row ->
+        if (!TransferNotifications.openFile(context, row.publishedUri, row.mimeType)) {
+            toast.warning(context.getString(R.string.transfer_open_unavailable))
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         VaultSectionHeader(title = stringResource(R.string.phase3_files))
         VaultGroupedList {
-            rows.forEachIndexed { idx, row ->
-                val label = when (row.stage) {
-                    TransferStage.PREPARING -> R.string.phase3_preparing
-                    TransferStage.WAITING -> R.string.phase3_waiting
-                    TransferStage.ACTIVE -> if (row.sending) R.string.phase3_sending else R.string.phase3_receiving
-                    TransferStage.PAUSED -> R.string.phase3_paused
-                    TransferStage.COMPLETE -> R.string.phase3_complete
-                    TransferStage.CANCELLED -> R.string.phase3_cancelled
-                    TransferStage.FAILED -> when (row.error) {
-                        "INSUFFICIENT_STORAGE" -> R.string.phase3_space
-                        "INTEGRITY" -> R.string.phase3_integrity
-                        else -> R.string.phase3_file_error
-                    }
-                }
-                val tone = when (row.stage) {
-                    TransferStage.COMPLETE -> VaultBadgeTone.Connected
-                    TransferStage.FAILED -> VaultBadgeTone.Error
-                    TransferStage.PAUSED -> VaultBadgeTone.Warning
-                    TransferStage.ACTIVE -> VaultBadgeTone.Accent
-                    else -> VaultBadgeTone.Neutral
-                }
-                val barColor = when (row.stage) {
-                    TransferStage.COMPLETE -> colors.connected
-                    TransferStage.FAILED -> colors.error
-                    else -> colors.accent
-                }
-
+            visibleRows.forEachIndexed { idx, row ->
                 if (idx > 0) {
                     VaultGroupedDivider(startIndent = 0.dp)
                 }
+                TransferItemRow(row = row, onCancel = cancel, onOpen = openRow)
+            }
+        }
+        if (rows.size > 2) {
+            VaultButton(
+                text = stringResource(R.string.transfer_view_all, rows.size),
+                onClick = { showAllSheet = true },
+                variant = VaultButtonVariant.Secondary,
+                compact = true,
+                icon = R.drawable.ic_vault_list,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
 
-                VaultGroupedRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    if (showAllSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val hasFinished = rows.any {
+            it.stage in listOf(TransferStage.COMPLETE, TransferStage.FAILED, TransferStage.CANCELLED)
+        }
+        ModalBottomSheet(
+            onDismissRequest = { showAllSheet = false },
+            sheetState = sheetState,
+            containerColor = colors.surface,
+            contentColor = colors.textPrimary,
+            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+            dragHandle = {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 12.dp, bottom = 8.dp)
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(colors.borderStrong),
+                )
+            },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = row.name,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        VaultBadge(text = stringResource(label), tone = tone)
-                    }
-
-                    VaultProgressBar(
-                        progress = if (row.stage == TransferStage.PREPARING) {
-                            null
-                        } else if (row.stage == TransferStage.COMPLETE) {
-                            1f
-                        } else if (row.size == 0L) {
-                            0f
-                        } else {
-                            TransferRules.progress(row.bytes, row.size)
-                        },
-                        color = barColor,
+                    Text(
+                        text = stringResource(R.string.transfer_all_title, rows.size),
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                        color = colors.textPrimary,
                     )
+                    if (hasFinished) {
+                        VaultButton(
+                            text = stringResource(R.string.transfer_clear_history),
+                            onClick = {
+                                clearFinished()
+                                if (rows.all { it.stage in listOf(TransferStage.COMPLETE, TransferStage.FAILED, TransferStage.CANCELLED) }) {
+                                    showAllSheet = false
+                                }
+                            },
+                            variant = VaultButtonVariant.Ghost,
+                            compact = true,
+                            icon = R.drawable.ic_vault_trash,
+                        )
+                    }
+                }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        if (row.size > 0) {
-                            val current = Formatter.formatShortFileSize(context, row.bytes)
-                            val size = Formatter.formatShortFileSize(context, row.size)
-                            val progress = stringResource(R.string.phase3_amount, current, size)
-                            Text(
-                                text = if (row.bytesPerSecond > 0) {
-                                    stringResource(
-                                        R.string.phase3_speed,
-                                        progress,
-                                        Formatter.formatShortFileSize(context, row.bytesPerSecond),
-                                    )
-                                } else {
-                                    progress
-                                },
-                                style = VaultMonoStyle.copy(fontSize = 12.sp),
-                                color = colors.textSecondary,
-                            )
-                        }
-                        if (row.stage in listOf(
-                                TransferStage.PREPARING,
-                                TransferStage.WAITING,
-                                TransferStage.ACTIVE,
-                                TransferStage.PAUSED,
-                            )
-                        ) {
-                            VaultButton(
-                                text = stringResource(R.string.lan_cancel),
-                                onClick = { cancel(row.id) },
-                                variant = VaultButtonVariant.Ghost,
-                                compact = true,
-                            )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    VaultGroupedList {
+                        rows.forEachIndexed { idx, row ->
+                            if (idx > 0) {
+                                VaultGroupedDivider(startIndent = 0.dp)
+                            }
+                            TransferItemRow(row = row, onCancel = cancel, onOpen = openRow)
                         }
                     }
                 }
@@ -454,7 +589,9 @@ private fun TransferCards(rows: List<TransferRow>, cancel: (java.util.UUID) -> U
 }
 
 private fun media(command: String, percent: Int? = null) {
-    val data = JSONObject().put("command", command)
+    val data = JSONObject()
+        .put("target", "DESKTOP")
+        .put("command", command)
     percent?.let { data.put("volumePercent", it) }
     ExchangePort.send(MessageType.MEDIA_COMMAND, data)
 }
@@ -686,17 +823,6 @@ private fun input(kind: String, payload: JSONObject = JSONObject()) {
     ExchangePort.send(MessageType.INPUT_EVENT, payload.put("kind", kind))
 }
 
-private data class Shortcut(val label: Int, val icon: Int, val macro: String, val feedback: Int)
-
-private val shortcuts = listOf(
-    Shortcut(R.string.phase3_lock, R.drawable.ic_phase_lock, "LOCK_PC", R.string.ui_toast_macro_lock),
-    Shortcut(R.string.phase3_slide_prev, R.drawable.ic_phase_prev, "SLIDE_PREV", R.string.ui_toast_macro_slide_prev),
-    Shortcut(R.string.phase3_slide_next, R.drawable.ic_phase_next, "SLIDE_NEXT", R.string.ui_toast_macro_slide_next),
-    Shortcut(R.string.phase3_mic, R.drawable.ic_phase_mic, "MUTE_MIC", R.string.ui_toast_macro_mic),
-    Shortcut(R.string.phase3_capture, R.drawable.ic_phase_capture, "SCREENSHOT", R.string.ui_toast_macro_capture),
-    Shortcut(R.string.phase3_calc, R.drawable.ic_phase_calc, "OPEN_CALC", R.string.ui_toast_macro_calc),
-)
-
 @Composable
 internal fun RemoteShortcuts(
     model: ConnectionViewModel,
@@ -704,8 +830,21 @@ internal fun RemoteShortcuts(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val view = LocalView.current
     val toast = LocalVaultToast.current
     val colors = VaultTheme.colors
+
+    var pinPresentation by rememberSaveable { mutableStateOf(false) }
+    var manualPresentation by rememberSaveable { mutableStateOf(false) }
+    var confirmSleep by rememberSaveable { mutableStateOf(false) }
+
+    fun fireMacro(macroId: String, feedbackRes: Int, strongHaptic: Boolean = false) {
+        view.performHapticFeedback(
+            if (strongHaptic) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.KEYBOARD_TAP,
+        )
+        input("MACRO", JSONObject().put("macroId", macroId))
+        toast.success(context.getString(feedbackRes))
+    }
 
     Text(
         text = stringResource(R.string.shortcuts),
@@ -799,26 +938,672 @@ internal fun RemoteShortcuts(
         return
     }
 
-    // Active 2x3 Tactile Macro Grid (no redundant PC badge — already displayed in BrandHeader)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        VaultSectionHeader(title = stringResource(R.string.ui_section_shortcuts))
-        shortcuts.chunked(2).forEach { pair ->
+    val activeWindow = state.activeWindow
+    val autoPresentation = activeWindow?.category == ActiveWindowCategory.PRESENTATION
+    val showPresentation = autoPresentation || pinPresentation || manualPresentation
+    val showMeeting = !showPresentation && activeWindow?.category == ActiveWindowCategory.MEETING
+    val isMicMuted = activeWindow?.isMicMuted == true
+    val focusAppLabel = activeWindow?.appLabel?.takeIf { it.isNotBlank() }
+
+    // 1. Contextual Module at Top (smooth 200ms transition, zero card-soup)
+    AnimatedVisibility(
+        visible = showPresentation,
+        enter = expandVertically(tween(200, easing = VaultEaseOut)) + fadeIn(tween(200)),
+        exit = shrinkVertically(tween(150, easing = VaultEaseOut)) + fadeOut(tween(150)),
+    ) {
+        VaultCard(
+            elevated = true,
+            contentPadding = PaddingValues(16.dp),
+            borderColor = colors.accentBorder,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_vault_presentation),
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(20.dp),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = stringResource(R.string.shortcuts_presentation_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (focusAppLabel != null) {
+                        Text(
+                            text = focusAppLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (manualPresentation && !pinPresentation && !autoPresentation) {
+                    VaultButton(
+                        text = stringResource(R.string.shortcuts_presentation_close),
+                        onClick = { manualPresentation = false },
+                        variant = VaultButtonVariant.Ghost,
+                        compact = true,
+                    )
+                }
+            }
+
+            // Primary paired slide controls side-by-side: [ <- Prev (35%) ] + [ Next slide -> (65% Orange) ]
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PresentationButton(
+                    label = stringResource(R.string.shortcuts_slide_prev_short),
+                    icon = R.drawable.ic_vault_arrow_back,
+                    primary = false,
+                    onClick = { fireMacro("SLIDE_PREV", R.string.ui_toast_macro_slide_prev) },
+                    modifier = Modifier.weight(0.35f),
+                )
+                PresentationButton(
+                    label = stringResource(R.string.shortcuts_slide_next_primary),
+                    icon = R.drawable.ic_vault_arrow_right,
+                    primary = true,
+                    iconTrailing = true,
+                    onClick = { fireMacro("SLIDE_NEXT", R.string.ui_toast_macro_slide_next, strongHaptic = true) },
+                    modifier = Modifier.weight(0.65f),
+                )
+            }
+
+            // Secondary presentation strip: Start (F5) | Black screen | Exit (Esc)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.canvas)
+                    .border(1.dp, colors.border, RoundedCornerShape(10.dp)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SegmentedActionCell(
+                    label = stringResource(R.string.shortcuts_slide_start),
+                    onClick = { fireMacro("SLIDE_START", R.string.ui_toast_macro_slide_start) },
+                    modifier = Modifier.weight(1f),
+                )
+                VerticalHairline()
+                SegmentedActionCell(
+                    label = stringResource(R.string.shortcuts_slide_black),
+                    onClick = { fireMacro("SLIDE_BLACK_SCREEN", R.string.ui_toast_macro_slide_black) },
+                    modifier = Modifier.weight(1f),
+                )
+                VerticalHairline()
+                SegmentedActionCell(
+                    label = stringResource(R.string.shortcuts_slide_exit),
+                    onClick = { fireMacro("SLIDE_EXIT", R.string.ui_toast_macro_slide_exit) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+
+    AnimatedVisibility(
+        visible = showMeeting,
+        enter = expandVertically(tween(200, easing = VaultEaseOut)) + fadeIn(tween(200)),
+        exit = shrinkVertically(tween(150, easing = VaultEaseOut)) + fadeOut(tween(150)),
+    ) {
+        VaultCard(
+            elevated = true,
+            contentPadding = PaddingValues(16.dp),
+            borderColor = if (isMicMuted) colors.warningBorder else colors.borderStrong,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    painter = painterResource(if (isMicMuted) R.drawable.ic_vault_mic_off else R.drawable.ic_phase_mic),
+                    contentDescription = null,
+                    tint = if (isMicMuted) colors.warning else colors.accent,
+                    modifier = Modifier.size(20.dp),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(R.string.shortcuts_meeting_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (focusAppLabel != null) {
+                        Text(
+                            text = focusAppLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                VaultBadge(
+                    text = stringResource(if (isMicMuted) R.string.shortcuts_mic_muted else R.string.shortcuts_mic_live),
+                    tone = if (isMicMuted) VaultBadgeTone.Warning else VaultBadgeTone.Connected,
+                    dot = true,
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                pair.forEach { item ->
-                    val actionName = stringResource(item.label)
-                    VaultActionTile(
-                        label = actionName,
-                        icon = item.icon,
-                        onClick = {
-                            input("MACRO", JSONObject().put("macroId", item.macro))
-                            toast.success(context.getString(item.feedback))
-                        },
+                VaultButton(
+                    text = stringResource(if (isMicMuted) R.string.shortcuts_mic_unmute_action else R.string.shortcuts_mic_mute_action),
+                    onClick = { fireMacro("MUTE_MIC", R.string.ui_toast_macro_mic, strongHaptic = true) },
+                    variant = if (isMicMuted) VaultButtonVariant.Primary else VaultButtonVariant.Secondary,
+                    icon = if (isMicMuted) R.drawable.ic_vault_mic_off else R.drawable.ic_phase_mic,
+                    modifier = Modifier.weight(1.35f),
+                )
+                VaultButton(
+                    text = stringResource(R.string.phase3_capture),
+                    onClick = { fireMacro("SCREENSHOT", R.string.ui_toast_macro_capture) },
+                    variant = VaultButtonVariant.Secondary,
+                    icon = R.drawable.ic_phase_capture,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+
+    AnimatedVisibility(
+        visible = !showPresentation && !showMeeting,
+        enter = expandVertically(tween(180, easing = VaultEaseOut)) + fadeIn(tween(180)),
+        exit = shrinkVertically(tween(140, easing = VaultEaseOut)) + fadeOut(tween(140)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.border, RoundedCornerShape(12.dp))
+                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            VaultStatusDot(color = colors.accent, size = 6.dp)
+            Text(
+                text = if (focusAppLabel != null) {
+                    stringResource(R.string.shortcuts_focus_app, focusAppLabel)
+                } else {
+                    stringResource(R.string.shortcuts_focus_ready)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            VaultButton(
+                text = stringResource(R.string.shortcuts_presentation_open),
+                onClick = { manualPresentation = true },
+                variant = VaultButtonVariant.Ghost,
+                compact = true,
+                icon = R.drawable.ic_vault_presentation,
+            )
+        }
+    }
+
+    // 2. Power & Session Segmented Bar (single cohesive surface with 1.dp vertical hairlines)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        VaultSectionHeader(title = stringResource(R.string.shortcuts_section_power))
+        VaultGroupedList {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SegmentedActionCell(
+                    label = stringResource(R.string.phase3_lock),
+                    icon = R.drawable.ic_phase_lock,
+                    onClick = { fireMacro("LOCK_PC", R.string.ui_toast_macro_lock) },
+                    modifier = Modifier.weight(1f),
+                )
+                VerticalHairline()
+                SegmentedActionCell(
+                    label = stringResource(R.string.shortcuts_display_off),
+                    icon = R.drawable.ic_vault_monitor_off,
+                    onClick = { fireMacro("DISPLAY_OFF", R.string.ui_toast_macro_display_off) },
+                    modifier = Modifier.weight(1f),
+                )
+                VerticalHairline()
+                SegmentedActionCell(
+                    label = stringResource(R.string.shortcuts_sleep_pc),
+                    icon = R.drawable.ic_vault_moon,
+                    onClick = { confirmSleep = true },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+
+    // 3. Navigation & Windows (paired controls in natural order inside a single grouped container)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        VaultSectionHeader(title = stringResource(R.string.shortcuts_section_navigation))
+        VaultGroupedList {
+            // Pages: [ <- Back ] | [ Forward -> ]
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PairedNavCell(
+                    label = stringResource(R.string.shortcuts_nav_back),
+                    icon = R.drawable.ic_vault_arrow_back,
+                    iconTrailing = false,
+                    onClick = { fireMacro("NAV_BACK", R.string.ui_toast_macro_nav_back) },
+                    modifier = Modifier.weight(1f),
+                )
+                VerticalHairline()
+                PairedNavCell(
+                    label = stringResource(R.string.shortcuts_nav_forward),
+                    icon = R.drawable.ic_vault_arrow_right,
+                    iconTrailing = true,
+                    onClick = { fireMacro("NAV_FORWARD", R.string.ui_toast_macro_nav_forward) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            VaultGroupedDivider(startIndent = 0.dp)
+
+            // Tabs: [ <- Previous tab ] | [ Next tab -> ]
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PairedNavCell(
+                    label = stringResource(R.string.shortcuts_tab_prev),
+                    icon = R.drawable.ic_phase_prev,
+                    iconTrailing = false,
+                    onClick = { fireMacro("TAB_PREV", R.string.ui_toast_macro_tab_prev) },
+                    modifier = Modifier.weight(1f),
+                )
+                VerticalHairline()
+                PairedNavCell(
+                    label = stringResource(R.string.shortcuts_tab_next),
+                    icon = R.drawable.ic_phase_next,
+                    iconTrailing = true,
+                    onClick = { fireMacro("TAB_NEXT", R.string.ui_toast_macro_tab_next) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            VaultGroupedDivider(startIndent = 0.dp)
+
+            // Windows strip: Fullscreen | Switch window | Desktop
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SegmentedActionCell(
+                    label = stringResource(R.string.shortcuts_fullscreen),
+                    icon = R.drawable.ic_vault_fullscreen,
+                    onClick = { fireMacro("TOGGLE_FULLSCREEN", R.string.ui_toast_macro_fullscreen) },
+                    modifier = Modifier.weight(1f),
+                )
+                VerticalHairline()
+                SegmentedActionCell(
+                    label = stringResource(R.string.shortcuts_switch_window),
+                    icon = R.drawable.ic_vault_windows,
+                    onClick = { fireMacro("SWITCH_WINDOW", R.string.ui_toast_macro_switch_window) },
+                    modifier = Modifier.weight(1f),
+                )
+                VerticalHairline()
+                SegmentedActionCell(
+                    label = stringResource(R.string.shortcuts_show_desktop),
+                    icon = R.drawable.ic_vault_desktop,
+                    onClick = { fireMacro("SHOW_DESKTOP", R.string.ui_toast_macro_desktop) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+
+    // 4. System Utilities (Inset Grouped List with 1.dp hairlines)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        VaultSectionHeader(title = stringResource(R.string.shortcuts_section_utilities))
+        VaultGroupedList {
+            UtilityListRow(
+                label = stringResource(R.string.phase3_mic),
+                icon = if (isMicMuted) R.drawable.ic_vault_mic_off else R.drawable.ic_phase_mic,
+                iconTint = if (isMicMuted) colors.warning else colors.accent,
+                trailing = {
+                    VaultBadge(
+                        text = stringResource(if (isMicMuted) R.string.shortcuts_mic_muted else R.string.shortcuts_mic_live),
+                        tone = if (isMicMuted) VaultBadgeTone.Warning else VaultBadgeTone.Connected,
+                        dot = true,
+                    )
+                },
+                onClick = { fireMacro("MUTE_MIC", R.string.ui_toast_macro_mic) },
+            )
+            VaultGroupedDivider(startIndent = 48.dp)
+            UtilityListRow(
+                label = stringResource(R.string.phase3_capture),
+                icon = R.drawable.ic_phase_capture,
+                onClick = { fireMacro("SCREENSHOT", R.string.ui_toast_macro_capture) },
+            )
+            VaultGroupedDivider(startIndent = 48.dp)
+            UtilityListRow(
+                label = stringResource(R.string.phase3_calc),
+                icon = R.drawable.ic_phase_calc,
+                onClick = { fireMacro("OPEN_CALC", R.string.ui_toast_macro_calc) },
+            )
+            VaultGroupedDivider(startIndent = 48.dp)
+            UtilityListRow(
+                label = stringResource(R.string.shortcuts_task_manager),
+                icon = R.drawable.ic_vault_activity,
+                onClick = { fireMacro("OPEN_TASK_MANAGER", R.string.ui_toast_macro_task_manager) },
+            )
+            VaultGroupedDivider(startIndent = 48.dp)
+            VaultGroupedRow(
+                onClick = { pinPresentation = !pinPresentation },
+                role = Role.Switch,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_vault_presentation),
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.shortcuts_pin_presentation),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.5.sp),
+                        color = colors.textPrimary,
                         modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    VaultSwitch(
+                        checked = pinPresentation,
+                        onCheckedChange = null,
                     )
                 }
+            }
+        }
+    }
+
+    if (confirmSleep) {
+        VaultAlertDialog(
+            title = stringResource(R.string.shortcuts_sleep_confirm_title),
+            icon = R.drawable.ic_vault_moon,
+            onDismissRequest = { confirmSleep = false },
+            body = {
+                Text(
+                    text = stringResource(R.string.shortcuts_sleep_confirm_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                )
+            },
+            actions = {
+                VaultButton(
+                    text = stringResource(R.string.lan_cancel),
+                    onClick = { confirmSleep = false },
+                    variant = VaultButtonVariant.Secondary,
+                    compact = true,
+                )
+                VaultButton(
+                    text = stringResource(R.string.shortcuts_sleep_confirm_action),
+                    onClick = {
+                        confirmSleep = false
+                        fireMacro("SLEEP_PC", R.string.ui_toast_macro_sleep, strongHaptic = true)
+                    },
+                    variant = VaultButtonVariant.Primary,
+                    compact = true,
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun VerticalHairline() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .fillMaxHeight()
+            .background(VaultTheme.colors.divider),
+    )
+}
+
+@Composable
+private fun PresentationButton(
+    label: String,
+    icon: Int,
+    primary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconTrailing: Boolean = false,
+) {
+    val colors = VaultTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = tween(durationMillis = 100, easing = VaultEaseOut),
+        label = "pres_btn_scale",
+    )
+    val bg = if (primary) colors.accent else colors.canvas
+    val fg = if (primary) colors.onAccent else colors.textPrimary
+    val shape = RoundedCornerShape(12.dp)
+
+    Surface(
+        modifier = modifier
+            .scale(scale)
+            .heightIn(min = 58.dp)
+            .clip(shape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        shape = shape,
+        color = bg,
+        border = if (primary) null else BorderStroke(1.dp, colors.borderStrong),
+        tonalElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            if (!iconTrailing) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = fg,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                color = fg,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (iconTrailing) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = fg,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SegmentedActionCell(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: Int? = null,
+) {
+    val colors = VaultTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val bg by animateColorAsState(
+        targetValue = if (pressed) colors.elevated else Color.Transparent,
+        animationSpec = tween(120, easing = VaultEaseOut),
+        label = "seg_cell_bg",
+    )
+
+    Column(
+        modifier = modifier
+            .heightIn(min = if (icon != null) 64.dp else 44.dp)
+            .background(bg)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        if (icon != null) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(19.dp),
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun PairedNavCell(
+    label: String,
+    icon: Int,
+    iconTrailing: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = VaultTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val bg by animateColorAsState(
+        targetValue = if (pressed) colors.elevated else Color.Transparent,
+        animationSpec = tween(120, easing = VaultEaseOut),
+        label = "nav_cell_bg",
+    )
+
+    Row(
+        modifier = modifier
+            .heightIn(min = 50.dp)
+            .background(bg)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        if (!iconTrailing) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(17.dp),
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (iconTrailing) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(17.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun UtilityListRow(
+    label: String,
+    icon: Int,
+    onClick: () -> Unit,
+    iconTint: Color = VaultTheme.colors.accent,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val colors = VaultTheme.colors
+    VaultGroupedRow(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.5.sp),
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (trailing != null) {
+                trailing()
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_vault_chevron_right),
+                    contentDescription = null,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(16.dp),
+                )
             }
         }
     }

@@ -3,7 +3,7 @@ use std::{sync::Arc, time::Duration};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::{
-    sync::Mutex,
+    sync::{Mutex, Notify},
     time::{Instant, sleep},
 };
 use tokio_util::sync::CancellationToken;
@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use super::{
     CommandError, CommandResult,
-    protocol::{Feature, InputEvent, Message},
+    protocol::{Feature, InputEvent, Macro, MediaAction, MediaCommand, MediaState, Message},
     server::Lan,
     storage,
 };
@@ -47,6 +47,7 @@ struct State {
     session: Option<Uuid>,
     input: bool,
     ringing: bool,
+    android_media: Option<MediaState>,
     lock_timer: Option<CancellationToken>,
     ring_timer: Option<CancellationToken>,
     input_window: Option<(Instant, u16)>,
@@ -60,6 +61,7 @@ impl Default for State {
             settings,
             session: None,
             ringing: false,
+            android_media: None,
             lock_timer: None,
             ring_timer: None,
             input_window: None,
@@ -94,6 +96,7 @@ impl State {
 pub struct Controls {
     app: AppHandle,
     state: Arc<Mutex<State>>,
+    context_notify: Arc<Notify>,
 }
 
 impl Controls {
@@ -101,7 +104,12 @@ impl Controls {
         Self {
             app,
             state: Arc::new(Mutex::default()),
+            context_notify: Arc::new(Notify::new()),
         }
+    }
+
+    pub fn context_signal(&self) -> Arc<Notify> {
+        self.context_notify.clone()
     }
 
     fn changed(&self, state: &State) {
@@ -167,6 +175,7 @@ impl Controls {
         state.input = state.settings.remote_control_enabled;
         state.input_window = None;
         state.ringing = false;
+        state.android_media = None;
         if let Some(timer) = state.lock_timer.take() {
             timer.cancel();
         }
@@ -174,6 +183,8 @@ impl Controls {
             timer.cancel();
         }
         self.changed(&state);
+        let _ = self.app.emit("lan:android-media", Option::<MediaState>::None);
+        self.context_notify.notify_one();
     }
 
     pub async fn disconnected(&self, session: Uuid, unexpected: bool) {
@@ -185,10 +196,12 @@ impl Controls {
         state.input = state.settings.remote_control_enabled;
         state.input_window = None;
         state.ringing = false;
+        state.android_media = None;
         if let Some(timer) = state.ring_timer.take() {
             timer.cancel();
         }
         self.changed(&state);
+        let _ = self.app.emit("lan:android-media", Option::<MediaState>::None);
         if !unexpected || !state.settings.auto_lock {
             return;
         }
@@ -244,8 +257,51 @@ impl Controls {
     pub async fn input_event(&self, session: Uuid, event: InputEvent) {
         let mut state = self.state.lock().await;
         if state.session == Some(session) && state.input && state.limit_input() {
+            let is_mic_toggle = matches!(
+                event,
+                InputEvent::Macro {
+                    macro_id: Macro::MuteMic
+                }
+            );
+            drop(state);
             crate::input::apply(event).await;
+            if is_mic_toggle {
+                self.context_notify.notify_one();
+            }
         }
+    }
+
+    pub async fn android_media(&self) -> Option<MediaState> {
+        self.state.lock().await.android_media.clone()
+    }
+
+    pub async fn set_android_media(&self, session: Uuid, media: MediaState) {
+        if !media.is_from_android() {
+            return;
+        }
+        let mut state = self.state.lock().await;
+        if state.session != Some(session) {
+            return;
+        }
+        if state.android_media.as_ref() == Some(&media) {
+            return;
+        }
+        state.android_media = Some(media.clone());
+        let _ = self.app.emit("lan:android-media", Some(media));
+    }
+
+    pub async fn send_android_media(&self, lan: &Lan, action: MediaAction) -> CommandResult<()> {
+        if let MediaAction::VolumeSet { volume_percent } = action
+            && volume_percent > 100
+        {
+            return Err(CommandError::InvalidAction);
+        }
+        let session = lan.feature_session(Feature::Media).await?;
+        lan.send_feature(
+            session,
+            Message::MediaCommand(MediaCommand::for_android(action)),
+        )
+        .await
     }
 
     pub async fn toggle_ring(&self, lan: &Lan) -> CommandResult<()> {
@@ -335,6 +391,37 @@ pub async fn monitor_media(lan: Arc<Lan>) {
             .is_ok()
         {
             sent = Some((session, media));
+        }
+    }
+}
+
+pub async fn monitor_context(lan: Arc<Lan>) {
+    let mut interval = tokio::time::interval(Duration::from_millis(1500));
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let signal = lan.controls.context_signal();
+    let mut sent = None;
+    loop {
+        tokio::select! {
+            _ = interval.tick() => {}
+            _ = signal.notified() => {}
+        }
+        let Ok(session) = lan.feature_session(Feature::Input).await else {
+            sent = None;
+            continue;
+        };
+        let state = crate::context::snapshot().await;
+        if sent
+            .as_ref()
+            .is_some_and(|(owner, value)| *owner == session && *value == state)
+        {
+            continue;
+        }
+        if lan
+            .send_feature(session, Message::ActiveWindowState(state.clone()))
+            .await
+            .is_ok()
+        {
+            sent = Some((session, state));
         }
     }
 }

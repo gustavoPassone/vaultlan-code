@@ -30,8 +30,18 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 internal enum class TransferStage { PREPARING, WAITING, ACTIVE, PAUSED, COMPLETE, FAILED, CANCELLED }
-internal data class TransferRow(val id: UUID, val name: String, val size: Long, val bytes: Long, val sending: Boolean,
-    val stage: TransferStage, val bytesPerSecond: Long = 0, val error: String? = null)
+internal data class TransferRow(
+    val id: UUID,
+    val name: String,
+    val size: Long,
+    val bytes: Long,
+    val sending: Boolean,
+    val stage: TransferStage,
+    val bytesPerSecond: Long = 0,
+    val error: String? = null,
+    val publishedUri: Uri? = null,
+    val mimeType: String? = null,
+)
 
 internal data class TransferConnection(
     val id: UUID, val fingerprint: String,
@@ -39,7 +49,7 @@ internal data class TransferConnection(
     val send: (MessageType, JSONObject) -> Boolean,
 )
 
-internal class FileTransferManager(context: Context, private val scope: CoroutineScope) {
+internal class FileTransferManager(private val context: Context, private val scope: CoroutineScope) {
     private data class Offer(val id: UUID, val name: String, val size: Long, val hash: String) {
         fun json() = id(id).put("fileName", name).put("sizeBytes", size).put("sha256", hash)
             .put("chunkSize", TransferRules.CHUNK)
@@ -81,7 +91,14 @@ internal class FileTransferManager(context: Context, private val scope: Coroutin
         }
     }
 
-    private fun publish() = synchronized(updates) { updates.value = entries.values.sortedBy { it.touched }.map { it.row } }
+    private fun publish() = synchronized(updates) {
+        updates.value = entries.values
+            .sortedWith(
+                compareBy<Entry> { it.terminal() }
+                    .thenByDescending { it.touched },
+            )
+            .map { it.row }
+    }
 
     private fun state(entry: Entry, stage: TransferStage, offset: Long = entry.row.bytes, error: String? = null) {
         val now = SystemClock.elapsedRealtime()
@@ -322,10 +339,16 @@ internal class FileTransferManager(context: Context, private val scope: Coroutin
         part.read().use { input -> stream(input,digest) { _,_ -> } }
         if (PairingCrypto.hex(digest.digest()) != offer.hash) throw IntegrityError()
         currentCoroutineContext().ensureActive()
-        part.publish(offer.name)
+        val published = part.publish(offer.name)
         entry.committed = true
-        state(entry,TransferStage.COMPLETE,offer.size)
-        peer.send(MessageType.FILE_COMPLETE,id(entry.id))
+        entry.row = entry.row.copy(
+            name = published.displayName,
+            publishedUri = published.uri,
+            mimeType = published.mimeType,
+        )
+        state(entry, TransferStage.COMPLETE, offer.size)
+        peer.send(MessageType.FILE_COMPLETE, id(entry.id))
+        TransferNotifications.notifyReceived(context, published.displayName, published.uri, published.mimeType)
     }
 
     private inline fun <T> execute(peer: TransferConnection, entry: Entry, request: Request.Builder, block: (okhttp3.Response) -> T): T {
@@ -344,6 +367,16 @@ internal class FileTransferManager(context: Context, private val scope: Coroutin
         if (entry.terminal()) return
         connection?.takeIf { it.fingerprint == entry.owner }?.send(MessageType.FILE_CANCEL,id(id))
         cancelEntry(entry,null)
+    }
+
+    fun clearFinished() {
+        var changed = false
+        entries.values.filter { it.terminal() }.forEach { entry ->
+            if (entries.remove(entry.id, entry)) {
+                changed = true
+            }
+        }
+        if (changed) publish()
     }
 
     private fun cancelEntry(entry: Entry, error: String?) {

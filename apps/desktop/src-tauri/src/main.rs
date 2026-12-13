@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod blog;
+mod context;
 mod input;
 mod lan;
 mod media;
@@ -61,6 +62,7 @@ fn run() -> tauri::Result<()> {
             commands::transfer_pick,
             commands::transfer_send,
             commands::transfer_cancel,
+            commands::transfer_clear_finished,
             commands::transfer_folder,
             commands::transfer_choose_folder,
             commands::transfer_open_folder,
@@ -69,6 +71,8 @@ fn run() -> tauri::Result<()> {
             commands::auto_lock_preferences,
             commands::remote_input_permission,
             commands::toggle_phone_ring,
+            commands::get_android_media_state,
+            commands::send_android_media_command,
         ])
         .setup(|app| {
             win_toast::initialize(app.handle());
@@ -86,6 +90,7 @@ fn run() -> tauri::Result<()> {
             app.manage(lan.clone());
             tauri::async_runtime::spawn(lan.clone().watch_exchange());
             tauri::async_runtime::spawn(lan::controls::monitor_media(lan.clone()));
+            tauri::async_runtime::spawn(lan::controls::monitor_context(lan.clone()));
             let cleanup = lan.clone();
             tauri::async_runtime::spawn(async move {
                 let mut interval = tokio::time::interval(std::time::Duration::from_secs(5));

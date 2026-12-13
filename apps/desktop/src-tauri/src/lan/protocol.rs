@@ -77,6 +77,7 @@ pub enum Message {
     InputState {
         enabled: bool,
     },
+    ActiveWindowState(ActiveWindowState),
 }
 
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
@@ -196,19 +197,44 @@ pub struct FileReject {
     pub reason: FileFailure,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum MediaEndpoint {
+    Desktop,
+    Android,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum MediaUnavailableReason {
+    PermissionRequired,
+}
+
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MediaState {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<MediaEndpoint>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub app_name: String,
     pub title: String,
     pub artist: String,
     pub is_playing: bool,
     pub volume_percent: u8,
     pub is_muted: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unavailable_reason: Option<MediaUnavailableReason>,
 }
 
-#[derive(Debug, Deserialize, PartialEq, Serialize)]
+impl MediaState {
+    pub fn is_from_android(&self) -> bool {
+        matches!(self.source, Some(MediaEndpoint::Android))
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(tag = "command", rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum MediaCommand {
+pub enum MediaAction {
     PlayPause,
     Next,
     Prev,
@@ -217,6 +243,48 @@ pub enum MediaCommand {
         volume_percent: u8,
     },
     MuteToggle,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaCommand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<MediaEndpoint>,
+    #[serde(flatten)]
+    pub action: MediaAction,
+}
+
+impl MediaCommand {
+    /// Anti-loop guard: Desktop executes commands targeting DESKTOP (or omitted target from legacy peers),
+    /// and strictly rejects commands targeting ANDROID.
+    pub fn targets_desktop(&self) -> bool {
+        !matches!(self.target, Some(MediaEndpoint::Android))
+    }
+
+    pub fn for_android(action: MediaAction) -> Self {
+        Self {
+            target: Some(MediaEndpoint::Android),
+            action,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ActiveWindowCategory {
+    Presentation,
+    Meeting,
+    Media,
+    #[default]
+    General,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActiveWindowState {
+    pub category: ActiveWindowCategory,
+    pub app_label: String,
+    pub is_mic_muted: bool,
 }
 
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
@@ -248,15 +316,69 @@ pub enum Button {
     Right,
 }
 
-#[derive(Debug, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(try_from = "String", rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum Macro {
     LockPc,
+    SleepPc,
+    DisplayOff,
+    SlideStart,
     SlideNext,
     SlidePrev,
+    SlideBlackScreen,
+    SlideExit,
+    NavBack,
+    NavForward,
+    TabPrev,
+    TabNext,
+    ToggleFullscreen,
+    SwitchWindow,
+    ShowDesktop,
     MuteMic,
     Screenshot,
     OpenCalc,
+    OpenTaskManager,
+}
+
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum MacroError {
+    #[error("Macro identifier is not in the allowlist")]
+    UnknownMacro,
+}
+
+impl Macro {
+    pub fn parse(id: &str) -> Result<Self, MacroError> {
+        match id {
+            "LOCK_PC" => Ok(Self::LockPc),
+            "SLEEP_PC" => Ok(Self::SleepPc),
+            "DISPLAY_OFF" => Ok(Self::DisplayOff),
+            "SLIDE_START" => Ok(Self::SlideStart),
+            "SLIDE_NEXT" => Ok(Self::SlideNext),
+            "SLIDE_PREV" => Ok(Self::SlidePrev),
+            "SLIDE_BLACK_SCREEN" => Ok(Self::SlideBlackScreen),
+            "SLIDE_EXIT" => Ok(Self::SlideExit),
+            "NAV_BACK" => Ok(Self::NavBack),
+            "NAV_FORWARD" => Ok(Self::NavForward),
+            "TAB_PREV" => Ok(Self::TabPrev),
+            "TAB_NEXT" => Ok(Self::TabNext),
+            "TOGGLE_FULLSCREEN" => Ok(Self::ToggleFullscreen),
+            "SWITCH_WINDOW" => Ok(Self::SwitchWindow),
+            "SHOW_DESKTOP" => Ok(Self::ShowDesktop),
+            "MUTE_MIC" => Ok(Self::MuteMic),
+            "SCREENSHOT" => Ok(Self::Screenshot),
+            "OPEN_CALC" => Ok(Self::OpenCalc),
+            "OPEN_TASK_MANAGER" => Ok(Self::OpenTaskManager),
+            _ => Err(MacroError::UnknownMacro),
+        }
+    }
+}
+
+impl TryFrom<String> for Macro {
+    type Error = MacroError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        Self::parse(&value)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

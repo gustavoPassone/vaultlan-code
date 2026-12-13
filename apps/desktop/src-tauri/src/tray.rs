@@ -55,6 +55,10 @@ struct TrayLabels {
     pick_file: String,
     lock_warning: String,
     blog_notice: String,
+    #[serde(default)]
+    file_received_title: String,
+    #[serde(default)]
+    file_received_body: String,
 }
 
 impl Locale {
@@ -244,6 +248,18 @@ impl TrayMenu {
             labels.two_fa_title.replace("{{sender}}", sender),
             labels.two_fa_body.replace("{{code}}", code),
             labels.two_fa_copy.replace("{{code}}", code),
+        ))
+    }
+
+    pub fn file_received_toast(&self, name: &str) -> Option<(String, String)> {
+        let locale = self.display.lock().ok()?.0;
+        let labels = locale.labels().ok()?;
+        if labels.file_received_title.is_empty() || labels.file_received_body.is_empty() {
+            return None;
+        }
+        Some((
+            labels.file_received_title,
+            labels.file_received_body.replace("{{name}}", name),
         ))
     }
 

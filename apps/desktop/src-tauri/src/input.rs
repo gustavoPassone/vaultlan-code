@@ -7,7 +7,7 @@ pub async fn apply(input: InputEvent) {
     {
         crate::media::mute_microphone().await;
     } else {
-        platform::apply(input);
+        let _ = tokio::task::spawn_blocking(move || platform::apply(input)).await;
     }
 }
 
@@ -19,12 +19,32 @@ pub fn lock() {
 mod platform {
     use super::*;
     use crate::lan::protocol::Button;
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+    use windows_sys::Win32::{
+        System::Power::SetSuspendState,
+        UI::{
+            Input::KeyboardAndMouse::*,
+            WindowsAndMessaging::{HWND_BROADCAST, SC_MONITORPOWER, SendNotifyMessageW, WM_SYSCOMMAND},
+        },
+    };
 
     pub fn lock() {
         // This locks the current interactive Windows session and does not pass arguments.
         unsafe {
             windows_sys::Win32::System::Shutdown::LockWorkStation();
+        }
+    }
+
+    fn sleep_pc() {
+        // Suspend to sleep (hibernate=false, force=false, disableWakeEvent=false).
+        unsafe {
+            SetSuspendState(false, false, false);
+        }
+    }
+
+    fn display_off() {
+        // Non-blocking broadcast monitor power-off command.
+        unsafe {
+            SendNotifyMessageW(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER as usize, 2);
         }
     }
 
@@ -73,9 +93,22 @@ mod platform {
             }
             InputEvent::Macro { macro_id } => match macro_id {
                 Macro::LockPc => lock(),
+                Macro::SleepPc => sleep_pc(),
+                Macro::DisplayOff => display_off(),
+                Macro::SlideStart => press(&[VK_F5]),
                 Macro::SlideNext => press(&[VK_RIGHT]),
                 Macro::SlidePrev => press(&[VK_LEFT]),
+                Macro::SlideBlackScreen => press(&[VK_B]),
+                Macro::SlideExit => press(&[VK_ESCAPE]),
+                Macro::NavBack => press(&[VK_MENU, VK_LEFT]),
+                Macro::NavForward => press(&[VK_MENU, VK_RIGHT]),
+                Macro::TabPrev => press(&[VK_CONTROL, VK_SHIFT, VK_TAB]),
+                Macro::TabNext => press(&[VK_CONTROL, VK_TAB]),
+                Macro::ToggleFullscreen => press(&[VK_F11]),
+                Macro::SwitchWindow => press(&[VK_MENU, VK_TAB]),
+                Macro::ShowDesktop => press(&[VK_LWIN, VK_D]),
                 Macro::Screenshot => press(&[VK_LWIN, VK_SHIFT, VK_S]),
+                Macro::OpenTaskManager => press(&[VK_CONTROL, VK_SHIFT, VK_ESCAPE]),
                 Macro::OpenCalc => {
                     if let Some(root) = std::env::var_os("SystemRoot") {
                         let path = std::path::PathBuf::from(root)
@@ -158,17 +191,32 @@ mod platform {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lan::protocol::MacroError;
 
     #[test]
     fn macros_accept_fixed_identifiers() {
         for name in [
             "LOCK_PC",
+            "SLEEP_PC",
+            "DISPLAY_OFF",
+            "SLIDE_START",
             "SLIDE_NEXT",
             "SLIDE_PREV",
+            "SLIDE_BLACK_SCREEN",
+            "SLIDE_EXIT",
+            "NAV_BACK",
+            "NAV_FORWARD",
+            "TAB_PREV",
+            "TAB_NEXT",
+            "TOGGLE_FULLSCREEN",
+            "SWITCH_WINDOW",
+            "SHOW_DESKTOP",
             "MUTE_MIC",
             "SCREENSHOT",
             "OPEN_CALC",
+            "OPEN_TASK_MANAGER",
         ] {
+            assert!(Macro::parse(name).is_ok(), "expected {name} in allowlist");
             assert!(
                 serde_json::from_value::<InputEvent>(
                     serde_json::json!({"kind":"MACRO","macroId":name})
@@ -176,7 +224,15 @@ mod tests {
                 .is_ok()
             );
         }
-        for name in ["CALC.EXE", "OPEN_CALC extra", "RUN_COMMAND", ""] {
+        for name in [
+            "CALC.EXE",
+            "OPEN_CALC extra",
+            "RUN_COMMAND",
+            "SHUTDOWN_PC",
+            "POWERSHELL",
+            "",
+        ] {
+            assert_eq!(Macro::parse(name), Err(MacroError::UnknownMacro));
             assert!(
                 serde_json::from_value::<InputEvent>(
                     serde_json::json!({"kind":"MACRO","macroId":name})

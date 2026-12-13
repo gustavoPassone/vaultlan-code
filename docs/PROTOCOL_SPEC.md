@@ -121,17 +121,47 @@ JSON
 6. `OPEN_URL` (Bidirectional)
    - Payload: `{ "url": "https://example.com" }`
    - _Security Rule:_ Require an absolute HTTP or HTTPS URL with a host and no embedded credentials. Reject malformed URLs and non-HTTP schemes without logging the URL. Open through the system browser. When Android is in the background, offer a notification to open the validated link. Confirm externally supplied Android shares in VaultLAN before relaying their text or URL.
-7. `MEDIA_STATE` (Desktop -> Android)
-   - Payload: `{ "title": "Song Name", "artist": "Artist", "isPlaying": true, "volumePercent": 65, "isMuted": false }`
-8. `MEDIA_COMMAND` (Android -> Desktop)
-   - Payload: `{ "command": "PLAY_PAUSE | NEXT | PREV | VOLUME_SET | MUTE_TOGGLE", "volumePercent": 70 }`
+7. `MEDIA_STATE` (Bidirectional: Desktop <-> Android)
+   - Payload:
+     ```json
+     {
+       "source": "DESKTOP | ANDROID",
+       "appName": "Spotify",
+       "title": "Song Name",
+       "artist": "Artist",
+       "isPlaying": true,
+       "volumePercent": 65,
+       "isMuted": false,
+       "unavailableReason": null
+     }
+     ```
+   - `unavailableReason` is `null` or `"PERMISSION_REQUIRED"` (for example, when Android Notification Listener access has been revoked).
+   - _Anti-Loop Rule:_ Desktop renders Android's player UI strictly from frames with `"source": "ANDROID"` and ignores `"DESKTOP"`. Android renders PC's player UI strictly from frames with `"source": "DESKTOP"` (or omitted `source` from legacy Desktop peers) and ignores `"ANDROID"`.
+8. `MEDIA_COMMAND` (Bidirectional: Desktop <-> Android)
+   - Payload:
+     ```json
+     {
+       "target": "DESKTOP | ANDROID",
+       "command": "PLAY_PAUSE | NEXT | PREV | VOLUME_SET | MUTE_TOGGLE",
+       "volumePercent": 70
+     }
+     ```
+   - _Anti-Loop Rule:_ Desktop executes `MEDIA_COMMAND` ONLY when `"target": "DESKTOP"` (or omitted `target` for backward compatibility with legacy Android clients) and NEVER executes `"target": "ANDROID"`. Android executes `MEDIA_COMMAND` ONLY when `"target": "ANDROID"` and NEVER echoes back a `MEDIA_COMMAND`.
 9. `INPUT_EVENT` (Android -> Desktop — Trackpad, Keyboard & Macros)
-   - Payload: `{ "kind": "MOUSE_MOVE | MOUSE_CLICK | SCROLL | KEY_TEXT | MACRO", "dx": 12, "dy": -4, "button": "LEFT | RIGHT", "text": "", "macroId": "LOCK_PC | SLIDE_NEXT | SLIDE_PREV | MUTE_MIC | SCREENSHOT | OPEN_CALC" }`
+   - Payload: `{ "kind": "MOUSE_MOVE | MOUSE_CLICK | SCROLL | KEY_TEXT | MACRO", "dx": 12, "dy": -4, "button": "LEFT | RIGHT", "text": "", "macroId": "<ALLOWLISTED_MACRO>" }`
+   - Strict `macroId` Allowlist (any value outside this allowlist MUST be rejected with a typed error):
+     - Presentation: `SLIDE_START`, `SLIDE_PREV`, `SLIDE_NEXT`, `SLIDE_BLACK_SCREEN`, `SLIDE_EXIT`
+     - Power & Session: `LOCK_PC`, `SLEEP_PC`, `DISPLAY_OFF`
+     - Navigation & Windows: `NAV_BACK`, `NAV_FORWARD`, `TAB_PREV`, `TAB_NEXT`, `TOGGLE_FULLSCREEN`, `SWITCH_WINDOW`, `SHOW_DESKTOP`
+     - System Utilities: `MUTE_MIC`, `SCREENSHOT`, `OPEN_CALC`, `OPEN_TASK_MANAGER`
    - Desktop defaults remote input permission (`remote_control_enabled`) to `true` and persists user preference locally. Desktop sends `INPUT_STATE` (`{ "enabled": true | false }`) immediately upon session start and whenever toggled from the Dashboard. Macros use fixed actions and accept no arguments. `SCROLL` uses signed wheel ticks in `dy`. Keyboard text is bounded, with line feed and backspace as the only controls.
-10. `RING_DEVICE` (Bidirectional — Find My Phone)
+10. `ACTIVE_WINDOW_STATE` (Desktop -> Android)
+    - Payload: `{ "category": "PRESENTATION | MEETING | MEDIA | GENERAL", "appLabel": "PowerPoint", "isMicMuted": false }`
+    - _Privacy Rule:_ Desktop inspects the foreground process locally and transmits ONLY the coarse category, a sanitized friendly app label, and the default microphone mute boolean — NEVER private browser tab titles, document names, or banking window titles. Emitted only when `category`, `appLabel`, or `isMicMuted` changes while connected.
+11. `RING_DEVICE` (Bidirectional — Find My Phone)
     - Payload: `{ "active": true }`
-   - Desktop requests start or stop. Android returns the actual state, including after an on-device stop, timeout or playback error. Playback ends within 45 seconds, upon explicit stop or when the active connection ends.
-11. File Transfer (Bidirectional over the Desktop mTLS port)
+    - Desktop requests start or stop. Android returns the actual state, including after an on-device stop, timeout or playback error. Playback ends within 45 seconds, upon explicit stop or when the active connection ends.
+12. File Transfer (Bidirectional over the Desktop mTLS port)
     - `FILE_OFFER`: `{ "transferId": "uuid", "fileName": "video.mp4", "sizeBytes": 1073741824, "sha256": "hex", "chunkSize": 1048576 }`
     - Receiver checks real free space (`freeSpace > sizeBytes * 1.05` for a fresh transfer, counting already written bytes for a resume). `FILE_REJECT` carries `{ "transferId": "uuid", "reason": "INSUFFICIENT_STORAGE | INVALID | BUSY | IO_ERROR | INTEGRITY" }`.
     - Android to Desktop: Desktop sends `FILE_ACCEPT` with `{ "transferId": "uuid", "resumeOffset": 0, "transferPath": "/transfer/<transferId>" }`. Android sends HTTPS `PUT` with `Content-Range: bytes <start>-<end>/<total>`. Each successful response is `204` with the next offset in `VaultLAN-Offset`.

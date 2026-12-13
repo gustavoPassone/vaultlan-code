@@ -7,6 +7,7 @@ export { HelpTooltip } from "./HelpTooltip";
 export { Input, type InputProps } from "./Input";
 export { InsetGroup, InsetRow, SectionHeading } from "./InsetGroup";
 export { Select, type SelectOption, type SelectProps } from "./Select";
+export { Slider, type SliderProps } from "./Slider";
 export { Switch } from "./Switch";
 export { TitleBar } from "./TitleBar";
 export { ToastProvider, useToast, type ToastAction, type ToastTone } from "./ToastProvider";

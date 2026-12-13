@@ -218,7 +218,34 @@
     "disconnected": "Desconectado",
     "open": "Abrir VaultLAN",
     "exit": "Sair",
-    "error": "Não foi possível mudar o idioma do menu da bandeja."
+    "error": "Não foi possível mudar o idioma do menu da bandeja.",
+    "fileReceivedTitle": "Arquivo recebido",
+    "fileReceivedBody": "{{name}} salvo em Downloads/VaultLAN"
+  },
+  "media": {
+    "phoneTitle": "Mídia do celular",
+    "phoneIdle": "Nenhuma mídia tocando no celular",
+    "play": "Reproduzir",
+    "pause": "Pausar",
+    "prev": "Faixa anterior",
+    "next": "Próxima faixa",
+    "mute": "Silenciar celular",
+    "unmute": "Ativar som do celular",
+    "volumeLabel": "Volume de mídia do celular",
+    "permissionTitle": "Acesso a notificações necessário no celular",
+    "permissionBody": "Ative o acesso a notificações no Android para ver e controlar a mídia aqui.",
+    "androidPathPrefix": "Android",
+    "androidPathSettings": "Ajustes",
+    "androidPathNotifications": "Notificações",
+    "androidPathAccess": "Acesso a notificações"
+  },
+  "transfers": {
+    "viewAll": "Ver todos ({{count}})",
+    "allTitle": "Todas as transferências ({{count}})",
+    "searchPlaceholder": "Filtrar por nome do arquivo…",
+    "clearFinished": "Limpar concluídos",
+    "cleared": "Transferências finalizadas removidas.",
+    "empty": "Nenhuma transferência encontrada."
   },
   "phase3": {
     "files": "Transferências",

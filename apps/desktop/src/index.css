@@ -188,6 +188,7 @@ code, kbd, samp, pre, .font-tabular {
 }
 
 .vault-titlebar {
+  position: relative;
   height: var(--titlebar-height);
   min-height: var(--titlebar-height);
   display: flex;
@@ -198,6 +199,48 @@ code, kbd, samp, pre, .font-tabular {
   user-select: none;
   flex-shrink: 0;
   z-index: 40;
+}
+
+.vault-titlebar-transfer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 24px;
+  padding: 0 0.6rem;
+  border-radius: 9999px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+  font-size: 0.71875rem;
+  font-weight: 500;
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+
+.vault-titlebar-transfer-done {
+  border-color: var(--status-connected-badge-border);
+  background: var(--status-connected-badge-bg);
+  color: var(--status-connected-badge-text);
+}
+
+.vault-titlebar-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  transform-origin: left center;
+  background: var(--accent-primary);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 200ms var(--ease-out), opacity 220ms var(--ease-out);
+}
+
+.vault-titlebar-progress[data-visible="true"] {
+  opacity: 1;
+}
+
+.vault-titlebar-progress[data-done="true"] {
+  background: var(--status-connected-badge-dot);
 }
 
 .vault-titlebar-brand {
@@ -882,14 +925,109 @@ code, kbd, samp, pre, .font-tabular {
   text-underline-offset: 0.25em;
 }
 
+/* Custom Brand Slider (Never native range input) */
+.vault-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  touch-action: none;
+  user-select: none;
+}
+
+.vault-slider:focus-visible {
+  outline: none;
+}
+
+.vault-slider:focus-visible .vault-slider-thumb {
+  box-shadow: 0 0 0 4px var(--accent-subtle);
+}
+
+.vault-slider-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--bg-surface-active);
+  overflow: hidden;
+}
+
+.vault-slider-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 9999px;
+  background: var(--accent-primary);
+  transform-origin: left center;
+}
+
+.vault-slider-thumb {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--text-primary);
+  border: 2.5px solid var(--accent-primary);
+  transform: translate(-50%, -50%) scale(1);
+  transition: transform 130ms var(--ease-out), box-shadow 130ms var(--ease-out);
+  pointer-events: none;
+}
+
+:root[data-theme="light"] .vault-slider-thumb {
+  background: #FFFFFF;
+}
+
+.vault-slider[data-dragging="true"] .vault-slider-thumb {
+  transform: translate(-50%, -50%) scale(1.15);
+  box-shadow: 0 0 0 4px var(--accent-subtle);
+}
+
+/* Media Transport Buttons (Android Media Player on Desktop Dashboard) */
+.vault-media-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform var(--press-duration) var(--ease-out);
+}
+
+.vault-media-btn-primary {
+  width: 42px;
+  height: 42px;
+  background: var(--accent-primary);
+  color: var(--accent-foreground);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vault-media-btn:not(.vault-media-btn-primary):hover {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+  .vault-media-btn-primary:hover {
+    background: var(--accent-primary-hover);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .vault-media-btn:active:not(:focus-visible) {
+    transform: scale(0.95);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
   }
-  .vault-btn:active {
-    transform: none !important;
-  }
-  .vault-nav-item:active {
+  .vault-btn:active,
+  .vault-nav-item:active,
+  .vault-media-btn:active {
     transform: none !important;
   }
 }

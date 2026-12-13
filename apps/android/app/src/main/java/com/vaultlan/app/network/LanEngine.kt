@@ -6,6 +6,9 @@ import android.os.Build
 import android.os.StatFs
 import android.os.SystemClock
 import android.util.Base64
+import com.vaultlan.app.media.AndroidMediaBridge
+import com.vaultlan.app.media.shouldAcceptDesktopMediaState
+import com.vaultlan.app.media.shouldExecuteAndroidMediaCommand
 import com.vaultlan.app.security.Identity
 import com.vaultlan.app.security.PairingCrypto
 import com.vaultlan.app.security.Stored
@@ -44,6 +47,7 @@ data class LanView(
     val networkApproval: NetworkApproval? = null,
     val peers: List<TrustedComputer> = emptyList(),
     val media: PcMedia? = null,
+    val activeWindow: ActiveWindowState? = null,
     val inputEnabled: Boolean = false,
     val ringing: Boolean = false,
     val features: Set<String> = emptySet(),
@@ -73,6 +77,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
     private val events = Channel<() -> Unit>(64)
     val transfers = FileTransferManager(context, scope)
     private val alarm = PhoneAlarm(context, scope) { enqueue { ring(false) } }
+    private val mediaBridge = AndroidMediaBridge(context, scope) { payload -> offer(MessageType.MEDIA_STATE, payload) }
     private val state = MutableStateFlow(LanView())
     val view: StateFlow<LanView> = state
     private val networks = NetworkSignatureProvider(context)
@@ -106,7 +111,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
             MessageType.NOTIFICATION_POST, MessageType.TWO_FA_DETECTED -> "notifications"
             MessageType.CLIPBOARD_SYNC -> "clipboard"
             MessageType.OPEN_URL -> "links"
-            MessageType.MEDIA_COMMAND -> "media"
+            MessageType.MEDIA_COMMAND, MessageType.MEDIA_STATE -> "media"
             MessageType.INPUT_EVENT -> "input"
             MessageType.RING_DEVICE -> "ring"
             in ExchangePort.fileTypes -> "transfer"
@@ -390,10 +395,20 @@ internal class LanEngine(private val context: Context, private val scope: Corout
                     ExchangePort.deliver(connection.exchangeId) { IncomingLinks.deliver(context, payload.optString("url")) }
                 connection.connected && frame.type in ExchangePort.fileTypes ->
                     connection.transfer?.let { transfers.handle(it, frame.type, payload) }
-                connection.connected && frame.type == MessageType.MEDIA_STATE && "media" in connection.features ->
-                    state.value = state.value.copy(media = PcMedia.parse(payload))
+                connection.connected && frame.type == MessageType.MEDIA_STATE && "media" in connection.features -> {
+                    if (shouldAcceptDesktopMediaState(payload.optString("source"))) {
+                        state.value = state.value.copy(media = PcMedia.parse(payload))
+                    }
+                }
+                connection.connected && frame.type == MessageType.MEDIA_COMMAND && "media" in connection.features -> {
+                    if (shouldExecuteAndroidMediaCommand(payload.optString("target"))) {
+                        mediaBridge.applyCommand(payload)
+                    }
+                }
                 connection.connected && frame.type == MessageType.INPUT_STATE && "input" in connection.features ->
                     state.value = state.value.copy(inputEnabled = payload.optBoolean("enabled"))
+                connection.connected && frame.type == MessageType.ACTIVE_WINDOW_STATE && "input" in connection.features ->
+                    state.value = state.value.copy(activeWindow = ActiveWindowState.parse(payload))
                 connection.connected && frame.type == MessageType.RING_DEVICE && "ring" in connection.features ->
                     ring(payload.optBoolean("active"))
                 else -> halt(LanIssue.INVALID)
@@ -454,12 +469,17 @@ internal class LanEngine(private val context: Context, private val scope: Corout
         state.value = LanView(LanPhase.CONNECTED, name = name, peers = stored.peers, features = connection.features)
         if (!sendStatus(connection)) {
             lost(connection)
-        } else if ("transfer" in connection.features) {
-            val peer = TransferConnection(connection.exchangeId, PairingCrypto.hex(connection.transport.fingerprint()),
-                http = { id, request -> connection.transport.transfer(connection.target.ips[connection.index], connection.target.port, id, request) },
-                send = { type, data -> session == connection.exchangeId && offer(type, data) })
-            connection.transfer = peer
-            transfers.connected(peer)
+        } else {
+            if ("media" in connection.features) {
+                mediaBridge.start()
+            }
+            if ("transfer" in connection.features) {
+                val peer = TransferConnection(connection.exchangeId, PairingCrypto.hex(connection.transport.fingerprint()),
+                    http = { id, request -> connection.transport.transfer(connection.target.ips[connection.index], connection.target.port, id, request) },
+                    send = { type, data -> session == connection.exchangeId && offer(type, data) })
+                connection.transfer = peer
+                transfers.connected(peer)
+            }
         }
     }
 
@@ -517,6 +537,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
 
     private fun close() {
         exchange = null
+        mediaBridge.stop()
         VaultLanNotificationListenerService.resetSession()
         if (active?.connected == true) transfers.disconnected(explicit = false)
         alarm.set(false)
@@ -540,6 +561,7 @@ internal class LanEngine(private val context: Context, private val scope: Corout
         alarm.set(false)
         if (connection.socket.close(1000, null)) {
             exchange = null
+            mediaBridge.stop()
             VaultLanNotificationListenerService.resetSession()
             active = null
             scope.launch {

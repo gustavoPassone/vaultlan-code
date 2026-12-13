@@ -6,7 +6,7 @@ use uuid::Uuid;
 use super::{
     CommandResult,
     exchange::ExchangeView,
-    protocol::Action,
+    protocol::{Action, MediaAction, MediaState},
     server::{Lan, PairingPayload, Snapshot},
     storage::{Peer, Policy},
 };
@@ -163,6 +163,12 @@ pub async fn transfer_cancel(lan: State<'_, Arc<Lan>>, id: Uuid) -> CommandResul
 }
 
 #[tauri::command]
+pub async fn transfer_clear_finished(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
+    lan.transfers.clear_finished().await;
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn transfer_folder(lan: State<'_, Arc<Lan>>) -> CommandResult<std::path::PathBuf> {
     lan.transfers.directory().await
 }
@@ -233,4 +239,17 @@ pub async fn remote_input_permission(lan: State<'_, Arc<Lan>>, enabled: bool) ->
 #[tauri::command]
 pub async fn toggle_phone_ring(lan: State<'_, Arc<Lan>>) -> CommandResult<()> {
     lan.controls.toggle_ring(&lan).await
+}
+
+#[tauri::command]
+pub async fn get_android_media_state(lan: State<'_, Arc<Lan>>) -> CommandResult<Option<MediaState>> {
+    Ok(lan.controls.android_media().await)
+}
+
+#[tauri::command]
+pub async fn send_android_media_command(
+    lan: State<'_, Arc<Lan>>,
+    action: MediaAction,
+) -> CommandResult<()> {
+    lan.controls.send_android_media(&lan, action).await
 }

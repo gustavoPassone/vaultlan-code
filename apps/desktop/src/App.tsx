@@ -6,9 +6,10 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlog, type FeedLocale } from "./blog";
 import { TitleBar, ToastProvider, useToast } from "./components/ui";
+import { AndroidMediaCard } from "./lan/AndroidMediaCard";
 import { useLan, type Grant } from "./lan/api";
 import { DeviceControlsList, ExchangeSettings, NotificationHistory, useExchange } from "./lan/ExchangeScreens";
-import { DesktopTransfers, DesktopTransferSettings, useControls } from "./lan/PhaseThree";
+import { DesktopTransfers, DesktopTransferSettings, useControls, useTransfers } from "./lan/PhaseThree";
 import {
   ConnectedDeviceHero,
   ConnectionIndicator,
@@ -60,6 +61,7 @@ function AppShell() {
   const snapshot = useLan();
   const exchange = useExchange();
   const controls = useControls();
+  const transfers = useTransfers();
 
   const sessionId = snapshot.pairing?.sessionId;
   const { hasLan, phase, pairingResult } = snapshot;
@@ -130,7 +132,7 @@ function AppShell() {
 
   return (
     <div className="vault-window">
-      <TitleBar />
+      <TitleBar transfers={transfers} />
 
       <div className="vault-body">
         <aside className="vault-sidebar">
@@ -187,11 +189,12 @@ function AppShell() {
                   <>
                     <ConnectedDeviceHero snapshot={snapshot} controls={controls} />
                     <div className="grid items-start gap-6 lg:grid-cols-12">
-                      <div className="lg:col-span-6">
+                      <div className="grid gap-6 lg:col-span-6">
                         <DeviceControlsList exchange={exchange} snapshot={snapshot} controls={controls} />
+                        <AndroidMediaCard snapshot={snapshot} />
                       </div>
                       <div className="grid gap-6 lg:col-span-6">
-                        <DesktopTransfers snapshot={snapshot} />
+                        <DesktopTransfers snapshot={snapshot} rows={transfers} />
                         <Suspense fallback={null}>
                           <BlogDashboard blog={blog} open={() => navigate("news", true)} />
                         </Suspense>

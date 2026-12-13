@@ -218,7 +218,34 @@
     "disconnected": "Disconnected",
     "open": "Open VaultLAN",
     "exit": "Exit",
-    "error": "The tray menu language could not be updated."
+    "error": "The tray menu language could not be updated.",
+    "fileReceivedTitle": "File received",
+    "fileReceivedBody": "{{name}} saved in Downloads/VaultLAN"
+  },
+  "media": {
+    "phoneTitle": "Phone media",
+    "phoneIdle": "No media playing on phone",
+    "play": "Play",
+    "pause": "Pause",
+    "prev": "Previous track",
+    "next": "Next track",
+    "mute": "Mute phone",
+    "unmute": "Unmute phone",
+    "volumeLabel": "Phone media volume",
+    "permissionTitle": "Notification access required on phone",
+    "permissionBody": "Enable notification access on Android to display and control playing apps here.",
+    "androidPathPrefix": "Android",
+    "androidPathSettings": "Settings",
+    "androidPathNotifications": "Notifications",
+    "androidPathAccess": "Notification access"
+  },
+  "transfers": {
+    "viewAll": "View all ({{count}})",
+    "allTitle": "All transfers ({{count}})",
+    "searchPlaceholder": "Filter by file name…",
+    "clearFinished": "Clear finished",
+    "cleared": "Finished transfers cleared.",
+    "empty": "No matching transfers."
   },
   "phase3": {
     "files": "Transfers",

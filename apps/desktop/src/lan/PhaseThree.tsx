@@ -3,10 +3,33 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import gsap from "gsap";
-import { FileUp, FolderOpen, HardDrive, Lock, Upload, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  FileUp,
+  FolderOpen,
+  HardDrive,
+  List,
+  Lock,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, InsetGroup, InsetRow, SectionHeading, Select, Switch, useToast } from "../components/ui";
+import {
+  Badge,
+  Button,
+  Input,
+  InsetGroup,
+  InsetRow,
+  Modal,
+  SectionHeading,
+  Select,
+  Switch,
+  useToast,
+} from "../components/ui";
 import { errorKey, type Snapshot } from "./api";
 
 gsap.registerPlugin(useGSAP);
@@ -18,7 +41,7 @@ export interface ControlsState {
   ringing: boolean;
 }
 
-interface Transfer {
+export interface Transfer {
   id: string;
   name: string;
   size: number;
@@ -27,6 +50,18 @@ interface Transfer {
   sending: boolean;
   stage: "waiting" | "active" | "paused" | "complete" | "failed" | "cancelled";
   error: string | null;
+  updatedAt?: number;
+}
+
+function sortTransfers(rows: Transfer[]): Transfer[] {
+  return [...rows].sort((a, b) => {
+    const aActive = a.stage === "waiting" || a.stage === "active" || a.stage === "paused" ? 1 : 0;
+    const bActive = b.stage === "waiting" || b.stage === "active" || b.stage === "paused" ? 1 : 0;
+    if (bActive !== aActive) return bActive - aActive;
+    const timeDiff = (b.updatedAt ?? 0) - (a.updatedAt ?? 0);
+    if (timeDiff !== 0) return timeDiff;
+    return a.id.localeCompare(b.id);
+  });
 }
 
 export function useControls() {
@@ -57,7 +92,7 @@ export function useControls() {
   return state;
 }
 
-function useTransfers() {
+export function useTransfers() {
   const [rows, setRows] = useState<Transfer[]>([]);
   useEffect(() => {
     if (!isTauri()) return;
@@ -74,9 +109,11 @@ function useTransfers() {
           if (!alive) return;
           changes.set(payload.id, payload);
           setRows((current) =>
-            current.some((record) => record.id === payload.id)
-              ? current.map((record) => (record.id === payload.id ? payload : record))
-              : [...current, payload],
+            sortTransfers(
+              current.some((record) => record.id === payload.id)
+                ? current.map((record) => (record.id === payload.id ? payload : record))
+                : [...current, payload],
+            ),
           );
         }),
       );
@@ -95,7 +132,7 @@ function useTransfers() {
         if (item) merged.set(id, item);
         else merged.delete(id);
       }
-      setRows([...merged.values()]);
+      setRows(sortTransfers([...merged.values()]));
     })().catch(() => {});
     return () => {
       alive = false;
@@ -145,16 +182,224 @@ function formatBytes(value: number, language?: string) {
   }).format(value / divisor);
 }
 
-// Direct Surface Dropzone (NOT a dashed card nested inside an outer card!)
-export function DesktopTransfers({ snapshot }: { snapshot: Snapshot }) {
+/**
+ * Single reusable TransferItemRow shared by both Dashboard (max 2) and TransfersModal (all).
+ */
+export function TransferItemRow({
+  row,
+  working,
+  onReveal,
+  onCancel,
+}: {
+  row: Transfer;
+  working: boolean;
+  onReveal: (id: string) => void;
+  onCancel: (id: string) => void;
+}) {
   const { t, i18n } = useTranslation();
-  const rows = useTransfers();
+  const fraction = row.stage === "complete" ? 1 : row.size ? Math.min(1, row.bytes / row.size) : 0;
+  const percent = Math.floor(fraction * 100);
+  const stage = row.stage === "active" ? (row.sending ? "sending" : "receiving") : row.stage;
+  const stateKey =
+    row.error === "INSUFFICIENT_STORAGE"
+      ? "phase3.space"
+      : row.error === "INTEGRITY"
+        ? "phase3.integrity"
+        : `phase3.${stage}`;
+  const tone =
+    row.stage === "complete"
+      ? "connected"
+      : row.stage === "failed"
+        ? "danger"
+        : row.stage === "paused"
+          ? "warning"
+          : row.stage === "active"
+            ? "accent"
+            : "neutral";
+
+  return (
+    <InsetRow>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+          >
+            {row.sending ? (
+              <ArrowUpFromLine size={13} strokeWidth={1.75} />
+            ) : (
+              <ArrowDownToLine size={13} strokeWidth={1.75} />
+            )}
+          </span>
+          <strong className="min-w-0 flex-1 truncate text-[0.84375rem] font-semibold text-[var(--text-primary)]">
+            {row.name}
+          </strong>
+        </div>
+        <Badge variant={tone}>{t(stateKey)}</Badge>
+      </div>
+
+      <div
+        className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-active)]"
+        role="progressbar"
+        aria-label={row.name}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
+        <div
+          className="h-full origin-left rounded-full transition-transform duration-200 ease-out"
+          style={{
+            transform: `scaleX(${fraction})`,
+            background:
+              row.stage === "complete"
+                ? "var(--status-connected-badge-dot)"
+                : row.stage === "failed"
+                  ? "var(--status-error)"
+                  : "var(--accent-primary)",
+          }}
+        />
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="font-tabular text-[0.75rem] text-[var(--text-secondary)]">
+          {t("phase3.amount", {
+            current: formatBytes(row.bytes, i18n.resolvedLanguage),
+            total: formatBytes(row.size, i18n.resolvedLanguage),
+          })}
+          {row.bytesPerSecond > 0 &&
+            t("phase3.rate", { rate: formatBytes(row.bytesPerSecond, i18n.resolvedLanguage) })}
+        </span>
+        {row.stage === "complete" ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={working}
+            onClick={() => onReveal(row.id)}
+          >
+            <FolderOpen size={13} strokeWidth={1.75} aria-hidden="true" />
+            {t("phase3.reveal")}
+          </Button>
+        ) : (
+          ["waiting", "active", "paused"].includes(row.stage) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={working}
+              onClick={() => onCancel(row.id)}
+            >
+              <X size={13} strokeWidth={1.75} aria-hidden="true" />
+              {t("lan.cancel")}
+            </Button>
+          )
+        )}
+      </div>
+    </InsetRow>
+  );
+}
+
+function TransfersModal({
+  open,
+  rows,
+  working,
+  onClose,
+  onReveal,
+  onCancel,
+  onClearFinished,
+}: {
+  open: boolean;
+  rows: Transfer[];
+  working: boolean;
+  onClose: () => void;
+  onReveal: (id: string) => void;
+  onCancel: (id: string) => void;
+  onClearFinished: () => void;
+}) {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+
+  const hasFinished = rows.some((row) =>
+    row.stage === "complete" || row.stage === "failed" || row.stage === "cancelled",
+  );
+
+  const filtered = useMemo(() => {
+    const trimmed = query.trim().toLowerCase();
+    if (!trimmed) return rows;
+    return rows.filter((row) => row.name.toLowerCase().includes(trimmed));
+  }, [rows, query]);
+
+  return (
+    <Modal
+      open={open}
+      title={t("transfers.allTitle", { count: rows.length })}
+      onClose={onClose}
+      icon={
+        <span
+          aria-hidden="true"
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]"
+        >
+          <FileUp size={18} strokeWidth={1.75} />
+        </span>
+      }
+    >
+      <div className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {rows.length > 4 && (
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.currentTarget.value)}
+              placeholder={t("transfers.searchPlaceholder")}
+              leadingIcon={<Search size={14} strokeWidth={1.75} />}
+              className="flex-1"
+            />
+          )}
+          {hasFinished && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={working}
+              onClick={onClearFinished}
+              className="ml-auto"
+            >
+              <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
+              {t("transfers.clearFinished")}
+            </Button>
+          )}
+        </div>
+
+        <div className="max-h-[55vh] overflow-y-auto pr-1">
+          {filtered.length === 0 ? (
+            <p className="m-0 py-6 text-center text-[0.84375rem] text-[var(--text-secondary)]">
+              {t("transfers.empty")}
+            </p>
+          ) : (
+            <InsetGroup>
+              {filtered.map((row) => (
+                <TransferItemRow
+                  key={row.id}
+                  row={row}
+                  working={working}
+                  onReveal={onReveal}
+                  onCancel={onCancel}
+                />
+              ))}
+            </InsetGroup>
+          )}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+// Direct Surface Dropzone (NOT a dashed card nested inside an outer card!)
+export function DesktopTransfers({ snapshot, rows }: { snapshot: Snapshot; rows: Transfer[] }) {
+  const { t } = useTranslation();
   const { run, working } = useAction();
   const supported = snapshot.deviceStatus?.features?.includes("transfer") ?? false;
   const dropContainerRef = useRef<HTMLDivElement>(null);
   const dropIconRef = useRef<HTMLSpanElement>(null);
   const [hover, setHover] = useState(false);
   const [dropPulse, setDropPulse] = useState(0);
+  const [allOpen, setAllOpen] = useState(false);
   const submit = useRef({ supported, working, run });
   useEffect(() => {
     submit.current = { supported, working, run };
@@ -236,6 +481,17 @@ export function DesktopTransfers({ snapshot }: { snapshot: Snapshot }) {
     { scope: dropContainerRef, dependencies: [dropPulse] },
   );
 
+  const visibleRows = rows.slice(0, 2);
+  const handleReveal = (id: string) => {
+    void run("transfer_reveal", { id });
+  };
+  const handleCancel = (id: string) => {
+    void run("transfer_cancel", { id });
+  };
+  const handleClearFinished = () => {
+    void run("transfer_clear_finished", undefined, "transfers.cleared");
+  };
+
   return (
     <section aria-label={t("phase3.files")} className="grid gap-3">
       <div>
@@ -286,98 +542,40 @@ export function DesktopTransfers({ snapshot }: { snapshot: Snapshot }) {
         </div>
       </div>
 
-      {rows.length > 0 && (
-        <InsetGroup>
-          {rows.map((row) => {
-            const fraction = row.stage === "complete" ? 1 : row.size ? Math.min(1, row.bytes / row.size) : 0;
-            const percent = Math.floor(fraction * 100);
-            const stage = row.stage === "active" ? (row.sending ? "sending" : "receiving") : row.stage;
-            const stateKey =
-              row.error === "INSUFFICIENT_STORAGE"
-                ? "phase3.space"
-                : row.error === "INTEGRITY"
-                  ? "phase3.integrity"
-                  : `phase3.${stage}`;
-            const tone =
-              row.stage === "complete"
-                ? "connected"
-                : row.stage === "failed"
-                  ? "danger"
-                  : row.stage === "paused"
-                    ? "warning"
-                    : row.stage === "active"
-                      ? "accent"
-                      : "neutral";
+      {visibleRows.length > 0 && (
+        <div className="grid gap-2">
+          <InsetGroup>
+            {visibleRows.map((row) => (
+              <TransferItemRow
+                key={row.id}
+                row={row}
+                working={working}
+                onReveal={handleReveal}
+                onCancel={handleCancel}
+              />
+            ))}
+          </InsetGroup>
 
-            return (
-              <InsetRow key={row.id}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="min-w-0 flex-1 truncate text-[0.84375rem] font-semibold text-[var(--text-primary)]">
-                    {row.name}
-                  </strong>
-                  <Badge variant={tone}>{t(stateKey)}</Badge>
-                </div>
-
-                <div
-                  className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-active)]"
-                  role="progressbar"
-                  aria-label={row.name}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={percent}
-                >
-                  <div
-                    className="h-full origin-left rounded-full transition-transform duration-200 ease-out"
-                    style={{
-                      transform: `scaleX(${fraction})`,
-                      background:
-                        row.stage === "complete"
-                          ? "var(--status-connected-badge-dot)"
-                          : row.stage === "failed"
-                            ? "var(--status-error)"
-                            : "var(--accent-primary)",
-                    }}
-                  />
-                </div>
-
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-tabular text-[0.75rem] text-[var(--text-secondary)]">
-                    {t("phase3.amount", {
-                      current: formatBytes(row.bytes, i18n.resolvedLanguage),
-                      total: formatBytes(row.size, i18n.resolvedLanguage),
-                    })}
-                    {row.bytesPerSecond > 0 &&
-                      t("phase3.rate", { rate: formatBytes(row.bytesPerSecond, i18n.resolvedLanguage) })}
-                  </span>
-                  {row.stage === "complete" ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={working}
-                      onClick={() => void run("transfer_reveal", { id: row.id })}
-                    >
-                      <FolderOpen size={13} strokeWidth={1.75} aria-hidden="true" />
-                      {t("phase3.reveal")}
-                    </Button>
-                  ) : (
-                    ["waiting", "active", "paused"].includes(row.stage) && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={working}
-                        onClick={() => void run("transfer_cancel", { id: row.id })}
-                      >
-                        <X size={13} strokeWidth={1.75} aria-hidden="true" />
-                        {t("lan.cancel")}
-                      </Button>
-                    )
-                  )}
-                </div>
-              </InsetRow>
-            );
-          })}
-        </InsetGroup>
+          {rows.length > 2 && (
+            <div className="flex justify-end">
+              <Button variant="ghost" size="sm" onClick={() => setAllOpen(true)}>
+                <List size={14} strokeWidth={1.75} aria-hidden="true" />
+                {t("transfers.viewAll", { count: rows.length })}
+              </Button>
+            </div>
+          )}
+        </div>
       )}
+
+      <TransfersModal
+        open={allOpen}
+        rows={rows}
+        working={working}
+        onClose={() => setAllOpen(false)}
+        onReveal={handleReveal}
+        onCancel={handleCancel}
+        onClearFinished={handleClearFinished}
+      />
     </section>
   );
 }

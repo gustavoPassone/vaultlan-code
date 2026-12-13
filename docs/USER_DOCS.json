@@ -241,8 +241,8 @@
             },
             {
               "id": "second",
-              "heading": "Find received files",
-              "body": "Find received files in Downloads/VaultLAN. You can change the receiving folder on the PC under Settings. Every file keeps its original resolution and is checked for integrity before finishing."
+              "heading": "Track progress and find received files",
+              "body": "While a transfer runs, a compact progress indicator appears in the Windows title bar on the PC and above the bottom navigation bar on Android. As soon as a file finishes arriving, you get a system notification and can find the file in Downloads/VaultLAN (or open it directly from the notification on Android). Both apps show your two most recent items inline and include a View all button to inspect or clear the full transfer list."
             },
             {
               "id": "third",
@@ -263,8 +263,8 @@
             },
             {
               "id": "second",
-              "heading": "Encontre arquivos recebidos",
-              "body": "Encontre os arquivos recebidos em Downloads/VaultLAN. Você pode mudar a pasta de recebimento no PC em Configurações. Cada arquivo preserva a qualidade original e passa por verificação de integridade antes de finalizar."
+              "heading": "Acompanhe o progresso e encontre arquivos recebidos",
+              "body": "Durante o envio ou recebimento, um indicador discreto acompanha o progresso na barra de título do PC e acima da barra inferior em qualquer aba do Android. Ao concluir, uma notificação do sistema avisa que o arquivo foi salvo em Downloads/VaultLAN (clicável para abrir direto no celular). Os dois apps mostram os 2 arquivos mais recentes e oferecem o botão Ver todos para abrir o histórico completo."
             },
             {
               "id": "third",
@@ -285,8 +285,8 @@
             },
             {
               "id": "second",
-              "heading": "Encuentra los archivos recibidos",
-              "body": "Encuentra los archivos recibidos en Downloads/VaultLAN. Puedes cambiar la carpeta del PC en Ajustes. Cada archivo conserva su calidad original y se verifica su integridad antes de completarse."
+              "heading": "Sigue el progreso y encuentra los archivos recibidos",
+              "body": "Mientras una transferencia está activa, verás un indicador discreto en la barra de título del PC y sobre la barra inferior en cualquier pestaña de Android. Al terminar, una notificación del sistema avisa que el archivo se guardó en Downloads/VaultLAN (con apertura directa desde el aviso en Android). Ambas apps muestran los 2 elementos más recientes e incluyen el botón Ver todos para consultar o limpiar el historial completo."
             },
             {
               "id": "third",
@@ -305,13 +305,13 @@
       "caution": false,
       "locales": {
         "en": {
-          "title": "Media, trackpad and shortcuts",
-          "description": "Control PC playback, volume, mouse, keyboard, and presentation slides right from Android.",
+          "title": "Media, trackpad and contextual shortcuts",
+          "description": "Control playback both ways between PC and phone, use the remote trackpad, and adapt shortcuts to what is on screen.",
           "sections": [
             {
               "id": "first",
-              "heading": "Control playback and volume",
-              "body": "Use the PC media player on the Connection tab of your phone to pause, switch tracks, mute audio, or adjust Windows volume smoothly from across the room."
+              "heading": "Control media in both directions",
+              "body": "Use the PC media player on your phone to pause, switch tracks, mute, or adjust Windows volume. You can also control what is playing on your phone directly from the Phone media section on the PC Dashboard, including play/pause, skipping tracks, mute, and phone volume."
             },
             {
               "id": "second",
@@ -320,20 +320,20 @@
             },
             {
               "id": "third",
-              "heading": "Advance slides and trigger quick shortcuts",
-              "body": "Open the Shortcuts tab to advance or go back during presentations, mute your microphone, take a screenshot, open the calculator, or lock your PC with one tap."
+              "heading": "Contextual shortcuts for presentations, meetings, and daily work",
+              "body": "The Shortcuts tab adapts automatically to the app in focus on your PC. Open PowerPoint, Google Slides, or Canva to reveal dedicated presentation controls (Previous, large Next slide, Start, Black screen, and Exit), or join a call on Discord, Zoom, Meet, or Teams for instant microphone controls with live mute status. Below, use the Power bar (Lock, Display off, Sleep with confirmation), paired Back/Forward and Tab navigation, window controls, and system utilities."
             }
           ],
-          "tip": "Remote control is enabled by default for convenience, and you can turn it off or back on at any time from Dashboard > Device controls > Allow remote control on the PC."
+          "tip": "Remote control is enabled by default and can be toggled at any time from Dashboard > Device controls > Allow remote control. You can also pin the slide presenter manually from the Shortcuts tab."
         },
         "pt": {
-          "title": "Controle de mídia, trackpad e atalhos",
-          "description": "Controle reprodução, volume, mouse, teclado e slides de apresentações do PC direto pelo Android.",
+          "title": "Mídia nos dois sentidos, trackpad e atalhos contextuais",
+          "description": "Controle reprodução entre PC e celular, use o trackpad remoto e aproveite atalhos que se adaptam ao que está aberto no PC.",
           "sections": [
             {
               "id": "first",
-              "heading": "Controle a reprodução e o volume",
-              "body": "Use o Player de mídia do PC na aba Conexão do celular para pausar, trocar de faixa, silenciar o áudio ou ajustar o volume do Windows com suavidade à distância."
+              "heading": "Controle mídia nos dois sentidos",
+              "body": "Use o Player de mídia do PC no celular para pausar, trocar de faixa, silenciar ou ajustar o volume do Windows. Você também pode controlar músicas e vídeos tocando no celular direto pelo bloco Mídia do celular no Dashboard do PC, incluindo reproduzir/pausar, trocar faixas, mutar e ajustar o volume do aparelho."
             },
             {
               "id": "second",
@@ -342,20 +342,20 @@
             },
             {
               "id": "third",
-              "heading": "Avance slides e dispare atalhos rápidos",
-              "body": "Abra a aba Atalhos no celular para avançar ou voltar slides em apresentações, silenciar o microfone, capturar a tela, abrir a calculadora ou bloquear o PC com um toque."
+              "heading": "Atalhos contextuais para apresentações, reuniões e uso diário",
+              "body": "A aba Atalhos no Android se adapta ao aplicativo em foco no PC. Ao abrir PowerPoint, Google Slides ou Canva, o passador de slides aparece no topo com Anterior, Próximo slide em destaque, Iniciar, Tela preta e Sair. Em reuniões no Discord, Zoom, Meet ou Teams, o controle do microfone destaca em tempo real se ele está ativo ou mutado. Logo abaixo você encontra a barra de Energia (Bloquear, Desligar tela e Suspender com confirmação), navegação de páginas e abas, janelas e utilitários."
             }
           ],
-          "tip": "O controle remoto já vem ativo por padrão para uso imediato e pode ser desligado ou reativado quando quiser em Dashboard > Controles do aparelho > Permitir controle remoto no PC."
+          "tip": "O controle remoto já vem ativo por padrão e pode ser desligado ou reativado em Dashboard > Controles do aparelho > Permitir controle remoto no PC. Você também pode fixar o passador de slides manualmente na aba Atalhos."
         },
         "es": {
-          "title": "Multimedia, panel táctil y atajos",
-          "description": "Controla la reproducción, el volumen, el ratón, el teclado y las diapositivas del PC directamente desde Android.",
+          "title": "Multimedia bidireccional, panel táctil y atajos contextuales",
+          "description": "Controla la reproducción en ambos sentidos entre PC y móvil, usa el panel táctil y adapta los atajos a lo que está en pantalla.",
           "sections": [
             {
               "id": "first",
-              "heading": "Controla la reproducción y el volumen",
-              "body": "Usa el reproductor del PC en la pestaña Conexión del teléfono para pausar, cambiar de pista, silenciar el audio o ajustar el volumen de Windows a distancia."
+              "heading": "Controla la multimedia en ambos sentidos",
+              "body": "Usa el reproductor del PC en el teléfono para pausar, cambiar de pista, silenciar o ajustar el volumen de Windows. También puedes controlar lo que suena en tu teléfono directamente desde la sección Multimedia del teléfono en el Panel del PC, con reproducción, cambio de pista, silencio y volumen."
             },
             {
               "id": "second",
@@ -364,11 +364,11 @@
             },
             {
               "id": "third",
-              "heading": "Avanza diapositivas y usa atajos rápidos",
-              "body": "Abre la pestaña Atajos para pasar diapositivas en tus presentaciones, silenciar el micrófono, hacer capturas de pantalla, abrir la calculadora o bloquear el PC con un toque."
+              "heading": "Atajos contextuales para presentaciones, reuniones y uso diario",
+              "body": "La pestaña Atajos se adapta automáticamente a la aplicación activa en tu PC. Al abrir PowerPoint, Google Slides o Canva aparecen los controles de presentación (Anterior, Siguiente destacado, Iniciar, Pantalla negra y Salir); en llamadas de Discord, Zoom, Meet o Teams verás el estado del micrófono en tiempo real. Debajo tienes la barra de Energía (Bloquear, Apagar pantalla y Suspender con confirmación), navegación de páginas y pestañas, ventanas y utilidades."
             }
           ],
-          "tip": "El control remoto viene activado por defecto para empezar sin fricción, y puedes desactivarlo o volver a activarlo cuando quieras en Panel > Controles del dispositivo > Permitir control remoto en el PC."
+          "tip": "El control remoto viene activado por defecto y puedes cambiarlo en Panel > Controles del dispositivo > Permitir control remoto en el PC. También puedes fijar el control de diapositivas manualmente desde la pestaña Atajos."
         }
       }
     },

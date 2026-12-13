@@ -54,6 +54,7 @@ pub struct TransferView {
     sending: bool,
     stage: Stage,
     error: Option<FileFailure>,
+    updated_at: u64,
 }
 
 struct Entry {
@@ -166,6 +167,7 @@ impl Transfers {
             sending: destination.is_none(),
             stage: Stage::Waiting,
             error: None,
+            updated_at: protocol::now_ms(),
         };
         let owner = peer.clone();
         let entry = Entry {
@@ -204,8 +206,31 @@ impl Transfers {
         for tracked in self.entries().await {
             result.push(tracked.data.lock().await.view.clone());
         }
-        result.sort_by_key(|row| row.id);
+        result.sort_by(|a, b| {
+            let a_active = matches!(a.stage, Stage::Waiting | Stage::Active | Stage::Paused);
+            let b_active = matches!(b.stage, Stage::Waiting | Stage::Active | Stage::Paused);
+            b_active
+                .cmp(&a_active)
+                .then_with(|| b.updated_at.cmp(&a.updated_at))
+                .then_with(|| a.id.cmp(&b.id))
+        });
         result
+    }
+
+    pub async fn clear_finished(&self) {
+        let mut removed = Vec::new();
+        for tracked in self.entries().await {
+            let entry = tracked.data.lock().await;
+            let id = entry.view.id;
+            let finished = entry.terminal();
+            drop(entry);
+            if finished && self.records.lock().await.remove(&id).is_some() {
+                removed.push(id);
+            }
+        }
+        for id in removed {
+            let _ = self.app.emit("lan:transfer-removed", id);
+        }
     }
 
     fn emit(&self, entry: &Entry) {
@@ -550,6 +575,14 @@ impl Transfers {
             }
             entry.finish(Stage::Complete, None);
             self.emit(entry);
+            if !entry.view.sending
+                && let Some((title, body)) = self
+                    .app
+                    .try_state::<crate::tray::TrayMenu>()
+                    .and_then(|tray| tray.file_received_toast(&entry.view.name))
+            {
+                crate::win_toast::show_toast(&self.app, title, body);
+            }
         }
         let _ = lan
             .send_feature(
@@ -798,6 +831,7 @@ impl Entry {
     }
     fn progress(&mut self, bytes: u64) {
         self.view.bytes = bytes;
+        self.view.updated_at = protocol::now_ms();
         self.touched = Instant::now();
         let millis = self.since.elapsed().as_millis().max(1);
         self.view.bytes_per_second =
@@ -809,6 +843,7 @@ impl Entry {
         self.view.stage = stage;
         self.view.error = error;
         self.view.bytes_per_second = 0;
+        self.view.updated_at = protocol::now_ms();
         self.touched = Instant::now();
     }
 }

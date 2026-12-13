@@ -1,4 +1,4 @@
-use crate::lan::protocol::{MediaCommand, MediaState};
+use crate::lan::protocol::{MediaAction, MediaCommand, MediaEndpoint, MediaState};
 
 pub async fn snapshot() -> Option<MediaState> {
     tokio::task::spawn_blocking(platform::snapshot)
@@ -8,11 +8,56 @@ pub async fn snapshot() -> Option<MediaState> {
 }
 
 pub async fn command(command: MediaCommand) {
-    let _ = tokio::task::spawn_blocking(move || platform::command(command)).await;
+    if !command.targets_desktop() {
+        return;
+    }
+    let _ = tokio::task::spawn_blocking(move || platform::command(command.action)).await;
 }
 
 pub async fn mute_microphone() {
     let _ = tokio::task::spawn_blocking(platform::mute_microphone).await;
+}
+
+pub fn is_mic_muted_blocking() -> bool {
+    platform::is_mic_muted()
+}
+
+fn friendly_aumid_label(raw: &str) -> String {
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("spotify") {
+        return "Spotify".into();
+    }
+    if lower.contains("chrome") {
+        return "Chrome".into();
+    }
+    if lower.contains("msedge") || lower.contains("edge") {
+        return "Microsoft Edge".into();
+    }
+    if lower.contains("firefox") {
+        return "Firefox".into();
+    }
+    if lower.contains("brave") {
+        return "Brave".into();
+    }
+    if lower.contains("vlc") {
+        return "VLC".into();
+    }
+    if lower.contains("zune") || lower.contains("mediaplayer") {
+        return "Media Player".into();
+    }
+    let segment = raw
+        .rsplit(['\\', '/', '!'])
+        .next()
+        .unwrap_or(raw)
+        .strip_suffix(".exe")
+        .or_else(|| raw.rsplit(['\\', '/', '!']).next().and_then(|s| s.strip_suffix(".EXE")))
+        .unwrap_or_else(|| raw.rsplit(['\\', '/', '!']).next().unwrap_or(raw));
+    let cleaned: String = segment
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-' | '.'))
+        .take(32)
+        .collect();
+    cleaned.trim().to_owned()
 }
 
 #[cfg(windows)]
@@ -70,7 +115,10 @@ mod platform {
 
     pub fn snapshot() -> Option<MediaState> {
         let _apartment = Apartment::enter().ok()?;
-        let mut state = MediaState::default();
+        let mut state = MediaState {
+            source: Some(MediaEndpoint::Desktop),
+            ..MediaState::default()
+        };
         if let Ok(volume) = endpoint(eRender) {
             unsafe {
                 state.volume_percent = (volume
@@ -83,6 +131,9 @@ mod platform {
             }
         }
         if let Ok(session) = session() {
+            if let Ok(aumid) = session.SourceAppUserModelId() {
+                state.app_name = friendly_aumid_label(&aumid.to_string_lossy());
+            }
             state.is_playing = session
                 .GetPlaybackInfo()
                 .and_then(|info| info.PlaybackStatus())
@@ -104,25 +155,25 @@ mod platform {
         Some(state)
     }
 
-    pub fn command(command: MediaCommand) -> windows::core::Result<()> {
+    pub fn command(action: MediaAction) -> windows::core::Result<()> {
         let _apartment = Apartment::enter()?;
-        match command {
-            MediaCommand::VolumeSet { volume_percent } if volume_percent <= 100 => unsafe {
+        match action {
+            MediaAction::VolumeSet { volume_percent } if volume_percent <= 100 => unsafe {
                 endpoint(eRender)?
                     .SetMasterVolumeLevelScalar(f32::from(volume_percent) / 100.0, null())?;
             },
-            MediaCommand::VolumeSet { .. } => {}
-            MediaCommand::MuteToggle => toggle(eRender)?,
+            MediaAction::VolumeSet { .. } => {}
+            MediaAction::MuteToggle => toggle(eRender)?,
             action => {
                 let session = session()?;
                 match action {
-                    MediaCommand::PlayPause => {
+                    MediaAction::PlayPause => {
                         session.TryTogglePlayPauseAsync()?.join()?;
                     }
-                    MediaCommand::Next => {
+                    MediaAction::Next => {
                         session.TrySkipNextAsync()?.join()?;
                     }
-                    MediaCommand::Prev => {
+                    MediaAction::Prev => {
                         session.TrySkipPreviousAsync()?.join()?;
                     }
                     _ => {}
@@ -141,6 +192,16 @@ mod platform {
         let _apartment = Apartment::enter()?;
         toggle(eCapture)
     }
+
+    pub fn is_mic_muted() -> bool {
+        let Ok(_apartment) = Apartment::enter() else {
+            return false;
+        };
+        endpoint(eCapture)
+            .ok()
+            .and_then(|volume| unsafe { volume.GetMute().ok() })
+            .is_some_and(|muted| muted.as_bool())
+    }
 }
 
 #[cfg(not(windows))]
@@ -149,6 +210,47 @@ mod platform {
     pub fn snapshot() -> Option<MediaState> {
         None
     }
-    pub fn command(_: MediaCommand) {}
+    pub fn command(_: MediaAction) {}
     pub fn mute_microphone() {}
+    pub fn is_mic_muted() -> bool {
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::lan::protocol::{MediaAction, MediaCommand, MediaEndpoint, MediaState};
+
+    #[test]
+    fn media_direction_prevents_command_and_state_loops() {
+        let android_cmd = MediaCommand::for_android(MediaAction::PlayPause);
+        assert!(!android_cmd.targets_desktop());
+
+        let desktop_cmd = MediaCommand {
+            target: Some(MediaEndpoint::Desktop),
+            action: MediaAction::PlayPause,
+        };
+        assert!(desktop_cmd.targets_desktop());
+
+        let legacy_cmd: MediaCommand =
+            serde_json::from_str(r#"{"command":"VOLUME_SET","volumePercent":55}"#).expect("valid");
+        assert!(legacy_cmd.targets_desktop());
+        assert_eq!(
+            legacy_cmd.action,
+            MediaAction::VolumeSet { volume_percent: 55 }
+        );
+
+        let pc_state = MediaState {
+            source: Some(MediaEndpoint::Desktop),
+            ..MediaState::default()
+        };
+        assert!(!pc_state.is_from_android());
+
+        let phone_state = MediaState {
+            source: Some(MediaEndpoint::Android),
+            app_name: "Spotify".into(),
+            ..MediaState::default()
+        };
+        assert!(phone_state.is_from_android());
+    }
 }

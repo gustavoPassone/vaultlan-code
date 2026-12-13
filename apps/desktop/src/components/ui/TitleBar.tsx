@@ -1,13 +1,17 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Copy, Minus, Square, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowDownToLine, ArrowUpFromLine, Check, Copy, Minus, Square, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { Transfer } from "../../lan/PhaseThree";
 import { VaultShield } from "./VaultShield";
 
-export function TitleBar() {
+export function TitleBar({ transfers = [] }: { transfers?: Transfer[] }) {
   const { t } = useTranslation();
   const [maximized, setMaximized] = useState(false);
+  const [doneBanner, setDoneBanner] = useState<string | null>(null);
+  const previousActiveRef = useRef<Map<string, Transfer>>(new Map());
+  const clearTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -32,6 +36,68 @@ export function TitleBar() {
       unlisten?.();
     };
   }, []);
+
+  const activeTransfers = useMemo(
+    () => transfers.filter((row) => row.stage === "active" || row.stage === "waiting"),
+    [transfers],
+  );
+
+  // Show a brief 3-second completion pill when an active transfer completes, then auto-clear
+  useEffect(() => {
+    const prevMap = previousActiveRef.current;
+    let justCompleted: Transfer | undefined;
+    for (const row of transfers) {
+      if (row.stage === "complete" && prevMap.has(row.id)) {
+        justCompleted = row;
+      }
+    }
+
+    const nextActive = new Map<string, Transfer>();
+    for (const row of activeTransfers) {
+      nextActive.set(row.id, row);
+    }
+    previousActiveRef.current = nextActive;
+
+    if (activeTransfers.length > 0) {
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current);
+        clearTimerRef.current = null;
+      }
+      setDoneBanner(null);
+      return;
+    }
+
+    if (justCompleted) {
+      setDoneBanner(justCompleted.name);
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current);
+      }
+      clearTimerRef.current = window.setTimeout(() => {
+        setDoneBanner(null);
+        clearTimerRef.current = null;
+      }, 3000);
+    }
+  }, [transfers, activeTransfers]);
+
+  useEffect(() => {
+    return () => {
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current);
+      }
+    };
+  }, []);
+
+  const primaryActive = activeTransfers[0];
+  const progressFraction = useMemo(() => {
+    if (activeTransfers.length === 0) return doneBanner ? 1 : 0;
+    const totalSize = activeTransfers.reduce((sum, r) => sum + r.size, 0);
+    const totalBytes = activeTransfers.reduce((sum, r) => sum + r.bytes, 0);
+    if (totalSize <= 0) return 0.15;
+    return Math.min(1, Math.max(0.02, totalBytes / totalSize));
+  }, [activeTransfers, doneBanner]);
+
+  const progressPercent = Math.floor(progressFraction * 100);
+  const showIndicator = activeTransfers.length > 0 || doneBanner !== null;
 
   const handleMinimize = () => {
     if (!isTauri()) return;
@@ -73,6 +139,35 @@ export function TitleBar() {
             {t("brand")}
           </span>
         </div>
+
+        <div className="flex-1" data-tauri-drag-region="" />
+
+        {showIndicator && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`vault-titlebar-transfer ${
+              doneBanner && !primaryActive ? "vault-titlebar-transfer-done" : ""
+            }`}
+          >
+            {primaryActive ? (
+              <>
+                {primaryActive.sending ? (
+                  <ArrowUpFromLine size={12} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <ArrowDownToLine size={12} strokeWidth={2} aria-hidden="true" />
+                )}
+                <span className="max-w-[140px] truncate">{primaryActive.name}</span>
+                <span className="font-tabular font-semibold">{progressPercent}%</span>
+              </>
+            ) : (
+              <>
+                <Check size={12} strokeWidth={2.2} aria-hidden="true" />
+                <span>{t("phase3.complete")}</span>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="vault-win-controls" role="group" aria-label={t("titlebar.windowControls")}>
@@ -106,6 +201,14 @@ export function TitleBar() {
           <X size={15} strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
+
+      <div
+        aria-hidden="true"
+        className="vault-titlebar-progress"
+        data-visible={showIndicator}
+        data-done={Boolean(doneBanner && !primaryActive)}
+        style={{ transform: `scaleX(${showIndicator ? progressFraction : 0})` }}
+      />
     </header>
   );
 }

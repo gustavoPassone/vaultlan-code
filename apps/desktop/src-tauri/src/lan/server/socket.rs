@@ -300,8 +300,17 @@ async fn connected(
                         }
                     }
                     Message::PairReject { .. } => return false,
+                    Message::MediaState(media) => {
+                        if lan.feature_session(protocol::Feature::Media).await == Ok(connection)
+                            && media.is_from_android()
+                        {
+                            lan.controls.set_android_media(connection, media).await;
+                        }
+                    }
                     Message::MediaCommand(command) => {
-                        if lan.feature_session(protocol::Feature::Media).await == Ok(connection) {
+                        if lan.feature_session(protocol::Feature::Media).await == Ok(connection)
+                            && command.targets_desktop()
+                        {
                             crate::media::command(command).await;
                         }
                     }

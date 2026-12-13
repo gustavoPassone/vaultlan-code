@@ -71,6 +71,7 @@ class ConnectionViewModel(private val app: Application) : AndroidViewModel(app) 
     fun revoke(id: UUID) { service?.revoke(id) }
     fun disconnect() { service?.disconnect() }
     internal fun cancelTransfer(id: UUID) { service?.cancelTransfer(id) }
+    internal fun clearFinishedTransfers() { service?.clearFinishedTransfers() }
     internal fun stopAlarm() { service?.stopAlarm() }
     fun setApproval(approval: NetworkApproval) { request = approval }
     fun cancelApproval() { request = null }

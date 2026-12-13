@@ -30,6 +30,7 @@ class VaultLanForegroundService : Service() {
         val state get() = engine.view
         internal val transfers get() = engine.transfers.view
         internal fun cancelTransfer(id: UUID) = engine.transfers.cancel(id)
+        internal fun clearFinishedTransfers() = engine.transfers.clearFinished()
         internal fun stopAlarm() = engine.stopAlarm()
         fun scan(text: String) = engine.scan(text)
         fun manual(ip: String, port: String, pin: String) = engine.manual(ip, port, pin)
