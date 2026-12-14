@@ -189,7 +189,7 @@ function TwoFaStrip({
   if (activeEntries.length === 0) return null;
 
   return (
-    <section aria-label={t("ui.twoFaActiveHeading")} className="grid gap-2.5">
+    <section aria-label={t("ui.twoFaActiveHeading")} className="flex w-full min-w-0 flex-col gap-2.5">
       {activeEntries.map((entry) => {
         const total = Math.max(1, entry.expiresAt - entry.receivedAt);
         const remainingMs = Math.max(0, entry.expiresAt - now);
@@ -404,7 +404,7 @@ function NotificationCard({
         aria-label={`${notice.appName}: ${displayTitle || collapsedPreview.text}`}
         onClick={onToggleExpand}
         onKeyDown={handleHeaderKeyDown}
-        className="flex cursor-pointer items-start gap-3 px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-inset"
+        className="flex w-full min-w-0 cursor-pointer items-start gap-3 px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-inset"
       >
         {isMessaging ? (
           <MessagingAvatar
@@ -449,7 +449,7 @@ function NotificationCard({
 
           {/* Line 3 (Collapsed Preview Only): Clean 1-2 line preview */}
           {!expanded && collapsedPreview.text && (
-            <p className="mt-1 mb-0 line-clamp-2 text-[0.84375rem] leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-1 mb-0 line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere] text-[0.84375rem] leading-relaxed text-[var(--text-secondary)]">
               {collapsedPreview.prefix && (
                 <span className="mr-1 font-semibold text-[var(--text-primary)]">
                   {collapsedPreview.prefix}:
@@ -579,7 +579,7 @@ function NotificationCard({
                           </time>
                         )}
                       </div>
-                      <p className="m-0 whitespace-pre-wrap break-words text-[0.84375rem] leading-relaxed text-[var(--text-primary)]">
+                      <p className="m-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[0.84375rem] leading-relaxed text-[var(--text-primary)]">
                         <LinkifiedText text={msg.text} onOpenLink={onOpenLink} />
                       </p>
                     </div>
@@ -652,18 +652,18 @@ function NotificationCard({
             <div className="border-t border-[var(--divider-subtle)] px-4 pt-3 pb-3.5">
               <div className="pl-0 sm:pl-12">
                 {messages.length > 1 ? (
-                  <div className="grid gap-1.5">
+                  <div className="flex min-w-0 flex-col gap-1.5">
                     {messages.map((msg) => (
                       <p
                         key={msg.id}
-                        className="m-0 whitespace-pre-wrap break-words text-[0.84375rem] leading-relaxed text-[var(--text-primary)]"
+                        className="m-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[0.84375rem] leading-relaxed text-[var(--text-primary)]"
                       >
                         <LinkifiedText text={msg.text} onOpenLink={onOpenLink} />
                       </p>
                     ))}
                   </div>
                 ) : (
-                  <p className="m-0 whitespace-pre-wrap break-words text-[0.84375rem] leading-relaxed text-[var(--text-primary)]">
+                  <p className="m-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[0.84375rem] leading-relaxed text-[var(--text-primary)]">
                     <LinkifiedText
                       text={notice.body || latestMessage?.text || ""}
                       onOpenLink={onOpenLink}
@@ -970,10 +970,10 @@ export function NotificationHistory({
   };
 
   return (
-    <div className="grid gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       {/* Single-Line Scrollable Filter Strip + Right-Aligned Session Controls */}
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--divider-subtle)] pb-3">
-        <div className="relative min-w-0 flex-1">
+      <div className="flex w-full min-w-0 items-center justify-between gap-3 border-b border-[var(--divider-subtle)] pb-3">
+        <div className="relative min-w-0 flex-1 overflow-hidden">
           <div
             ref={stripRef}
             role="tablist"
@@ -987,7 +987,7 @@ export function NotificationHistory({
                 el.scrollLeft += event.deltaY;
               }
             }}
-            className="vault-filter-strip flex flex-nowrap items-center gap-1.5 overflow-x-auto"
+            className="vault-filter-strip flex w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto"
           >
             <button
               type="button"
@@ -1136,7 +1136,7 @@ export function NotificationHistory({
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex w-full min-w-0 flex-col gap-2.5">
           {filteredRecords.map((notice) => {
             const key = stableCardKey(notice);
             const isMuted = exchange?.muted.includes(notice.appPackage) ?? false;

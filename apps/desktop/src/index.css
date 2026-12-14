@@ -393,6 +393,7 @@ code, kbd, samp, pre, .font-tabular {
 /* Workspace Canvas (Recessed Rounded Panel inside Seamless Chrome) */
 .vault-workspace {
   flex: 1 1 0;
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -402,7 +403,9 @@ code, kbd, samp, pre, .font-tabular {
 }
 
 .vault-workspace-inner {
-  width: min(100%, 66rem);
+  width: 100%;
+  max-width: 66rem;
+  min-width: 0;
   margin-inline: auto;
 }
 
@@ -1032,6 +1035,9 @@ code, kbd, samp, pre, .font-tabular {
 }
 
 .vault-notif-card {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   background: var(--bg-surface);
   border: 1px solid var(--divider-subtle);
   border-radius: 14px;
@@ -1077,6 +1083,7 @@ code, kbd, samp, pre, .font-tabular {
 
 .vault-expand-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 0fr;
   transition: grid-template-rows 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1086,6 +1093,7 @@ code, kbd, samp, pre, .font-tabular {
 }
 
 .vault-expand-inner {
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   opacity: 0;
