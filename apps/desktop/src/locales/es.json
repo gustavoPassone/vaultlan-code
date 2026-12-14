@@ -197,9 +197,19 @@
     "twoFaExpiresIn": "Caduca en {{seconds}}s",
     "twoFaEmptyFilter": "No hay códigos de verificación activos ahora.",
     "replyPlaceholder": "Escribe una respuesta… (Enter envía, Esc cierra)",
+    "replyToPlaceholder": "Responder a {{name}}…",
+    "replySentShort": "Enviado",
+    "you": "Tú",
+    "messageSingular": "1 mensaje",
     "messagesCount": "{{count}} mensajes",
+    "expandAll": "Expandir todas",
+    "collapseAll": "Contraer todas",
+    "expandNotification": "Expandir notificación",
+    "collapseNotification": "Contraer notificación",
     "muteAppTooltip": "Silenciar app",
-    "dismissTooltip": "Descartar notificación"
+    "muteNamedApp": "Silenciar {{app}}",
+    "dismissTooltip": "Descartar notificación",
+    "openLinkTooltip": "Abrir enlace en el navegador"
   },
   "tray": {
     "blogNotice": "Novedades del blog de VaultLAN",

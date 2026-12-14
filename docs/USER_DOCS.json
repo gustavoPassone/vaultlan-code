@@ -84,7 +84,7 @@
       "locales": {
         "en": {
           "title": "Notifications and verification codes",
-          "description": "Receive alerts with real app icons, keep chat conversations grouped together, reply from Windows, and copy verification codes only when you click.",
+          "description": "Scan collapsible alerts with real app icons and thumbnails, follow separate contact or group chat threads, open links in one click, and copy verification codes only when you click.",
           "sections": [
             {
               "id": "first",
@@ -93,8 +93,8 @@
             },
             {
               "id": "second",
-              "heading": "Grouped conversations, icons, and quick replies",
-              "body": "Open Notifications and 2FA on the PC to see alerts with each app's icon. Chat apps like WhatsApp keep every recent message in the same conversation in chronological order instead of replacing earlier messages. Use Reply on supported chats, Dismiss to clear an alert, or Mute app to silence it on both devices."
+              "heading": "Collapsible alerts, separate chat threads, and one-click links",
+              "body": "Open Notifications and 2FA on the PC to see each alert as a clean, separate item with its app icon and preview image when available. Notifications start collapsed so the list stays easy to scan; click any item to expand or collapse it, or switch all items at once from the top bar. Chat apps like WhatsApp and Telegram keep each contact or group in its own thread in chronological order, show your sent replies immediately inside the conversation, and let you open received web links in one click in your Windows browser."
             },
             {
               "id": "third",
@@ -102,11 +102,11 @@
               "body": "When a login or bank verification code arrives, VaultLAN highlights the code at the top of Notifications and 2FA and in the Windows alert with a Copy button. Your current Windows clipboard is never overwritten automatically; the code is copied only when you click Copy, and expires automatically after 90 seconds."
             }
           ],
-          "tip": "Silencing an app on Windows syncs with your phone filter so distracting alerts stop appearing on your PC while staying intact on your phone."
+          "tip": "Filter by app along the top bar to focus on one service, or silence an app on Windows to sync that preference with your phone filter automatically."
         },
         "pt": {
           "title": "Notificações e códigos de verificação",
-          "description": "Receba avisos com os ícones reais dos apps, acompanhe conversas agrupadas sem perder mensagens, responda pelo Windows e copie códigos 2FA só quando clicar.",
+          "description": "Acompanhe avisos expansíveis com ícones reais e miniaturas, conversas separadas por contato ou grupo, links clicáveis em 1 clique e códigos 2FA copiados só quando você clicar.",
           "sections": [
             {
               "id": "first",
@@ -115,8 +115,8 @@
             },
             {
               "id": "second",
-              "heading": "Conversas agrupadas, ícones reais e resposta rápida",
-              "body": "Abra Notificações e 2FA no PC para ver cada aviso com o ícone oficial do aplicativo. Apps de mensagem como WhatsApp mantêm todas as mensagens recentes da mesma conversa em ordem cronológica, sem apagar mensagens anteriores. Use Responder em conversas compatíveis, Dispensar ou Silenciar app."
+              "heading": "Avisos expansíveis, conversas separadas e links em 1 clique",
+              "body": "Abra Notificações e 2FA no PC para ver cada aviso separado com o ícone do aplicativo e miniatura quando disponível. As notificações começam recolhidas para manter a tela limpa: clique em qualquer item para expandir ou retrair, ou use o botão no topo para alternar todas de uma vez. Apps de conversa como WhatsApp e Telegram mantêm cada contato ou grupo separado em ordem cronológica, exibem suas respostas enviadas na hora dentro da conversa e permitem abrir links recebidos em 1 clique direto no navegador do Windows."
             },
             {
               "id": "third",
@@ -124,11 +124,11 @@
               "body": "Quando chega um código de verificação do banco ou de um login, o VaultLAN destaca o código no topo de Notificações e 2FA e no aviso do Windows com um botão Copiar. Seu Ctrl+C atual nunca é substituído sozinho: o código só vai para a área de transferência quando você clica e expira após 90 segundos."
             }
           ],
-          "tip": "Silenciar um app no Windows também atualiza o filtro do celular, reduzindo distrações no PC sem apagar os avisos no telefone."
+          "tip": "Use os filtros por aplicativo no topo para focar em um serviço específico, ou silencie um app no Windows para atualizar o filtro do celular automaticamente."
         },
         "es": {
           "title": "Notificaciones y códigos de verificación",
-          "description": "Recibe avisos con los iconos reales de cada aplicación, conserva conversaciones agrupadas sin perder mensajes, responde desde Windows y copia códigos 2FA solo al hacer clic.",
+          "description": "Consulta avisos desplegables con iconos reales y miniaturas, sigue conversaciones separadas por contacto o grupo, abre enlaces en 1 clic y copia códigos 2FA solo al hacer clic.",
           "sections": [
             {
               "id": "first",
@@ -137,8 +137,8 @@
             },
             {
               "id": "second",
-              "heading": "Conversaciones agrupadas, iconos reales y respuesta rápida",
-              "body": "Abre Notificaciones y 2FA en el PC para ver cada aviso con el icono oficial de la aplicación. Aplicaciones de mensajería como WhatsApp conservan todos los mensajes recientes de la misma conversación en orden cronológico sin borrar los anteriores. Usa Responder, Descartar o Silenciar app."
+              "heading": "Avisos desplegables, chats separados y enlaces en 1 clic",
+              "body": "Abre Notificaciones y 2FA en el PC para ver cada aviso por separado con el icono de la aplicación y su miniatura cuando esté disponible. Las notificaciones aparecen contraídas para mantener la vista despejada: haz clic en cualquiera para expandirla o contraerla, o alterna todas desde la barra superior. Las aplicaciones de mensajería como WhatsApp y Telegram separan cada contacto o grupo en su propio hilo en orden cronológico, muestran al instante tus respuestas enviadas y te permiten abrir los enlaces recibidos en 1 clic en el navegador de Windows."
             },
             {
               "id": "third",
@@ -146,7 +146,7 @@
               "body": "Cuando llega un código de verificación, VaultLAN lo destaca en la parte superior de Notificaciones y 2FA y en el aviso de Windows con un botón Copiar. Tu portapapeles nunca se sobrescribe solo: el código se copia únicamente cuando haces clic y caduca tras 90 segundos."
             }
           ],
-          "tip": "Silenciar una aplicación en Windows también se sincroniza con el filtro del teléfono para reducir distracciones en el PC sin perder tus avisos en el móvil."
+          "tip": "Filtra por aplicación en la barra superior para centrarte en un servicio, o silencia una aplicación en Windows para sincronizar ese ajuste con tu teléfono automáticamente."
         }
       }
     },

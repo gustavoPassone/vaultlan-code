@@ -60,6 +60,7 @@ fn run() -> tauri::Result<()> {
             commands::clear_notification_history,
             commands::set_app_muted,
             commands::act_on_notification,
+            commands::open_notification_url,
             commands::copy_two_fa_code,
             commands::dismiss_two_fa_code,
             commands::transfer_list,

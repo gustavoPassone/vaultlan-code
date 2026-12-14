@@ -197,9 +197,19 @@
     "twoFaExpiresIn": "Expires in {{seconds}}s",
     "twoFaEmptyFilter": "No active verification codes right now.",
     "replyPlaceholder": "Write a reply… (Enter to send, Esc to close)",
+    "replyToPlaceholder": "Reply to {{name}}…",
+    "replySentShort": "Sent",
+    "you": "You",
+    "messageSingular": "1 message",
     "messagesCount": "{{count}} messages",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "expandNotification": "Expand notification",
+    "collapseNotification": "Collapse notification",
     "muteAppTooltip": "Mute this app",
-    "dismissTooltip": "Dismiss notification"
+    "muteNamedApp": "Mute {{app}}",
+    "dismissTooltip": "Dismiss notification",
+    "openLinkTooltip": "Open link in browser"
   },
   "tray": {
     "blogNotice": "New from the VaultLAN blog",

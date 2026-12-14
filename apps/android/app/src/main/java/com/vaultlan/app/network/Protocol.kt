@@ -5,7 +5,7 @@ import java.net.Inet4Address
 import java.net.InetAddress
 import java.util.UUID
 
-internal const val MAX_MESSAGE = 16 * 1024
+internal const val MAX_MESSAGE = 64 * 1024
 
 internal enum class MessageType {
     PAIR_REQUEST, PAIR_CHALLENGE, PAIR_CONFIRM, PAIR_REJECT, PING, PONG, DEVICE_STATUS,

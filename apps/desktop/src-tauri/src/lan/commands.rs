@@ -117,6 +117,11 @@ pub async fn act_on_notification(
 }
 
 #[tauri::command]
+pub async fn open_notification_url(lan: State<'_, Arc<Lan>>, url: String) -> CommandResult<()> {
+    lan.exchange.open_notification_url(url)
+}
+
+#[tauri::command]
 pub async fn copy_two_fa_code(lan: State<'_, Arc<Lan>>, code: String) -> CommandResult<()> {
     lan.exchange.copy_two_fa(code).await
 }

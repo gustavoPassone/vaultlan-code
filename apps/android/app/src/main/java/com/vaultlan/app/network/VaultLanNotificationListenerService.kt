@@ -7,6 +7,8 @@ import android.app.RemoteInput
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
@@ -23,9 +25,12 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 class VaultLanNotificationListenerService : NotificationListenerService() {
     private data class CachedAction(
@@ -41,7 +46,15 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
         val ts: Long,
     )
 
+    private data class ConversationExtraction(
+        val title: String,
+        val body: String,
+        val messages: List<ExtractedMessage>,
+        val hasMessagingStyle: Boolean,
+    )
+
     private val actions = LruCache<String, CachedAction>(64)
+    private val appIconFingerprints = LruCache<String, String>(64)
     private val preferences by lazy { ExchangePreferences(applicationContext) }
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -52,6 +65,7 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
     override fun onListenerDisconnected() {
         if (listener === this) listener = null
         actions.evictAll()
+        appIconFingerprints.evictAll()
         resetSession()
     }
 
@@ -78,7 +92,25 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
         val fallbackBody = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim().orEmpty()
 
-        val (title, body, messages) = extractConversation(notification, extras, fallbackTitle, fallbackBody, sbn.postTime)
+        val reply = notification.actions?.firstNotNullOfOrNull { action ->
+            val input = action.remoteInputs?.firstOrNull { it.allowFreeFormInput }
+            val intent = action.actionIntent
+            if (input != null && intent != null) input to intent else null
+        }
+        val canReply = reply != null
+
+        val extraction = extractConversation(
+            notification = notification,
+            extras = extras,
+            appPackage = pkg,
+            canReply = canReply,
+            fallbackTitle = fallbackTitle,
+            fallbackBody = fallbackBody,
+            postTime = sbn.postTime,
+        )
+        val title = extraction.title
+        val body = extraction.body
+        val messages = extraction.messages
         if (title.isBlank() && body.isBlank() && messages.isEmpty()) return
 
         val appName = runCatching {
@@ -101,11 +133,12 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
             return
         }
 
-        val reply = notification.actions?.firstNotNullOfOrNull { action ->
-            val input = action.remoteInputs?.firstOrNull { it.allowFreeFormInput }
-            val intent = action.actionIntent
-            if (input != null && intent != null) input to intent else null
-        }
+        val isMessaging = NotificationClassifier.isMessagingNotification(
+            appPackage = pkg,
+            hasMessagingStyle = extraction.hasMessagingStyle,
+            canReply = canReply,
+            category = notification.category,
+        )
 
         val ranking = Ranking()
         val silent = rankingMap.getRanking(sbn.key, ranking) && ranking.importance <= NotificationManager.IMPORTANCE_LOW
@@ -117,15 +150,24 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
             messagesJson.put(
                 JSONObject()
                     .put("sender", msg.sender.take(128))
-                    .put("text", msg.text.take(600))
+                    .put("text", msg.text.take(800))
                     .put("ts", msg.ts),
             )
         }
 
         val notifKey = sbn.key
         val cleanTitle = title.take(240)
-        val cleanBody = body.take(950)
-        val canReply = reply != null
+        val cleanBody = body.take(1200)
+        val conversationKey = NotificationClassifier.buildConversationKey(
+            notifKey = notifKey,
+            title = cleanTitle,
+            body = cleanBody,
+            isMessaging = isMessaging,
+        )
+
+        val pictureBitmap = extractPictureBitmap(extras)
+        val pictureIcon = extractPictureIcon(extras)
+        val largeIcon = notification.getLargeIcon()
 
         serviceScope.launch {
             if (ExchangePort.session != session) return@launch
@@ -139,9 +181,18 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
                 null
             }
 
-            fun buildPayload(withIcon: Boolean): JSONObject = JSONObject()
+            val thumbnailBase64 = extractThumbnailBase64(
+                appPackage = pkg,
+                pictureBitmap = pictureBitmap,
+                pictureIcon = pictureIcon,
+                largeIcon = largeIcon,
+            )
+
+            fun buildPayload(withIcon: Boolean, withThumbnail: Boolean): JSONObject = JSONObject()
                 .put("notifId", notifKey)
                 .put("messageId", messageId)
+                .put("conversationKey", conversationKey)
+                .put("isMessaging", isMessaging)
                 .put("appPackage", pkg)
                 .put("appName", appName)
                 .put("title", cleanTitle)
@@ -154,13 +205,28 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
                         put("appIconBase64", iconBase64)
                         put("appIconMime", "image/webp")
                     }
+                    if (withThumbnail && thumbnailBase64 != null) {
+                        put("thumbnailBase64", thumbnailBase64)
+                        put("thumbnailMime", "image/webp")
+                    }
                 }
 
-            var sent = ExchangePort.send(MessageType.NOTIFICATION_POST, buildPayload(withIcon = true))
+            var sent = ExchangePort.send(
+                MessageType.NOTIFICATION_POST,
+                buildPayload(withIcon = true, withThumbnail = true),
+            )
+            if (!sent && thumbnailBase64 != null) {
+                sent = ExchangePort.send(
+                    MessageType.NOTIFICATION_POST,
+                    buildPayload(withIcon = true, withThumbnail = false),
+                )
+            }
             if (!sent && includedIcon && iconBase64 != null) {
-                // Retry without icon if envelope exceeded 16 KiB wire cap; allow next message to send icon.
                 sentIconPackages.remove(pkg)
-                sent = ExchangePort.send(MessageType.NOTIFICATION_POST, buildPayload(withIcon = false))
+                sent = ExchangePort.send(
+                    MessageType.NOTIFICATION_POST,
+                    buildPayload(withIcon = false, withThumbnail = false),
+                )
             } else if (!sent && includedIcon) {
                 sentIconPackages.remove(pkg)
             }
@@ -178,10 +244,12 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
     private fun extractConversation(
         notification: Notification,
         extras: Bundle,
+        appPackage: String,
+        canReply: Boolean,
         fallbackTitle: String,
         fallbackBody: String,
         postTime: Long,
-    ): Triple<String, String, List<ExtractedMessage>> {
+    ): ConversationExtraction {
         val style = runCatching {
             NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
         }.getOrNull()
@@ -198,18 +266,36 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
             if (extracted.isNotEmpty()) {
                 val convTitle = style.conversationTitle?.toString()?.trim()?.takeIf { it.isNotBlank() }
                     ?: fallbackTitle.ifBlank { extracted.last().sender }
-                return Triple(convTitle, extracted.last().text, extracted)
+                return ConversationExtraction(
+                    title = convTitle,
+                    body = extracted.last().text,
+                    messages = extracted,
+                    hasMessagingStyle = true,
+                )
             }
         }
+
+        val likelyMessaging = NotificationClassifier.isMessagingNotification(
+            appPackage = appPackage,
+            hasMessagingStyle = false,
+            canReply = canReply,
+            category = notification.category,
+        )
 
         val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
             ?.mapNotNull { it?.toString()?.trim()?.takeIf { line -> line.isNotBlank() } }
             .orEmpty()
         if (lines.isNotEmpty()) {
             val extracted = lines.takeLast(MAX_WIRE_MESSAGES).map { line ->
-                ExtractedMessage(sender = fallbackTitle, text = line, ts = postTime)
+                val (sender, text) = NotificationClassifier.splitInboxLine(line, fallbackTitle, likelyMessaging)
+                ExtractedMessage(sender = sender, text = text, ts = postTime)
             }
-            return Triple(fallbackTitle, extracted.last().text, extracted)
+            return ConversationExtraction(
+                title = fallbackTitle,
+                body = extracted.last().text,
+                messages = extracted,
+                hasMessagingStyle = false,
+            )
         }
 
         val single = if (fallbackBody.isNotBlank()) {
@@ -217,7 +303,142 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
         } else {
             emptyList()
         }
-        return Triple(fallbackTitle, fallbackBody, single)
+        return ConversationExtraction(
+            title = fallbackTitle,
+            body = fallbackBody,
+            messages = single,
+            hasMessagingStyle = false,
+        )
+    }
+
+    private fun extractPictureBitmap(extras: Bundle): Bitmap? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            extras.getParcelable(Notification.EXTRA_PICTURE, Bitmap::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            extras.getParcelable(Notification.EXTRA_PICTURE) as? Bitmap
+        }
+    }.getOrNull()
+
+    private fun extractPictureIcon(extras: Bundle): Icon? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            extras.getParcelable(Notification.EXTRA_PICTURE_ICON, Icon::class.java)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            @Suppress("DEPRECATION")
+            extras.getParcelable(Notification.EXTRA_PICTURE_ICON) as? Icon
+        } else {
+            null
+        }
+    }.getOrNull()
+
+    private fun extractThumbnailBase64(
+        appPackage: String,
+        pictureBitmap: Bitmap?,
+        pictureIcon: Icon?,
+        largeIcon: Icon?,
+    ): String? = runCatching {
+        val candidate: Pair<Bitmap, Boolean>? = when {
+            pictureBitmap != null && !pictureBitmap.isRecycled && pictureBitmap.width > 0 && pictureBitmap.height > 0 -> {
+                scaleProportionally(pictureBitmap, MAX_THUMBNAIL_PX)
+            }
+            pictureIcon != null -> {
+                pictureIcon.loadDrawable(applicationContext)?.let { drawableToScaledBitmap(it, MAX_THUMBNAIL_PX) }
+            }
+            largeIcon != null -> {
+                largeIcon.loadDrawable(applicationContext)?.let { drawableToScaledBitmap(it, MAX_THUMBNAIL_PX) }
+            }
+            else -> null
+        }
+
+        val (bitmap, ownsBitmap) = candidate ?: return@runCatching null
+        try {
+            if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return@runCatching null
+            // Skip thumbnails that are visually identical to the app's own launcher icon.
+            val appFp = getAppIconFingerprint(appPackage)
+            if (appFp != null && bitmapFingerprint(bitmap) == appFp) {
+                return@runCatching null
+            }
+            compressWebpBase64(bitmap, intArrayOf(70, 55), MAX_THUMBNAIL_BYTES)
+        } finally {
+            if (ownsBitmap && !bitmap.isRecycled) {
+                bitmap.recycle()
+            }
+        }
+    }.getOrNull()
+
+    private fun scaleProportionally(source: Bitmap, maxEdge: Int): Pair<Bitmap, Boolean> {
+        val w = source.width
+        val h = source.height
+        val longest = max(w, h)
+        if (longest <= maxEdge) {
+            return source to false
+        }
+        val ratio = maxEdge.toFloat() / longest.toFloat()
+        val targetW = max(1, (w * ratio).roundToInt())
+        val targetH = max(1, (h * ratio).roundToInt())
+        return Bitmap.createScaledBitmap(source, targetW, targetH, true) to true
+    }
+
+    private fun drawableToScaledBitmap(drawable: Drawable, maxEdge: Int): Pair<Bitmap, Boolean>? {
+        val intrinsicW = drawable.intrinsicWidth
+        val intrinsicH = drawable.intrinsicHeight
+        val (targetW, targetH) = if (intrinsicW > 0 && intrinsicH > 0) {
+            val longest = max(intrinsicW, intrinsicH)
+            if (longest <= maxEdge) {
+                intrinsicW to intrinsicH
+            } else {
+                val ratio = maxEdge.toFloat() / longest.toFloat()
+                max(1, (intrinsicW * ratio).roundToInt()) to max(1, (intrinsicH * ratio).roundToInt())
+            }
+        } else {
+            96 to 96
+        }
+        val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, targetW, targetH)
+        drawable.draw(canvas)
+        return bitmap to true
+    }
+
+    private fun getAppIconFingerprint(appPackage: String): String? {
+        appIconFingerprints.get(appPackage)?.let { return it }
+        return runCatching {
+            val drawable = packageManager.getApplicationIcon(appPackage)
+            val bitmap = Bitmap.createBitmap(FINGERPRINT_SIZE_PX, FINGERPRINT_SIZE_PX, Bitmap.Config.ARGB_8888)
+            try {
+                val canvas = Canvas(bitmap)
+                drawable.setBounds(0, 0, FINGERPRINT_SIZE_PX, FINGERPRINT_SIZE_PX)
+                drawable.draw(canvas)
+                val fp = rawBitmapDigest(bitmap)
+                appIconFingerprints.put(appPackage, fp)
+                fp
+            } finally {
+                bitmap.recycle()
+            }
+        }.getOrNull()
+    }
+
+    private fun bitmapFingerprint(bitmap: Bitmap): String {
+        val small = Bitmap.createScaledBitmap(bitmap, FINGERPRINT_SIZE_PX, FINGERPRINT_SIZE_PX, true)
+        return try {
+            rawBitmapDigest(small)
+        } finally {
+            if (small !== bitmap) {
+                small.recycle()
+            }
+        }
+    }
+
+    private fun rawBitmapDigest(bitmap: Bitmap): String {
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        val buffer = ByteBuffer.allocate(pixels.size * 4)
+        for (px in pixels) {
+            // Quantize slightly (top 4 bits per channel) so minor scaling differences still match.
+            buffer.putInt(px and 0xF0F0F0F0.toInt())
+        }
+        val digest = MessageDigest.getInstance("SHA-256").digest(buffer.array())
+        return digest.take(12).joinToString("") { "%02x".format(it) }
     }
 
     private fun extractAppIconBase64(appPackage: String): String? = runCatching {
@@ -227,28 +448,31 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
             val canvas = Canvas(bitmap)
             drawable.setBounds(0, 0, ICON_SIZE_PX, ICON_SIZE_PX)
             drawable.draw(canvas)
-
-            val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                Bitmap.CompressFormat.WEBP_LOSSY
-            } else {
-                @Suppress("DEPRECATION")
-                Bitmap.CompressFormat.WEBP
-            }
-
-            for (quality in intArrayOf(76, 56)) {
-                val out = ByteArrayOutputStream()
-                if (bitmap.compress(format, quality, out)) {
-                    val bytes = out.toByteArray()
-                    if (bytes.isNotEmpty() && bytes.size <= MAX_ICON_BYTES) {
-                        return@runCatching Base64.encodeToString(bytes, Base64.NO_WRAP)
-                    }
-                }
-            }
-            null
+            appIconFingerprints.put(appPackage, bitmapFingerprint(bitmap))
+            compressWebpBase64(bitmap, intArrayOf(76, 56), MAX_ICON_BYTES)
         } finally {
             bitmap.recycle()
         }
     }.getOrNull()
+
+    private fun compressWebpBase64(bitmap: Bitmap, qualities: IntArray, maxBytes: Int): String? {
+        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Bitmap.CompressFormat.WEBP_LOSSY
+        } else {
+            @Suppress("DEPRECATION")
+            Bitmap.CompressFormat.WEBP
+        }
+        for (quality in qualities) {
+            val out = ByteArrayOutputStream()
+            if (bitmap.compress(format, quality, out)) {
+                val bytes = out.toByteArray()
+                if (bytes.isNotEmpty() && bytes.size <= maxBytes) {
+                    return Base64.encodeToString(bytes, Base64.NO_WRAP)
+                }
+            }
+        }
+        return null
+    }
 
     private fun deterministicMessageId(
         notifKey: String,
@@ -296,7 +520,10 @@ class VaultLanNotificationListenerService : NotificationListenerService() {
     companion object {
         private const val ICON_SIZE_PX = 48
         private const val MAX_ICON_BYTES = 5_500
-        private const val MAX_WIRE_MESSAGES = 12
+        private const val MAX_THUMBNAIL_PX = 160
+        private const val MAX_THUMBNAIL_BYTES = 18_432
+        private const val FINGERPRINT_SIZE_PX = 16
+        private const val MAX_WIRE_MESSAGES = 20
         private const val TWO_FA_LIFETIME_MS = 90_000L
         private val SYSTEM_NOISE_PACKAGES = setOf("android", "com.android.systemui")
 

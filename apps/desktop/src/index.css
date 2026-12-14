@@ -1021,13 +1021,138 @@ code, kbd, samp, pre, .font-tabular {
   }
 }
 
+/* Android-Inspired Notification Center (Individual Collapsible Cards, Chat Threads, Scrollable Filter Strip) */
+.vault-filter-strip {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.vault-filter-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.vault-notif-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--divider-subtle);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition:
+    border-color 1200ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    transform 160ms var(--ease-exit),
+    opacity 160ms var(--ease-exit);
+}
+
+:root[data-theme="light"] .vault-notif-card {
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vault-notif-card:hover {
+    border-color: var(--border-strong);
+    transition:
+      border-color 160ms var(--ease-out),
+      background-color 160ms var(--ease-out),
+      transform 160ms var(--ease-exit),
+      opacity 160ms var(--ease-exit);
+  }
+}
+
+.vault-notif-card[data-fresh="true"] {
+  border-color: var(--accent-border);
+  transition:
+    border-color 180ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    transform 160ms var(--ease-exit),
+    opacity 160ms var(--ease-exit);
+}
+
+.vault-notif-card[data-dismissing="true"] {
+  transform: translateX(24px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vault-expand-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vault-expand-grid[data-expanded="true"] {
+  grid-template-rows: 1fr;
+}
+
+.vault-expand-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vault-expand-grid[data-expanded="true"] .vault-expand-inner {
+  opacity: 1;
+}
+
+.vault-chevron {
+  transition: transform 180ms var(--ease-out);
+}
+
+.vault-chevron[data-expanded="true"] {
+  transform: rotate(180deg);
+}
+
+.vault-thread-scroll {
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.vault-thread-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.vault-thread-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+  border: 0;
+}
+
+@keyframes vaultCountPop {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.vault-count-pop {
+  display: inline-block;
+  animation: vaultCountPop 160ms var(--ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
   }
   .vault-btn:active,
   .vault-nav-item:active,
-  .vault-media-btn:active {
+  .vault-media-btn:active,
+  .vault-notif-card[data-dismissing="true"] {
     transform: none !important;
+  }
+  .vault-expand-grid,
+  .vault-expand-inner,
+  .vault-chevron,
+  .vault-notif-card {
+    transition-duration: 0.01ms !important;
+  }
+  .vault-count-pop {
+    animation: none !important;
   }
 }

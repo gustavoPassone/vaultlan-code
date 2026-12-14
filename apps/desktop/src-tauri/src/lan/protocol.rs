@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use uuid::{Uuid, Version};
 
-pub const MAX_MESSAGE: usize = 16 * 1024;
+pub const MAX_MESSAGE: usize = 64 * 1024;
 
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
 pub struct Envelope {
@@ -567,6 +567,10 @@ pub struct NotificationPost {
     pub notif_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversation_key: Option<String>,
+    #[serde(default)]
+    pub is_messaging: bool,
     pub app_package: String,
     pub app_name: String,
     pub title: String,
@@ -577,6 +581,10 @@ pub struct NotificationPost {
     pub app_icon_base64: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app_icon_mime: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail_base64: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail_mime: Option<String>,
     pub is_silent: bool,
     pub can_reply: bool,
 }

@@ -79,7 +79,7 @@ JSON
 - `PAIR_CONFIRM` (both directions): `{ "sessionId": "uuid-v4" }`. Android sends its local acceptance. Desktop sends the final acknowledgment only after both confirmations and a successful write. An ordinary pinned resume uses Desktop acknowledgment with `"sessionId": null`.
 - `PAIR_REJECT` (both directions): `{ "sessionId": "uuid-v4 or null", "reason": "declined" }`. Reasons are `declined`, `expired`, `invalid`, `busy`, `pair_required`, `revoked` and `disconnected`. A rejection ends the attempt or current session. After an explicit disconnect or revocation, stop automatic retries for that peer until user action.
 - `PING`: `{ "sentAt": 1765210000123 }`. `PONG`: `{ "pingId": "original envelope id", "sentAt": 1765210000123 }`. Echo the timestamp and ID, and measure elapsed milliseconds on the sender's monotonic clock. Both directions use the same structure.
-- Before authorization, process pairing messages only. After authorization, synchronize `DEVICE_STATUS` and answer heartbeat messages. Require text frames on `/ws/v1` and limit each JSON envelope to 16 KiB.
+- Before authorization, process pairing messages only. After authorization, synchronize `DEVICE_STATUS` and answer heartbeat messages. Require text frames on `/ws/v1` and limit each JSON envelope to 64 KiB.
 - The Desktop final `PAIR_CONFIRM` and the Android `DEVICE_STATUS` may advertise `notifications`, `clipboard`, `links`, `transfer`, `media`, `input` and `ring` in `features`. A feature requires support from both peers. An absent list indicates a pairing and heartbeat-only peer. Ignore unknown feature names.
 
 ### Standardized `MESSAGE_TYPE` Definitions
@@ -92,6 +92,8 @@ JSON
      {
        "notifId": "string",
        "messageId": "string",
+       "conversationKey": "msg:9f3a1c2b8d4e::davi",
+       "isMessaging": true,
        "appPackage": "com.whatsapp",
        "appName": "WhatsApp",
        "title": "DAVI",
@@ -101,13 +103,18 @@ JSON
        ],
        "appIconBase64": "optional_base64_webp_or_png_48x48_sent_once_per_session",
        "appIconMime": "image/webp",
+       "thumbnailBase64": "optional_base64_webp_max_160px_le_18kb",
+       "thumbnailMime": "image/webp",
        "isSilent": false,
        "canReply": true
      }
      ```
    - Android uses a **blacklist (`mutedPackages`)** model: all installed apps mirror notifications by default once listener access is granted, skipping self (`com.vaultlan.app`), `FLAG_ONGOING_EVENT`, `FLAG_GROUP_SUMMARY` summaries, blank content, and user-muted packages.
-   - Chat notifications extract full recent messages via `NotificationCompat.MessagingStyle` (fallback `EXTRA_TEXT_LINES` / `EXTRA_BIG_TEXT` / `EXTRA_TEXT`) with deterministic `messageId` hashes so Desktop merges chronological conversation history (up to 30 messages per conversation) without overwriting previous messages.
+   - `conversationKey` (optional, backward-compatible) provides a stable per-app grouping key separating every chat contact/group individually (derived from `sbn.key` + normalized conversation title) and keeping distinct general alerts from the same app separated as individual items. Desktop groups notifications strictly by `(appPackage, conversationKey)`.
+   - `isMessaging` (optional boolean, defaults to `false`) is `true` when the notification uses `MessagingStyle`, supports direct reply (`canReply == true`), has `CATEGORY_MESSAGE`, or originates from a known chat/SMS app.
+   - Chat notifications extract individual messages (`sender`, `text`, `ts`) via `NotificationCompat.MessagingStyle` (fallback `EXTRA_TEXT_LINES` / `EXTRA_BIG_TEXT` / `EXTRA_TEXT`) with deterministic `messageId` hashes so Desktop merges chronological conversation history (up to 30 messages per conversation) without mixing contacts or overwriting previous messages.
    - `appIconBase64` (`48x48` WebP/PNG) is sent at most once per `appPackage` per active connection session and cached in memory on Desktop.
+   - `thumbnailBase64` (optional, WebP `<= 160px`, `<= 18 KB` raw) is extracted asynchronously on Android from `EXTRA_PICTURE` (or `EXTRA_PICTURE_ICON` / `getLargeIcon()`) ONLY when present and visually distinct from the app icon.
    - _Anti-Flood Rule:_ Desktop shows up to three eligible pop-ups per app in a five-second window and summarizes additional notifications in one pop-up. Silent notifications remain visible in the session history.
 3. `NOTIFICATION_ACTION` (Desktop -> Android)
    - Payload: `{ "notifId": "string", "action": "DISMISS | REPLY | MUTE_APP | UNMUTE_APP", "replyText": "Ok!", "appPackage": "optional_for_mute_sync" }`
@@ -224,7 +231,7 @@ JSON
     - `value` is bounded to `1..=2048` UTF-8 bytes with control characters rejected. Desktop defaults to showing the decoded value with an explicit `[ Copy ]` action and optional opt-in typing into the active cursor when remote control is enabled.
 18. `TELEPROMPTER_SYNC` (Desktop -> Android)
     - Payload: `{ "title": "string", "script": "string", "fontSizeSp": 24, "autoScrollSpeed": 2 }`
-    - `title` is bounded to 120 characters, `script` to 12,000 UTF-8 bytes (within the 16 KiB frame limit), `fontSizeSp` to `18..=36`, and `autoScrollSpeed` to `1..=5`.
+    - `title` is bounded to 120 characters, `script` to 12,000 UTF-8 bytes (well within the 64 KiB frame limit), `fontSizeSp` to `18..=36`, and `autoScrollSpeed` to `1..=5`.
 19. `SYSTEM_STATS_SUBSCRIBE` (Android -> Desktop) & `SYSTEM_STATS` (Desktop -> Android)
     - `SYSTEM_STATS_SUBSCRIBE`: `{ "active": true | false }`
     - `SYSTEM_STATS`: `{ "cpuPercent": 24.5, "ramUsedBytes": 8589934592, "ramTotalBytes": 17179869184, "uptimeSec": 14520, "hostname": "Workstation" }`

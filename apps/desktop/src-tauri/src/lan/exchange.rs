@@ -28,6 +28,8 @@ const HISTORY_LIMIT: usize = 100;
 const MAX_CONVERSATION_MESSAGES: usize = 30;
 const MAX_ICON_CACHE: usize = 256;
 const MAX_ICON_B64_LEN: usize = 12_288;
+const MAX_THUMBNAIL_B64_LEN: usize = 26_000;
+const MAX_CONVERSATION_KEY_LEN: usize = 256;
 const MAX_TWO_FA: usize = 5;
 const TWO_FA_TTL_MS: u64 = 90_000;
 const FLOOD_WINDOW: Duration = Duration::from_secs(5);
@@ -47,17 +49,22 @@ pub struct ConversationMessage {
     pub sender: String,
     pub text: String,
     pub ts: u64,
+    pub from_self: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Record {
     notif_id: String,
+    conversation_key: String,
+    is_messaging: bool,
     app_package: String,
     app_name: String,
     title: String,
     body: String,
     messages: Vec<ConversationMessage>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    thumbnail: Option<String>,
     is_silent: bool,
     can_reply: bool,
     received_at: u64,
@@ -150,41 +157,38 @@ impl Data {
     }
 
     fn cache_icon(&mut self, notice: &NotificationPost) {
-        let Some(raw) = notice.app_icon_base64.as_deref() else {
+        let Some(data_uri) = sanitize_image_data_uri(
+            notice.app_icon_base64.as_deref(),
+            notice.app_icon_mime.as_deref(),
+            MAX_ICON_B64_LEN,
+        ) else {
             return;
         };
-        if raw.is_empty()
-            || raw.len() > MAX_ICON_B64_LEN
-            || !raw
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
-        {
-            return;
-        }
         if self.app_icons.len() >= MAX_ICON_CACHE && !self.app_icons.contains_key(&notice.app_package)
         {
             return;
         }
-        let mime = match notice.app_icon_mime.as_deref() {
-            Some("image/png") => "image/png",
-            _ => "image/webp",
-        };
-        self.app_icons
-            .insert(notice.app_package.clone(), format!("data:{mime};base64,{raw}"));
+        self.app_icons.insert(notice.app_package.clone(), data_uri);
     }
 
-    /// Merges an incoming notification into existing conversation history (up to 30 messages)
-    /// without erasing earlier messages from the same chat. Returns `Some((title, body))` when
+    /// Merges an incoming notification strictly by `(app_package, conversation_key)` so separate
+    /// chat contacts/groups and distinct general alerts from the same app never mix, while preserving
+    /// chronological conversation history (up to 30 messages). Returns `Some((title, body))` when
     /// at least one genuinely new message was added and warrants a popup.
     fn merge_notification(&mut self, notice: NotificationPost, now_ms: u64) -> Option<(String, String)> {
         self.cache_icon(&notice);
 
+        let is_messaging = notice.is_messaging || notice.can_reply;
+        let conv_key = effective_conversation_key(&notice, is_messaging);
+        let thumbnail = sanitize_image_data_uri(
+            notice.thumbnail_base64.as_deref(),
+            notice.thumbnail_mime.as_deref(),
+            MAX_THUMBNAIL_B64_LEN,
+        );
         let incoming = build_incoming_messages(&notice, now_ms);
+
         let match_idx = self.history.iter().position(|item| {
-            item.notif_id == notice.notif_id
-                || (!notice.title.is_empty()
-                    && item.app_package == notice.app_package
-                    && item.title == notice.title)
+            item.app_package == notice.app_package && item.conversation_key == conv_key
         });
 
         let (mut record, added_latest) = if let Some(idx) = match_idx {
@@ -193,9 +197,9 @@ impl Data {
             for msg in incoming {
                 let duplicate = existing.messages.iter().any(|prev| {
                     prev.id == msg.id
-                        || (prev.sender == msg.sender
-                            && prev.text == msg.text
-                            && prev.ts.abs_diff(msg.ts) <= 2_000)
+                        || (prev.text == msg.text
+                            && ((prev.sender == msg.sender && prev.ts.abs_diff(msg.ts) <= 2_000)
+                                || (prev.from_self && prev.ts.abs_diff(msg.ts) <= 10_000)))
                 });
                 if !duplicate {
                     latest_added = Some(msg.clone());
@@ -207,9 +211,13 @@ impl Data {
                 existing.messages.drain(..excess);
             }
             existing.notif_id = notice.notif_id;
+            existing.is_messaging |= is_messaging;
             existing.app_name = notice.app_name;
             if !notice.title.is_empty() {
                 existing.title = notice.title;
+            }
+            if thumbnail.is_some() {
+                existing.thumbnail = thumbnail;
             }
             existing.can_reply = notice.can_reply;
             existing.is_silent = notice.is_silent;
@@ -230,11 +238,14 @@ impl Data {
                 .unwrap_or_else(|| notice.body.clone());
             let record = Record {
                 notif_id: notice.notif_id,
+                conversation_key: conv_key,
+                is_messaging,
                 app_package: notice.app_package,
                 app_name: notice.app_name,
                 title: notice.title,
                 body,
                 messages: incoming,
+                thumbnail,
                 is_silent: notice.is_silent,
                 can_reply: notice.can_reply,
                 received_at: now_ms,
@@ -264,6 +275,30 @@ impl Data {
         popup_payload
     }
 
+    fn append_self_reply(&mut self, notif_id: &str, reply_text: &str, now_ms: u64) -> bool {
+        let Some(record) = self.history.iter_mut().find(|item| item.notif_id == notif_id) else {
+            return false;
+        };
+        let clean = reply_text.trim();
+        if clean.is_empty() {
+            return false;
+        }
+        record.messages.push(ConversationMessage {
+            id: format!("self-{}", Uuid::new_v4()),
+            sender: String::new(),
+            text: clean.to_owned(),
+            ts: now_ms,
+            from_self: true,
+        });
+        if record.messages.len() > MAX_CONVERSATION_MESSAGES {
+            let excess = record.messages.len() - MAX_CONVERSATION_MESSAGES;
+            record.messages.drain(..excess);
+        }
+        record.body = clean.to_owned();
+        record.received_at = now_ms;
+        true
+    }
+
     fn track(&mut self, notice: &NotificationPost, now: Instant) -> bool {
         if self.flood.len() >= 256 && !self.flood.contains_key(&notice.app_package) {
             return false;
@@ -278,6 +313,47 @@ impl Data {
             });
         window.count = window.count.saturating_add(1);
         window.count <= 3
+    }
+}
+
+fn sanitize_image_data_uri(raw: Option<&str>, mime: Option<&str>, max_len: usize) -> Option<String> {
+    let raw = raw?;
+    if raw.is_empty()
+        || raw.len() > max_len
+        || !raw
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
+    {
+        return None;
+    }
+    let clean_mime = match mime {
+        Some("image/png") => "image/png",
+        _ => "image/webp",
+    };
+    Some(format!("data:{clean_mime};base64,{raw}"))
+}
+
+fn effective_conversation_key(notice: &NotificationPost, is_messaging: bool) -> String {
+    if let Some(key) = notice.conversation_key.as_deref() {
+        let trimmed = key.trim();
+        if !trimmed.is_empty()
+            && trimmed.len() <= MAX_CONVERSATION_KEY_LEN
+            && !trimmed.chars().any(char::is_control)
+        {
+            return trimmed.to_owned();
+        }
+    }
+    if is_messaging {
+        let norm_title = notice.title.trim().to_lowercase();
+        let key_hash = message_digest(&notice.notif_id, "", "", 0);
+        format!("msg:{key_hash}::{norm_title}")
+    } else {
+        let norm_title = notice.title.trim().to_lowercase();
+        let norm_body = notice.body.trim().to_lowercase();
+        format!(
+            "alert:{}",
+            message_digest(&notice.notif_id, &norm_title, &norm_body, 0)
+        )
     }
 }
 
@@ -298,6 +374,7 @@ fn build_incoming_messages(notice: &NotificationPost, now_ms: u64) -> Vec<Conver
                 sender: clean_sender.to_owned(),
                 text: clean_text.to_owned(),
                 ts: effective_ts,
+                from_self: false,
             });
         }
         if !out.is_empty() {
@@ -318,6 +395,7 @@ fn build_incoming_messages(notice: &NotificationPost, now_ms: u64) -> Vec<Conver
             sender: notice.title.clone(),
             text,
             ts: now_ms,
+            from_self: false,
         }]
     } else {
         Vec::new()
@@ -638,6 +716,11 @@ impl Exchange {
                 _ => return Err(CommandError::InvalidAction),
             }
         }
+        let optimistic_reply = if action == Action::Reply {
+            reply.as_deref().map(|text| text.trim().to_owned())
+        } else {
+            None
+        };
         let message = Message::NotificationAction(NotificationAction {
             notif_id: id.clone(),
             action,
@@ -645,12 +728,25 @@ impl Exchange {
             app_package: None,
         });
         lan.send_feature(session, message).await?;
-        if action == Action::Dismiss {
-            let mut data = self.data.lock().await;
-            if data.session == Some(session) {
-                data.history.retain(|item| item.notif_id != id);
-                self.publish(&data);
+        match action {
+            Action::Dismiss => {
+                let mut data = self.data.lock().await;
+                if data.session == Some(session) {
+                    data.history.retain(|item| item.notif_id != id);
+                    self.publish(&data);
+                }
             }
+            Action::Reply => {
+                if let Some(reply_text) = optimistic_reply {
+                    let mut data = self.data.lock().await;
+                    if data.session == Some(session)
+                        && data.append_self_reply(&id, &reply_text, protocol::now_ms())
+                    {
+                        self.publish(&data);
+                    }
+                }
+            }
+            _ => {}
         }
         Ok(())
     }
@@ -726,6 +822,17 @@ impl Exchange {
                 eprintln!("exchange_browser_open_failed");
             }
         });
+    }
+
+    pub fn open_notification_url(&self, value: String) -> CommandResult<()> {
+        let url = checked_url(&value)?;
+        let app = self.app.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            if app.opener().open_url(url.as_str(), None::<&str>).is_err() {
+                eprintln!("exchange_notification_link_open_failed");
+            }
+        });
+        Ok(())
     }
 }
 
