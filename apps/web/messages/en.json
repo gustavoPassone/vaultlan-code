@@ -202,6 +202,7 @@
         "mockAuto": "Automatic",
         "mockPrev": "Previous",
         "mockNext": "Next slide",
+        "mockSlideWord": "Slide",
         "mockSleepTitle": "PC sleep timer"
       },
       "pcToPhone": {
@@ -362,7 +363,8 @@
           "vizBadge": "Smooth scroll + Slides",
           "vizLine1": "Good afternoon everyone, today we will walk through",
           "vizLine2": "our quarterly highlights and upcoming milestones",
-          "vizLine3": "without cables or cloud dependencies."
+          "vizLine3": "kept smoothly in sync over local Wi-Fi",
+          "vizLine4": "without cables or cloud dependencies."
         },
         "monitor": {
           "audience": "Gamers, Devs & Power Users",
@@ -373,7 +375,9 @@
             "2": "Your buttons sync automatically to the Android Tools tab.",
             "3": "Open PC Monitor only when you want live gauges with zero idle overhead."
           },
-          "vizBadge": "0% load when closed"
+          "vizBadge": "0% load when closed",
+          "vizMacro1": "Record",
+          "vizMacro2": "Mute Mic"
         }
       }
     },

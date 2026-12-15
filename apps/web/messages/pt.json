@@ -202,6 +202,7 @@
         "mockAuto": "Automático",
         "mockPrev": "Anterior",
         "mockNext": "Próximo slide",
+        "mockSlideWord": "Slide",
         "mockSleepTitle": "Temporizador de sono do PC"
       },
       "pcToPhone": {
@@ -362,7 +363,8 @@
           "vizBadge": "Rolagem suave + Slides",
           "vizLine1": "Boa tarde pessoal, hoje vamos revisar",
           "vizLine2": "os resultados do último trimestre e os próximos passos",
-          "vizLine3": "sem depender de cabos ou serviços na nuvem."
+          "vizLine3": "tudo sincronizado direto pelo Wi-Fi local",
+          "vizLine4": "sem depender de cabos ou serviços na nuvem."
         },
         "monitor": {
           "audience": "Gamers, Devs e Power Users",
@@ -373,7 +375,9 @@
             "2": "Seus botões sincronizam automaticamente na aba Ferramentas do Android.",
             "3": "Abra Monitor do PC apenas quando quiser ver os gráficos ao vivo sem gastar recursos."
           },
-          "vizBadge": "0% de peso quando fechado"
+          "vizBadge": "0% de peso quando fechado",
+          "vizMacro1": "Gravar",
+          "vizMacro2": "Mutar Mic"
         }
       }
     },
