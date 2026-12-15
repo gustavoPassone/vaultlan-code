@@ -1,6 +1,13 @@
 "use client";
 
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ArrowUpDown,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+} from "lucide-react";
 import type { ShowcaseActIndex } from "./showcase-data";
 
 export function LanBridgeBeam({
@@ -10,8 +17,10 @@ export function LanBridgeBeam({
   badgeLabel: string;
   activeAct: ShowcaseActIndex;
 }) {
-  // Act 2 (index 1) flows PC -> Phone; Acts 1, 3, 4 flow Phone -> PC
+  // Act 1 (index 0): Phone -> PC | Act 2 (index 1): PC -> Phone
+  // Act 3 (index 2): Bidirectional PC <-> Phone | Act 4 (index 3): Phone -> PC
   const isPcToPhone = activeAct === 1;
+  const isBidirectional = activeAct === 2;
 
   return (
     <div className="stage-bridge" aria-hidden>
@@ -23,7 +32,9 @@ export function LanBridgeBeam({
         </div>
         <div className="stage-bridge-pill" data-beam-badge>
           <span className="stage-bridge-dir">
-            {isPcToPhone ? (
+            {isBidirectional ? (
+              <ArrowLeftRight size={12} strokeWidth={2.2} color="#F97316" />
+            ) : isPcToPhone ? (
               <ChevronRight size={12} strokeWidth={2.2} color="#F97316" />
             ) : (
               <ChevronLeft size={12} strokeWidth={2.2} color="#F97316" />
@@ -42,7 +53,9 @@ export function LanBridgeBeam({
         </div>
         <div className="stage-bridge-pill">
           <span className="stage-bridge-dir">
-            {isPcToPhone ? (
+            {isBidirectional ? (
+              <ArrowUpDown size={12} strokeWidth={2.2} color="#F97316" />
+            ) : isPcToPhone ? (
               <ChevronDown size={12} strokeWidth={2.2} color="#F97316" />
             ) : (
               <ChevronUp size={12} strokeWidth={2.2} color="#F97316" />

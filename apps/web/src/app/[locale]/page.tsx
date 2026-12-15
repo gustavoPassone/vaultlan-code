@@ -7,9 +7,11 @@ import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { HeroDownload } from "@/components/hero-download";
 import { JsonLd } from "@/components/json-ld";
+import { BidirectionalControlSection } from "@/components/landing/BidirectionalControlSection";
 import { DailyFeatures } from "@/components/landing/DailyFeatures";
 import { FaqAccordion, type FaqItem } from "@/components/landing/FaqAccordion";
 import { HowItWorksTimeline, type TimelineStep } from "@/components/landing/HowItWorksTimeline";
+import { SpecialistToolsExplorer } from "@/components/landing/SpecialistToolsExplorer";
 import { ScrollReveal } from "@/components/motion/ScrollReveal";
 import { Newsletter } from "@/components/newsletter";
 import { PostList } from "@/components/post-list";
@@ -41,7 +43,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
   };
 }
 
-const comparisons = ["privacy", "account", "speed", "offline", "memory", "price"] as const;
+const comparisons = ["privacy", "direction", "account", "speed", "offline", "memory", "price"] as const;
 const privacyPillars = [
   ["wifi", Wifi],
   ["pairing", ScanLine],
@@ -65,10 +67,12 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     { number: "03", title: t("steps.3.title"), description: t("steps.3.description") },
   ];
 
-  const faqItems: FaqItem[] = [1, 2, 3, 4, 5, 6].map((idx) => ({
+  const faqItems: FaqItem[] = [1, 2, 3, 4, 5, 6, 7, 8].map((idx) => ({
     question: t(`faq.items.${idx}.q`),
     answer: t(`faq.items.${idx}.a`),
   }));
+
+  const featureList = [1, 2, 3, 4, 5, 6, 7, 8].map((idx) => t(`seoFeatures.${idx}`));
 
   return (
     <SiteShell locale={locale}>
@@ -81,6 +85,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           url: site.origin + "/" + locale,
           operatingSystem: "Windows 10, Windows 11, Android",
           applicationCategory: "UtilitiesApplication",
+          featureList,
           offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
         }}
       />
@@ -96,7 +101,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         }}
       />
 
-      {/* Section 1: Centered Hero + Decoupled Full-Width Product Stage */}
+      {/* Section 1: Centered Hero + Full-Width Updated Product Stage */}
       <section className="site-frame hero-centered">
         <div className="hero-header">
           <div className="hero-pill">
@@ -127,17 +132,39 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         </div>
       </section>
 
-      {/* Section 3: Everyday Features (Alternating Editorial Bands) */}
-      <section id="features" className="site-frame section-block">
+      {/* Section 3: Bidirectional Control (2-Tab Interactive Switcher: Phone -> PC | PC -> Phone) */}
+      <section id="bidirectional" className="site-frame section-block">
         <ScrollReveal className="section-heading">
-          <span className="section-eyebrow" data-reveal-item>{t("dailyEyebrow")}</span>
-          <h2 data-reveal-item>{t("dailyTitle")}</h2>
-          <p data-reveal-item>{t("dailyDescription")}</p>
+          <span className="section-eyebrow" data-reveal-item>{t("bidirectional.eyebrow")}</span>
+          <h2 data-reveal-item>{t("bidirectional.title")}</h2>
+          <p data-reveal-item>{t("bidirectional.description")}</p>
         </ScrollReveal>
-        <DailyFeatures />
+        <BidirectionalControlSection />
       </section>
 
-      {/* Section 4: Why Zero-Cloud Matters (Clean Hairline Comparison Table) */}
+      {/* Section 4: Everyday Features (Alternating Editorial Bands) */}
+      <section id="features" className="section-surface-band">
+        <div className="site-frame section-block">
+          <ScrollReveal className="section-heading">
+            <span className="section-eyebrow" data-reveal-item>{t("dailyEyebrow")}</span>
+            <h2 data-reveal-item>{t("dailyTitle")}</h2>
+            <p data-reveal-item>{t("dailyDescription")}</p>
+          </ScrollReveal>
+          <DailyFeatures />
+        </div>
+      </section>
+
+      {/* Section 5: Specialist Tools for Real Pain Points (Interactive Master-Detail Explorer) */}
+      <section id="tools" className="site-frame section-block">
+        <ScrollReveal className="section-heading">
+          <span className="section-eyebrow" data-reveal-item>{t("tools.eyebrow")}</span>
+          <h2 data-reveal-item>{t("tools.title")}</h2>
+          <p data-reveal-item>{t("tools.description")}</p>
+        </ScrollReveal>
+        <SpecialistToolsExplorer />
+      </section>
+
+      {/* Section 6: Why Zero-Cloud Matters (Clean Hairline Comparison Table) */}
       <section className="section-surface-band">
         <div className="site-frame section-block">
           <ScrollReveal className="section-heading">
@@ -170,7 +197,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         </div>
       </section>
 
-      {/* Section 5: Privacy & Security Explained Without Jargon */}
+      {/* Section 7: Privacy & Security Explained Without Jargon */}
       <section className="site-frame section-block">
         <ScrollReveal className="section-heading">
           <span className="section-eyebrow" data-reveal-item>{t("securityEyebrow")}</span>
@@ -192,7 +219,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         </ScrollReveal>
       </section>
 
-      {/* Section 6: Frequently Asked Questions (+ JSON-LD FAQPage) */}
+      {/* Section 8: Frequently Asked Questions (+ JSON-LD FAQPage) */}
       <section id="faq" className="section-surface-band">
         <div className="site-frame section-block">
           <ScrollReveal className="section-heading">
@@ -204,7 +231,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         </div>
       </section>
 
-      {/* Section 7: Latest from VaultLAN Blog + Final CTA & Newsletter */}
+      {/* Section 9: Latest from VaultLAN Blog + Final CTA & Newsletter */}
       <section className="site-frame section-block">
         <div className="section-heading spread">
           <div>

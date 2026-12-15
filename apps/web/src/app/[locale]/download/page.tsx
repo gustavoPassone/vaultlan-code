@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { ArrowRight, Monitor, Smartphone } from "lucide-react";
+import { ArrowRight, Check, Monitor, Smartphone } from "lucide-react";
 import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
@@ -36,9 +36,18 @@ export default async function Downloads({ params, searchParams }: PageProps<"/[l
         {[selected, ...platforms.filter((platform) => platform !== selected)].map((platform) => {
           const Icon = platform === "windows" ? Monitor : Smartphone;
           const checksum = releaseHashes[platform];
+          const highlights = [1, 2, 3].map((idx) => t(`${platform}Highlights.${idx}`));
           return <section key={platform} className="panel download-card">
             <Icon size={30} strokeWidth={1.75} aria-hidden /><h2>{t(platform + "Version")}</h2>
             <p>{t(platform + "Requirements")}</p>
+            <ul className="download-highlights">
+              {highlights.map((item) => (
+                <li key={item}>
+                  <Check size={14} strokeWidth={2.2} aria-hidden />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
             <ul className="download-options">
               {downloadSources[platform].map((source, index) => {
                 const available = !!downloadUrl(platform, source);

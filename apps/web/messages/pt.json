@@ -33,13 +33,17 @@
     "desktopDevice": "Workstation",
     "phoneDevice": "Galaxy S24",
     "connectedStatus": "Conectado",
-    "connectedToPhone": "Conectado · Galaxy S24",
     "activeSession": "Sessão ativa",
     "encryptedBadge": "Criptografado",
     "bridgeBadge": "Wi-Fi Local · 3 ms · 0 B nuvem",
+    "navGroupConnection": "Conexão",
+    "navGroupActivity": "Atividade",
+    "navGroupSystem": "Sistema",
     "navDashboard": "Dashboard",
     "navPairing": "Pareamento",
-    "navNotifications": "Alertas e 2FA",
+    "navNotifications": "Notificações e 2FA",
+    "navShortcuts": "Atalhos",
+    "navTools": "Ferramentas",
     "navDocs": "Documentação",
     "navBlog": "Blog",
     "navSettings": "Configurações",
@@ -47,22 +51,36 @@
     "androidNavShortcuts": "Atalhos",
     "androidNavDocs": "Docs",
     "androidNavSettings": "Ajustes",
+    "androidSegShortcuts": "Atalhos",
+    "androidSegTools": "Ferramentas",
     "batteryLabel": "Bateria",
     "storageLabel": "Livre",
     "storageValue": "31,2 GB",
     "lanLabel": "LAN",
     "dropZoneTitle": "Arraste arquivos aqui",
     "dropZoneSub": "Envio direto pelo Wi-Fi local",
-    "activityTitle": "Atividade do Windows",
     "acts": {
-      "1": "01 · 2FA",
+      "1": "01 · Alertas e 2FA",
       "2": "02 · Arquivos",
-      "3": "03 · Mídia",
-      "4": "04 · Links"
+      "3": "03 · PC & Celular",
+      "4": "04 · Scanner → Ctrl+V"
     },
     "pause": "Pausar",
     "play": "Reproduzir",
     "act1": {
+      "sectionHeading": "Notificações e 2FA",
+      "filterAll": "Todas",
+      "filter2fa": "2FA",
+      "generalApp": "Mercado Livre",
+      "generalTime": "15:30",
+      "generalTitle": "Seu pedido saiu para entrega",
+      "generalPreview": "Chega hoje até as 19h no endereço principal.",
+      "chatApp": "WhatsApp",
+      "chatContact": "Valentina",
+      "chatCount": "2 msgs",
+      "chatMsg1": "Consegue mandar o PDF da reunião?",
+      "chatYou": "Você",
+      "chatMsg2": "Enviei agora pelo VaultLAN!",
       "smsIssuer": "Banco Atlas · SMS",
       "smsBody": "Seu código de acesso é 849-201",
       "toastTitle": "Código 2FA — Banco Atlas",
@@ -75,30 +93,58 @@
       "fileSize": "148 MB",
       "fileSpeed": "86 MB/s",
       "receiving": "Recebendo no celular",
-      "savedTo": "Salvo em Downloads/VaultLAN"
+      "savedTo": "Salvo em Downloads/VaultLAN",
+      "titlebarSending": "Enviando"
     },
     "act3": {
+      "contextLabel": "Em foco:",
+      "contextApp": "PowerPoint",
+      "prevSlide": "Anterior",
+      "nextSlide": "Próximo slide",
+      "slideCounterBefore": "Slide 3 / 18",
+      "slideCounterAfter": "Slide 4 / 18",
       "playerSection": "Player de mídia do PC",
       "trackTitle": "Midnight Drive",
       "trackArtist": "Studio Mix",
-      "winVolume": "Volume do Windows",
-      "playing": "Tocando",
-      "paused": "Pausado"
+      "desktopPanelTitle": "Atalhos do celular",
+      "ringerNormal": "Normal",
+      "ringerVibrate": "Vibrar",
+      "ringerSilent": "Silencioso",
+      "flashlightLabel": "Lanterna",
+      "flashlightOn": "Ligada",
+      "flashlightOff": "Desligada",
+      "phoneVolLabel": "Volume do celular",
+      "winVolume": "Volume do PC"
     },
     "act4": {
-      "shareTitle": "Compartilhar com VaultLAN",
-      "shareUrl": "vaultlan.com/docs",
-      "shareAction": "Enviar ao PC",
-      "openedTitle": "Link aberto no navegador",
-      "openedMeta": "Latência 3 ms · 100% local"
+      "scannerHeading": "Ferramentas · Scanner",
+      "scannerSub": "Captura direta para a área de transferência",
+      "modeDocument": "Modo Documento",
+      "readyCtrlV": "Pronto para Ctrl+V",
+      "docTitle": "Contrato_Assinado.png",
+      "docMeta": "3 ms · Wi-Fi Local · 0 B nuvem",
+      "phoneScannerTitle": "Scanner para o PC",
+      "phoneModeChip": "Documento · Ctrl+V",
+      "phoneCapturing": "Aprimorando nitidez…",
+      "phoneSent": "Enviado ao PC"
     }
   },
   "Home": {
-    "metaTitle": "VaultLAN | Conecte seu Android ao Windows sem passar pela nuvem",
+    "metaTitle": "VaultLAN | Conecte seu Android ao Windows nos dois sentidos, sem nuvem",
     "heroBadge": "100% gratuito · Sem conta · Direto pelo seu Wi-Fi",
     "heading": "Conecte seu Android ao Windows",
-    "headingEnd": "sem passar pela nuvem.",
-    "description": "Receba notificações, copie códigos 2FA com um clique, transfira arquivos pesados sem cabos e controle mídia ou slides do PC usando apenas o Wi-Fi da sua casa.",
+    "headingEnd": "nos dois sentidos, sem nuvem.",
+    "description": "Controle o PC pelo celular ou o celular pelo PC — tudo direto no seu Wi-Fi, sem nuvem e sem conta. Acompanhe notificações expansíveis, copie códigos 2FA com um clique, envie arquivos pesados e use ferramentas sob demanda como scanner direto para o Ctrl+V.",
+    "seoFeatures": {
+      "1": "Controle bidirecional entre Windows 10/11 e Android direto pelo Wi-Fi local",
+      "2": "Central de notificações expansível com ícones reais, conversas separadas por contato ou grupo e links clicáveis",
+      "3": "Extração de códigos 2FA com botão manual Copiar sem sobrescrever o Ctrl+C",
+      "4": "Transferência de arquivos sem limite de tamanho com retomada automática na rede local",
+      "5": "Atalhos contextuais automáticos para apresentações, reuniões, vídeo, navegador e editor",
+      "6": "Controle do celular pelo PC: perfil de som, Não Perturbe, lanterna, brilho, mídia e discador",
+      "7": "Ferramentas sob demanda: scanner para Ctrl+V, leitor de boletos e códigos de barras, ditado de voz e teleprompter",
+      "8": "Monitor de desempenho sob demanda e até 8 macros personalizadas sem peso em segundo plano"
+    },
     "seeHowItWorks": "Ver como funciona",
     "stepsEyebrow": "Configuração rápida",
     "stepsTitle": "Como funciona em 3 passos",
@@ -125,16 +171,81 @@
       "step3Chip": "Código 482-915",
       "step3Done": "Pareado"
     },
+    "bidirectional": {
+      "eyebrow": "Controle nos dois sentidos",
+      "title": "Celular controla o PC. PC controla o celular.",
+      "description": "Alterne entre as duas direções e veja o que cada aparelho controla direto na sua rede local, sem depender de nuvem.",
+      "switcherAria": "Escolher direção do controle",
+      "tabPhoneToPc": "Celular controla o PC",
+      "tabPcToPhone": "PC controla o Celular",
+      "phoneToPc": {
+        "context": {
+          "title": "Atalhos contextuais automáticos",
+          "description": "Os botões no Android se adaptam sozinhos ao programa em foco no Windows — sem expor o título privado de abas ou documentos."
+        },
+        "tags": {
+          "1": "PowerPoint / Slides",
+          "2": "Discord / Meet / Zoom",
+          "3": "YouTube / Netflix",
+          "4": "Navegador",
+          "5": "Editor"
+        },
+        "trackpad": {
+          "title": "Trackpad, teclado e mídia do PC",
+          "description": "Mova o cursor com um dedo, role páginas com dois dedos, digite com acentos e controle música ou volume do Windows do outro lado da sala."
+        },
+        "power": {
+          "title": "Energia e temporizador de sono",
+          "description": "Bloqueie o Windows, apague o monitor, suspenda o PC ou agende um temporizador de 15, 30 ou 60 minutos direto da cama com aviso 30 segundos antes."
+        },
+        "mockFocus": "Em foco no PC: PowerPoint",
+        "mockAuto": "Automático",
+        "mockPrev": "Anterior",
+        "mockNext": "Próximo slide",
+        "mockSleepTitle": "Temporizador de sono do PC"
+      },
+      "pcToPhone": {
+        "hardware": {
+          "title": "Som, Não Perturbe e hardware do celular",
+          "description": "Troque o perfil de som entre Normal, Vibrar e Silencioso, ative o Não Perturbe, ligue a lanterna, ajuste o brilho ou mantenha a tela acesa pelo PC."
+        },
+        "tags": {
+          "1": "Normal / Vibrar / Silencioso",
+          "2": "Não Perturbe",
+          "3": "Lanterna",
+          "4": "Brilho da tela",
+          "5": "Tela acesa"
+        },
+        "media": {
+          "title": "Player de mídia do celular no PC",
+          "description": "Veja o que está tocando no Spotify ou YouTube do telefone e dê play, pause, pule faixas ou ajuste o volume sem tirar o celular do bolso."
+        },
+        "dial": {
+          "title": "Discar no celular e Encontrar Celular",
+          "description": "Cole um número no PC para abrir pronto no discador do Android (sem ligar sozinho), ou dispare o alarme para achar o aparelho mesmo no silencioso."
+        },
+        "mockHeading": "Controles do Galaxy S24",
+        "mockLive": "Ao vivo",
+        "mockNormal": "Normal",
+        "mockVibrate": "Vibrar",
+        "mockSilent": "Silencioso",
+        "mockTorch": "Lanterna",
+        "mockBrightness": "Brilho da tela",
+        "mockFindPhone": "Encontrar celular",
+        "mockRing": "Tocar",
+        "mockMediaTrack": "Midnight Drive",
+        "mockMediaApp": "Spotify · Celular"
+      }
+    },
     "dailyEyebrow": "Uso real no dia a dia",
-    "dailyTitle": "O que você faz sem pegar o celular",
-    "dailyDescription": "Cada recurso foi pensado para tirar fricção real da sua rotina entre Android e Windows — sem depender de servidores externos.",
+    "dailyTitle": "O que você usa todo dia",
+    "dailyDescription": "Notificações organizadas, arquivos rápidos, área de transferência com histórico e controle inteligente — tudo local e sem fricção.",
     "daily": {
       "twoFa": {
         "title": "Códigos 2FA sem tocar no celular — e sem apagar seu Ctrl+C",
-        "description": "Quando chega um código de verificação do banco ou de um login, o aviso aparece discretamente no Windows com um botão Copiar. Seu Ctrl+C atual nunca é sobrescrito sozinho: o código só vai para a área de transferência quando você clica.",
-        "point1": "Botão de cópia manual com um clique direto no aviso do Windows.",
-        "point2": "O código sai do celular direto para o seu PC, sem passar por nenhum servidor."
-      ,
+        "description": "Quando chega um código de verificação do banco ou de um login, o aviso aparece no Windows com o nome oficial do VaultLAN e um botão Copiar. Seu Ctrl+C atual nunca é sobrescrito sozinho: o código só é copiado quando você clica.",
+        "point1": "Cópia manual em 1 clique direto no aviso do Windows ou no topo da central.",
+        "point2": "O código sai do celular direto para o seu PC e expira sozinho em 90 segundos.",
         "mockSource": "Aviso de verificação · Android",
         "mockTime": "agora",
         "mockLabel": "Código de confirmação",
@@ -144,10 +255,10 @@
         "mockClipboardSafe": "Seu Ctrl+C atual permanece intacto até você clicar em Copiar."
       },
       "files": {
-        "title": "Arquivos na velocidade real do roteador",
-        "description": "Envie vídeos 4K, pastas de fotos ou documentos pesados sem cabo USB, sem limite artificial de tamanho e sem a compressão que destrói fotos quando você manda para si mesmo no WhatsApp.",
-        "point1": "Mantém a resolução original de fotos e vídeos sem enviar nada para a internet.",
-        "point2": "Se o Wi-Fi piscar no meio do caminho, a transferência retoma sozinha de onde parou.",
+        "title": "Arquivos Pro na velocidade do Wi-Fi e histórico de clipboard",
+        "description": "Envie vídeos 4K, pastas de fotos ou documentos pesados sem limite de tamanho, com progresso discreto na barra superior, aviso ao concluir e retomada automática se o Wi-Fi oscilar. Além disso, recupere os últimos 10 textos copiados na sessão sem gravar nada em disco.",
+        "point1": "Qualidade original preservada, notificação ao concluir e retomada automática.",
+        "point2": "Histórico temporário dos últimos 10 textos da sessão (nunca salva códigos 2FA).",
         "mockFile": "Video_4K_Ferias.mp4",
         "mockOriginal": "Qualidade original preservada",
         "mockResume": "Retomada automática",
@@ -160,10 +271,10 @@
         "mockQueued": "Na fila"
       },
       "notifications": {
-        "title": "Notificações, respostas e links em 1 toque",
-        "description": "Veja mensagens do celular direto no monitor, responda sem tirar a mão do teclado e silencie apps barulhentos com um clique. Quer abrir uma página do celular no PC? Use o botão Compartilhar do Android e ela abre na hora no navegador.",
-        "point1": "Responda mensagens compatíveis e silencie notificações por aplicativo.",
-        "point2": "Envie textos copiados e links nos dois sentidos sem aplicativos extras.",
+        "title": "Notificações estilo Android, chats separados e links em 1 clique",
+        "description": "Cada alerta chega com o ícone real do aplicativo em itens separados que começam recolhidos e expandem com um clique. Conversas do WhatsApp e Telegram ficam organizadas por contato ou grupo com resposta inline, e qualquer link recebido abre direto no navegador do Windows.",
+        "point1": "Notificações expansíveis, conversas separadas por contato/grupo e resposta inline.",
+        "point2": "Links clicáveis em 1 clique e silenciamento por app sincronizado nos dois aparelhos.",
         "tabAlert": "01 · Notificação",
         "tabReply": "02 · Resposta",
         "tabLink": "03 · Link",
@@ -183,7 +294,7 @@
         "title": "Controle de mídia, trackpad e passador de slides",
         "description": "Pause Spotify ou YouTube, ajuste o volume do PC do outro lado da sala, use a tela do celular como mouse e teclado ou transforme o Android em um passador de slides durante apresentações.",
         "point1": "Player de mídia e volume do Windows sempre à mão no celular.",
-        "point2": "Trackpad com gestos de dois dedos e atalhos para apresentações e bloqueio de tela.",
+        "point2": "Trackpad com gestos de dois dedos e atalhos contextuais prontos quando precisar.",
         "tabMedia": "01 · Mídia",
         "tabTrackpad": "02 · Trackpad",
         "tabSlides": "03 · Slides",
@@ -200,6 +311,72 @@
         "mockNext": "Próximo"
       }
     },
+    "tools": {
+      "eyebrow": "Aba dedicada de ferramentas",
+      "title": "Ferramentas para dores reais",
+      "description": "Escondidas em uma aba dedicada para manter o dia a dia simples — mas prontas quando você precisa resolver tarefas difíceis.",
+      "railAria": "Escolher ferramenta específica",
+      "items": {
+        "scanner": {
+          "audience": "Estudantes, Escritório e Designers",
+          "title": "Scanner direto para o Ctrl+V",
+          "summary": "Fotografe um documento, caderno ou rascunho no celular e cole a imagem nítida no Word, Figma ou e-mail do PC em segundos. Chega de mandar foto para si mesmo só para passar um papel para o computador.",
+          "steps": {
+            "1": "Abra Ferramentas > Scanner no celular ou clique em Solicitar captura no PC.",
+            "2": "Escolha o modo Documento (alto contraste) ou Foto original e faça o clique.",
+            "3": "A captura é salva na pasta Scans e já chega pronta no Ctrl+V do Windows."
+          },
+          "vizBadge": "Pronto para colar no Windows"
+        },
+        "barcode": {
+          "audience": "Financeiro e Dia a dia",
+          "title": "Leitor de boletos e códigos de barras → PC",
+          "summary": "Aponte a câmera do Android para um boleto bancário, nota fiscal ou QR Code físico e envie a linha numérica direto para o computador. Evita erros de digitação e agiliza pagamentos no internet banking.",
+          "steps": {
+            "1": "Abra o Leitor de códigos na aba Ferramentas do celular.",
+            "2": "Aponte para o código de barras do boleto ou QR Code físico.",
+            "3": "Copie com 1 clique no PC ou ative a digitação automática no campo aberto."
+          },
+          "vizBadge": "Linha lida direto no PC"
+        },
+        "dictation": {
+          "audience": "Escrita rápida e acessibilidade",
+          "title": "Ditado de voz no PC",
+          "summary": "Seu computador está sem microfone ou você prefere ditar textos longos? Fale no celular usando o reconhecimento de voz do Android e veja o texto ser digitado ao vivo onde o cursor estiver no Windows.",
+          "steps": {
+            "1": "Posicione o cursor no editor, chat ou documento do PC.",
+            "2": "Abra Ditado de voz em Ferramentas no celular e toque no microfone.",
+            "3": "Fale naturalmente; cada frase é enviada e digitada no PC em tempo real."
+          },
+          "vizQuote": "Enviar relatório revisado ainda hoje…"
+        },
+        "teleprompter": {
+          "audience": "Criadores, professores e apresentações",
+          "title": "Teleprompter e notas de apresentação",
+          "summary": "Escreva seu roteiro confortavelmente no teclado do PC e leia no celular com rolagem automática ajustável, cronômetro e botões de slide integrados na mesma tela.",
+          "steps": {
+            "1": "Digite ou cole seu roteiro na aba Ferramentas > Teleprompter do PC.",
+            "2": "Ajuste tamanho da fonte e velocidade e clique em Enviar ao celular.",
+            "3": "Leia com rolagem suave enquanto acompanha o tempo e avança os slides."
+          },
+          "vizBadge": "Rolagem suave + Slides",
+          "vizLine1": "Boa tarde pessoal, hoje vamos revisar",
+          "vizLine2": "os resultados do último trimestre e os próximos passos",
+          "vizLine3": "sem depender de cabos ou serviços na nuvem."
+        },
+        "monitor": {
+          "audience": "Gamers, Devs e Power Users",
+          "title": "Monitor de CPU/RAM e macros personalizadas",
+          "summary": "Acompanhe uso de CPU, memória e tempo ligado do PC pelo celular enquanto joga ou renderiza — com 0% de peso quando fechado — e crie até 8 botões próprios de atalhos de teclado.",
+          "steps": {
+            "1": "No PC, cadastre até 8 macros de teclado (como gravar tela ou silenciar cena).",
+            "2": "Seus botões sincronizam automaticamente na aba Ferramentas do Android.",
+            "3": "Abra Monitor do PC apenas quando quiser ver os gráficos ao vivo sem gastar recursos."
+          },
+          "vizBadge": "0% de peso quando fechado"
+        }
+      }
+    },
     "comparisonEyebrow": "Rede local vs. Nuvem",
     "comparison": "Por que Sem Nuvem importa?",
     "comparisonDescription": "Quando o celular e o PC estão a um metro de distância na mesma sala, mandar seus arquivos e mensagens para servidores do outro lado do mundo não faz sentido.",
@@ -210,6 +387,11 @@
       "label": "Privacidade dos dados",
       "local": "100% criptografado direto no seu Wi-Fi",
       "cloud": "Mensagens e arquivos passam por servidores de terceiros"
+    },
+    "direction": {
+      "label": "Controle bidirecional e ferramentas",
+      "local": "PC e Celular nos dois sentidos + 5 ferramentas integradas sem custo extra",
+      "cloud": "Geralmente funciona em um só sentido ou cobra planos extras"
     },
     "account": {
       "label": "Conta obrigatória",
@@ -279,6 +461,14 @@
         "6": {
           "q": "Posso conectar em mais de um computador?",
           "a": "Sim. Você pode parear o celular com mais de um PC e escolher qual conectar a qualquer momento. Também pode revogar o acesso de qualquer dispositivo com um toque, de forma parecida com o WhatsApp Web."
+        },
+        "7": {
+          "q": "Posso controlar o celular pelo PC também?",
+          "a": "Sim. O VaultLAN é bidirecional: direto do Windows você controla a música tocando no celular, alterna entre Normal, Vibrar e Silencioso, ativa Não Perturbe, liga a lanterna, ajusta o brilho da tela, envia um número pronto para o discador ou aciona o alarme Encontrar Celular."
+        },
+        "8": {
+          "q": "Essas ferramentas avançadas deixam o aplicativo pesado?",
+          "a": "Não. Todas as ferramentas específicas ficam isoladas na aba Ferramentas e só rodam sob demanda quando você abre cada uma delas — por exemplo, a câmera, o microfone ou o monitor de CPU/RAM têm zero uso quando fechados."
         }
       }
     },
@@ -363,8 +553,18 @@
     "viewWindows": "Ver versão para Windows",
     "windowsVersion": "Windows 10 e 11",
     "windowsRequirements": "Um PC com Windows 10 ou 11 e acesso à sua rede local.",
+    "windowsHighlights": {
+      "1": "Central de notificações expansível com ícones reais, conversas separadas e 2FA sem sobrescrever o Ctrl+C",
+      "2": "Controle o celular pelo PC: perfil de som, lanterna, brilho, mídia do telefone e discador rápido",
+      "3": "Receba documentos escaneados direto no Ctrl+V, boletos lidos e macros personalizadas"
+    },
     "androidVersion": "Android 8.0 ou mais recente",
     "androidRequirements": "Um celular Android no mesmo Wi-Fi do PC. O acesso à câmera é opcional.",
+    "androidHighlights": {
+      "1": "Atalhos contextuais automáticos para slides, reuniões, vídeo, navegador e temporizador de sono",
+      "2": "Player de mídia do PC, trackpad de dois dedos e transferência de arquivos sem compressão",
+      "3": "5 ferramentas sob demanda: scanner, leitor de boletos, ditado de voz, teleprompter e monitor do PC"
+    },
     "sources": {
       "store": "Microsoft Store (recomendada)",
       "installer": "Instalador direto (.exe)",

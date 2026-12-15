@@ -8,7 +8,7 @@ export const SHOWCASE_CONSTANTS = {
   twoFaCodeFormatted: "849-201",
   volumeStart: 42,
   volumeEnd: 78,
-  actDurationSeconds: 4.5,
+  actDurationSeconds: 4.8,
 } as const;
 
 export type ShowcaseCopy = {
@@ -16,14 +16,20 @@ export type ShowcaseCopy = {
   desktopDevice: string;
   phoneDevice: string;
   connectedStatus: string;
-  connectedToPhone: string;
   activeSession: string;
   encryptedBadge: string;
   bridgeBadge: string;
+  navGroups: {
+    connection: string;
+    activity: string;
+    system: string;
+  };
   nav: {
     dashboard: string;
     pairing: string;
     notifications: string;
+    shortcuts: string;
+    tools: string;
     docs: string;
     blog: string;
     settings: string;
@@ -34,6 +40,10 @@ export type ShowcaseCopy = {
     docs: string;
     settings: string;
   };
+  androidSegment: {
+    shortcuts: string;
+    tools: string;
+  };
   telemetry: {
     batteryLabel: string;
     storageLabel: string;
@@ -42,11 +52,23 @@ export type ShowcaseCopy = {
   };
   dropZoneTitle: string;
   dropZoneSub: string;
-  activityTitle: string;
   acts: [string, string, string, string];
   pause: string;
   play: string;
   act1: {
+    sectionHeading: string;
+    filterAll: string;
+    filter2fa: string;
+    generalApp: string;
+    generalTime: string;
+    generalTitle: string;
+    generalPreview: string;
+    chatApp: string;
+    chatContact: string;
+    chatCount: string;
+    chatMsg1: string;
+    chatYou: string;
+    chatMsg2: string;
     smsIssuer: string;
     smsBody: string;
     toastTitle: string;
@@ -60,21 +82,39 @@ export type ShowcaseCopy = {
     fileSpeed: string;
     receiving: string;
     savedTo: string;
+    titlebarSending: string;
   };
   act3: {
+    contextLabel: string;
+    contextApp: string;
+    prevSlide: string;
+    nextSlide: string;
+    slideCounterBefore: string;
+    slideCounterAfter: string;
     playerSection: string;
     trackTitle: string;
     trackArtist: string;
+    desktopPanelTitle: string;
+    ringerNormal: string;
+    ringerVibrate: string;
+    ringerSilent: string;
+    flashlightLabel: string;
+    flashlightOn: string;
+    flashlightOff: string;
+    phoneVolLabel: string;
     winVolume: string;
-    playing: string;
-    paused: string;
   };
   act4: {
-    shareTitle: string;
-    shareUrl: string;
-    shareAction: string;
-    openedTitle: string;
-    openedMeta: string;
+    scannerHeading: string;
+    scannerSub: string;
+    modeDocument: string;
+    readyCtrlV: string;
+    docTitle: string;
+    docMeta: string;
+    phoneScannerTitle: string;
+    phoneModeChip: string;
+    phoneCapturing: string;
+    phoneSent: string;
   };
 };
 
@@ -84,14 +124,20 @@ export function buildShowcaseCopy(t: (key: string) => string): ShowcaseCopy {
     desktopDevice: t("desktopDevice"),
     phoneDevice: t("phoneDevice"),
     connectedStatus: t("connectedStatus"),
-    connectedToPhone: t("connectedToPhone"),
     activeSession: t("activeSession"),
     encryptedBadge: t("encryptedBadge"),
     bridgeBadge: t("bridgeBadge"),
+    navGroups: {
+      connection: t("navGroupConnection"),
+      activity: t("navGroupActivity"),
+      system: t("navGroupSystem"),
+    },
     nav: {
       dashboard: t("navDashboard"),
       pairing: t("navPairing"),
       notifications: t("navNotifications"),
+      shortcuts: t("navShortcuts"),
+      tools: t("navTools"),
       docs: t("navDocs"),
       blog: t("navBlog"),
       settings: t("navSettings"),
@@ -102,6 +148,10 @@ export function buildShowcaseCopy(t: (key: string) => string): ShowcaseCopy {
       docs: t("androidNavDocs"),
       settings: t("androidNavSettings"),
     },
+    androidSegment: {
+      shortcuts: t("androidSegShortcuts"),
+      tools: t("androidSegTools"),
+    },
     telemetry: {
       batteryLabel: t("batteryLabel"),
       storageLabel: t("storageLabel"),
@@ -110,11 +160,23 @@ export function buildShowcaseCopy(t: (key: string) => string): ShowcaseCopy {
     },
     dropZoneTitle: t("dropZoneTitle"),
     dropZoneSub: t("dropZoneSub"),
-    activityTitle: t("activityTitle"),
     acts: [t("acts.1"), t("acts.2"), t("acts.3"), t("acts.4")],
     pause: t("pause"),
     play: t("play"),
     act1: {
+      sectionHeading: t("act1.sectionHeading"),
+      filterAll: t("act1.filterAll"),
+      filter2fa: t("act1.filter2fa"),
+      generalApp: t("act1.generalApp"),
+      generalTime: t("act1.generalTime"),
+      generalTitle: t("act1.generalTitle"),
+      generalPreview: t("act1.generalPreview"),
+      chatApp: t("act1.chatApp"),
+      chatContact: t("act1.chatContact"),
+      chatCount: t("act1.chatCount"),
+      chatMsg1: t("act1.chatMsg1"),
+      chatYou: t("act1.chatYou"),
+      chatMsg2: t("act1.chatMsg2"),
       smsIssuer: t("act1.smsIssuer"),
       smsBody: t("act1.smsBody"),
       toastTitle: t("act1.toastTitle"),
@@ -128,21 +190,39 @@ export function buildShowcaseCopy(t: (key: string) => string): ShowcaseCopy {
       fileSpeed: t("act2.fileSpeed"),
       receiving: t("act2.receiving"),
       savedTo: t("act2.savedTo"),
+      titlebarSending: t("act2.titlebarSending"),
     },
     act3: {
+      contextLabel: t("act3.contextLabel"),
+      contextApp: t("act3.contextApp"),
+      prevSlide: t("act3.prevSlide"),
+      nextSlide: t("act3.nextSlide"),
+      slideCounterBefore: t("act3.slideCounterBefore"),
+      slideCounterAfter: t("act3.slideCounterAfter"),
       playerSection: t("act3.playerSection"),
       trackTitle: t("act3.trackTitle"),
       trackArtist: t("act3.trackArtist"),
+      desktopPanelTitle: t("act3.desktopPanelTitle"),
+      ringerNormal: t("act3.ringerNormal"),
+      ringerVibrate: t("act3.ringerVibrate"),
+      ringerSilent: t("act3.ringerSilent"),
+      flashlightLabel: t("act3.flashlightLabel"),
+      flashlightOn: t("act3.flashlightOn"),
+      flashlightOff: t("act3.flashlightOff"),
+      phoneVolLabel: t("act3.phoneVolLabel"),
       winVolume: t("act3.winVolume"),
-      playing: t("act3.playing"),
-      paused: t("act3.paused"),
     },
     act4: {
-      shareTitle: t("act4.shareTitle"),
-      shareUrl: t("act4.shareUrl"),
-      shareAction: t("act4.shareAction"),
-      openedTitle: t("act4.openedTitle"),
-      openedMeta: t("act4.openedMeta"),
+      scannerHeading: t("act4.scannerHeading"),
+      scannerSub: t("act4.scannerSub"),
+      modeDocument: t("act4.modeDocument"),
+      readyCtrlV: t("act4.readyCtrlV"),
+      docTitle: t("act4.docTitle"),
+      docMeta: t("act4.docMeta"),
+      phoneScannerTitle: t("act4.phoneScannerTitle"),
+      phoneModeChip: t("act4.phoneModeChip"),
+      phoneCapturing: t("act4.phoneCapturing"),
+      phoneSent: t("act4.phoneSent"),
     },
   };
 }

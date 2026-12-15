@@ -33,13 +33,17 @@
     "desktopDevice": "Workstation",
     "phoneDevice": "Galaxy S24",
     "connectedStatus": "Connected",
-    "connectedToPhone": "Connected · Galaxy S24",
     "activeSession": "Active session",
     "encryptedBadge": "Encrypted",
     "bridgeBadge": "Local Wi-Fi · 3 ms · 0 B cloud",
+    "navGroupConnection": "Connection",
+    "navGroupActivity": "Activity",
+    "navGroupSystem": "System",
     "navDashboard": "Dashboard",
     "navPairing": "Pairing",
-    "navNotifications": "Alerts & 2FA",
+    "navNotifications": "Notifications & 2FA",
+    "navShortcuts": "Shortcuts",
+    "navTools": "Tools",
     "navDocs": "Docs",
     "navBlog": "Blog",
     "navSettings": "Settings",
@@ -47,22 +51,36 @@
     "androidNavShortcuts": "Shortcuts",
     "androidNavDocs": "Docs",
     "androidNavSettings": "Settings",
+    "androidSegShortcuts": "Shortcuts",
+    "androidSegTools": "Tools",
     "batteryLabel": "Battery",
     "storageLabel": "Free",
     "storageValue": "31.2 GB",
     "lanLabel": "LAN",
     "dropZoneTitle": "Drop files here",
     "dropZoneSub": "Direct over local Wi-Fi",
-    "activityTitle": "Windows Activity",
     "acts": {
-      "1": "01 · 2FA",
+      "1": "01 · Alerts & 2FA",
       "2": "02 · Files",
-      "3": "03 · Media",
-      "4": "04 · Links"
+      "3": "03 · PC & Phone",
+      "4": "04 · Scan → Ctrl+V"
     },
     "pause": "Pause",
     "play": "Play",
     "act1": {
+      "sectionHeading": "Notifications & 2FA",
+      "filterAll": "All",
+      "filter2fa": "2FA",
+      "generalApp": "Market Store",
+      "generalTime": "3:30 PM",
+      "generalTitle": "Your package is out for delivery",
+      "generalPreview": "Arriving today before 7 PM at your main address.",
+      "chatApp": "WhatsApp",
+      "chatContact": "Valentina",
+      "chatCount": "2 msgs",
+      "chatMsg1": "Can you send over the meeting PDF?",
+      "chatYou": "You",
+      "chatMsg2": "Just sent it via VaultLAN!",
       "smsIssuer": "Atlas Bank · SMS",
       "smsBody": "Your sign-in code is 849-201",
       "toastTitle": "2FA Code — Atlas Bank",
@@ -75,30 +93,58 @@
       "fileSize": "148 MB",
       "fileSpeed": "86 MB/s",
       "receiving": "Receiving on phone",
-      "savedTo": "Saved to Downloads/VaultLAN"
+      "savedTo": "Saved to Downloads/VaultLAN",
+      "titlebarSending": "Sending"
     },
     "act3": {
+      "contextLabel": "In focus:",
+      "contextApp": "PowerPoint",
+      "prevSlide": "Previous",
+      "nextSlide": "Next slide",
+      "slideCounterBefore": "Slide 3 / 18",
+      "slideCounterAfter": "Slide 4 / 18",
       "playerSection": "PC media player",
       "trackTitle": "Midnight Drive",
       "trackArtist": "Studio Mix",
-      "winVolume": "Windows Volume",
-      "playing": "Playing",
-      "paused": "Paused"
+      "desktopPanelTitle": "Phone controls",
+      "ringerNormal": "Normal",
+      "ringerVibrate": "Vibrate",
+      "ringerSilent": "Silent",
+      "flashlightLabel": "Flashlight",
+      "flashlightOn": "On",
+      "flashlightOff": "Off",
+      "phoneVolLabel": "Phone volume",
+      "winVolume": "PC Volume"
     },
     "act4": {
-      "shareTitle": "Share with VaultLAN",
-      "shareUrl": "vaultlan.com/docs",
-      "shareAction": "Send to PC",
-      "openedTitle": "Link opened in browser",
-      "openedMeta": "3 ms latency · 100% local"
+      "scannerHeading": "Tools · Scanner",
+      "scannerSub": "Direct capture straight to clipboard",
+      "modeDocument": "Document mode",
+      "readyCtrlV": "Ready for Ctrl+V",
+      "docTitle": "Signed_Agreement.png",
+      "docMeta": "3 ms · Local Wi-Fi · 0 B cloud",
+      "phoneScannerTitle": "Scanner to PC",
+      "phoneModeChip": "Document · Ctrl+V",
+      "phoneCapturing": "Enhancing contrast…",
+      "phoneSent": "Sent to PC"
     }
   },
   "Home": {
-    "metaTitle": "VaultLAN | Connect your Android to Windows without touching the cloud",
+    "metaTitle": "VaultLAN | Connect Android and Windows both ways, zero cloud",
     "heroBadge": "100% free · No account · Direct over your Wi-Fi",
-    "heading": "Connect your Android to Windows",
-    "headingEnd": "without touching the cloud.",
-    "description": "Receive notifications, copy 2FA codes in one click, transfer large files without cables, and control PC media or slides using only your home Wi-Fi.",
+    "heading": "Connect your Android and Windows",
+    "headingEnd": "both ways, without the cloud.",
+    "description": "Control your PC from your phone or your phone from your PC — directly over your own Wi-Fi, with no cloud and no account. Scan expandable alerts, copy 2FA codes in one click, move heavy files, and use on-demand tools like scanning straight to Ctrl+V.",
+    "seoFeatures": {
+      "1": "Two-way control between Windows 10/11 and Android directly over local Wi-Fi",
+      "2": "Expandable notification center with real app icons, separate contact or group chat threads, and one-click links",
+      "3": "Manual-only 2FA code copy without overwriting your current clipboard",
+      "4": "Unlimited local Wi-Fi file transfers with automatic resume and completion notifications",
+      "5": "Automatic context-aware shortcuts for presentations, meetings, video, browser, and editors",
+      "6": "Control Android from Windows: sound mode, Do Not Disturb, flashlight, brightness, phone media, and click-to-dial",
+      "7": "On-demand specialist tools: scanner straight to Ctrl+V, barcode and bill reader, voice dictation, and teleprompter",
+      "8": "On-demand CPU and memory monitor plus up to 8 custom keyboard macros with zero idle overhead"
+    },
     "seeHowItWorks": "See how it works",
     "stepsEyebrow": "Quick setup",
     "stepsTitle": "How it works in 3 steps",
@@ -125,15 +171,81 @@
       "step3Chip": "Code 482-915",
       "step3Done": "Paired"
     },
-    "dailyEyebrow": "Everyday workflow",
-    "dailyTitle": "What you get done without picking up your phone",
-    "dailyDescription": "Every feature removes real day-to-day friction between Android and Windows — without routing your life through external servers.",
+    "bidirectional": {
+      "eyebrow": "Two-way control",
+      "title": "Your phone controls your PC. Your PC controls your phone.",
+      "description": "Switch directions to see what each device can control over your local Wi-Fi, with zero cloud relays.",
+      "switcherAria": "Choose control direction",
+      "tabPhoneToPc": "Phone controls PC",
+      "tabPcToPhone": "PC controls Phone",
+      "phoneToPc": {
+        "context": {
+          "title": "Automatic context-aware shortcuts",
+          "description": "Buttons on Android adapt automatically to the app currently in focus on Windows — without ever sharing private tab or document titles."
+        },
+        "tags": {
+          "1": "PowerPoint / Slides",
+          "2": "Discord / Meet / Zoom",
+          "3": "YouTube / Netflix",
+          "4": "Browser",
+          "5": "Code & Docs"
+        },
+        "trackpad": {
+          "title": "Trackpad, keyboard, and PC media",
+          "description": "Move the pointer with one finger, scroll smoothly with two, type with full accents, and control Windows playback or volume from across the room."
+        },
+        "power": {
+          "title": "Power actions and sleep timer",
+          "description": "Lock Windows, turn off the display, put the PC to sleep, or schedule a 15, 30, or 60-minute sleep timer from bed with a 30-second warning."
+        },
+        "mockFocus": "In focus on PC: PowerPoint",
+        "mockAuto": "Automatic",
+        "mockPrev": "Previous",
+        "mockNext": "Next slide",
+        "mockSleepTitle": "PC sleep timer"
+      },
+      "pcToPhone": {
+        "hardware": {
+          "title": "Sound, Do Not Disturb, and phone hardware",
+          "description": "Switch between Normal, Vibrate, and Silent, toggle Do Not Disturb, turn on the flashlight, adjust screen brightness, or keep the screen awake right from your desk."
+        },
+        "tags": {
+          "1": "Normal / Vibrate / Silent",
+          "2": "Do Not Disturb",
+          "3": "Flashlight",
+          "4": "Screen brightness",
+          "5": "Keep awake"
+        },
+        "media": {
+          "title": "Phone media player on Windows",
+          "description": "See what is playing on Spotify or YouTube on your phone and play, pause, skip tracks, or adjust phone volume without taking it out of your pocket."
+        },
+        "dial": {
+          "title": "Click-to-Dial and Find My Phone",
+          "description": "Paste a phone number on Windows to open it ready in Android's dialer (never calling automatically), or ring your phone at full volume even on silent."
+        },
+        "mockHeading": "Galaxy S24 controls",
+        "mockLive": "Live",
+        "mockNormal": "Normal",
+        "mockVibrate": "Vibrate",
+        "mockSilent": "Silent",
+        "mockTorch": "Flashlight",
+        "mockBrightness": "Screen brightness",
+        "mockFindPhone": "Find phone",
+        "mockRing": "Ring",
+        "mockMediaTrack": "Midnight Drive",
+        "mockMediaApp": "Spotify · Phone"
+      }
+    },
+    "dailyEyebrow": "Everyday essentials",
+    "dailyTitle": "What you use every single day",
+    "dailyDescription": "Clean notifications, full-speed file transfers, temporary clipboard history, and seamless remote controls — all local and lightweight.",
     "daily": {
       "twoFa": {
         "title": "2FA codes without picking up your phone — and without wiping Ctrl+C",
-        "description": "When a bank or sign-in code arrives, the alert appears cleanly on Windows with a Copy button. Your current clipboard is never overwritten automatically: the code is only copied when you click.",
-        "point1": "One-click manual copy right from the Windows alert.",
-        "point2": "Verification codes travel directly from your phone to your PC, never through a server.",
+        "description": "When a bank or sign-in code arrives, the alert appears cleanly under VaultLAN on Windows with a Copy button. Your current clipboard is never overwritten automatically: the code is only copied when you click.",
+        "point1": "One-click manual copy right from the Windows alert or top of the inbox.",
+        "point2": "Verification codes travel directly from your phone to your PC and expire after 90 seconds.",
         "mockSource": "Verification alert · Android",
         "mockTime": "just now",
         "mockLabel": "Confirmation code",
@@ -143,10 +255,10 @@
         "mockClipboardSafe": "Your current Ctrl+C stays untouched until you click Copy."
       },
       "files": {
-        "title": "Files at your router’s real speed",
-        "description": "Move 4K videos, photo albums, or heavy documents without USB cables, artificial size caps, or the compression that ruins photos when you message them to yourself.",
-        "point1": "Preserves original photo and video quality without uploading anything online.",
-        "point2": "If Wi-Fi drops briefly, transfers resume automatically right where they stopped.",
+        "title": "Pro Wi-Fi transfers and temporary clipboard history",
+        "description": "Move 4K videos, photo folders, or heavy documents with zero size limits, discrete title-bar progress, completion notifications, and automatic resume if Wi-Fi dips. Plus, recover any of your last 10 session clipboard snippets without saving them to disk.",
+        "point1": "Original quality preserved, arrival alerts, and automatic resume on brief Wi-Fi drops.",
+        "point2": "In-memory history of your last 10 session snippets (never stores 2FA codes).",
         "mockFile": "Vacation_4K_Clip.mp4",
         "mockOriginal": "Original quality preserved",
         "mockResume": "Automatic resume",
@@ -159,10 +271,10 @@
         "mockQueued": "Queued"
       },
       "notifications": {
-        "title": "Notifications, replies, and links in one tap",
-        "description": "Read phone alerts on your monitor, reply without leaving your keyboard, and mute noisy apps in one click. Want to open a phone page on your PC? Tap Share on Android and it opens right in your browser.",
-        "point1": "Reply to supported messages and mute distractions per app.",
-        "point2": "Send copied text and web links both ways with zero extra tools.",
+        "title": "Android-style alerts, separate chats, and one-click links",
+        "description": "Every notification arrives with its real app icon as a clean collapsed item you can expand anytime. WhatsApp and Telegram stay neatly separated by contact or group with inline replies, and any web link opens in one click in your Windows browser.",
+        "point1": "Expandable cards, per-contact and per-group chat threads, and instant inline replies.",
+        "point2": "One-click web links and per-app mute synced across both devices.",
         "tabAlert": "01 · Alert",
         "tabReply": "02 · Reply",
         "tabLink": "03 · Link",
@@ -182,7 +294,7 @@
         "title": "Media controls, trackpad, and slide clicker",
         "description": "Pause Spotify or YouTube, adjust PC volume from across the room, use your phone screen as a wireless mouse and keyboard, or advance presentation slides right from Android.",
         "point1": "Windows media playback and volume controls always in reach on your phone.",
-        "point2": "Two-finger trackpad gestures plus one-tap shortcuts for slides and screen lock.",
+        "point2": "Two-finger trackpad gestures plus context-aware shortcuts ready whenever you need them.",
         "tabMedia": "01 · Media",
         "tabTrackpad": "02 · Trackpad",
         "tabSlides": "03 · Slides",
@@ -199,6 +311,72 @@
         "mockNext": "Next"
       }
     },
+    "tools": {
+      "eyebrow": "Dedicated tools tab",
+      "title": "Specialist tools for real pain points",
+      "description": "Tucked neatly into a dedicated tab so everyday use stays calm — yet ready the moment you need to solve a tricky task.",
+      "railAria": "Choose a specialist tool",
+      "items": {
+        "scanner": {
+          "audience": "Students, Office & Designers",
+          "title": "Scanner straight to Ctrl+V",
+          "summary": "Snap a notebook page, signed form, or sketch on your phone and paste the crisp image into Word, Figma, or email on your PC in seconds. No more emailing yourself photos just to get paper onto your screen.",
+          "steps": {
+            "1": "Open Tools > Scanner on Android or click Request capture on Windows.",
+            "2": "Pick Document mode (enhanced contrast) or Original photo and capture.",
+            "3": "The scan saves in Downloads/VaultLAN/Scans and arrives ready for Ctrl+V."
+          },
+          "vizBadge": "Ready to paste on Windows"
+        },
+        "barcode": {
+          "audience": "Finance & Everyday Admin",
+          "title": "Bill & Barcode Reader → PC",
+          "summary": "Point your Android camera at a physical barcode, payment slip, or QR code and send the decoded digits straight to your computer. Eliminates typos when paying bills or logging inventory on desktop.",
+          "steps": {
+            "1": "Open the Code reader inside the Tools tab on your phone.",
+            "2": "Aim at any printed barcode, payment slip, or physical QR code.",
+            "3": "Click Copy on Windows or opt in to type directly at your active cursor."
+          },
+          "vizBadge": "Decoded straight to PC"
+        },
+        "dictation": {
+          "audience": "Fast writing & accessibility",
+          "title": "Voice dictation on your PC",
+          "summary": "No PC microphone on your desk, or faster speaking than typing? Dictate into your phone with Android speech recognition and watch text type live wherever your Windows cursor sits.",
+          "steps": {
+            "1": "Place your cursor in any Windows document, chat, or text field.",
+            "2": "Open Voice dictation in Android Tools and tap the microphone.",
+            "3": "Speak naturally; each phrase types live on your PC over local Wi-Fi."
+          },
+          "vizQuote": "Send the updated report before five…"
+        },
+        "teleprompter": {
+          "audience": "Creators, teachers & presenters",
+          "title": "Teleprompter & presentation notes",
+          "summary": "Write your script comfortably on your PC keyboard and read it on your phone with adjustable auto-scroll, built-in elapsed timer, and slide advance controls right on the same screen.",
+          "steps": {
+            "1": "Type or paste your script in Tools > Teleprompter on Windows.",
+            "2": "Set font size and scrolling speed, then send it to your phone.",
+            "3": "Read smoothly while tracking time and advancing presentation slides."
+          },
+          "vizBadge": "Smooth scroll + Slides",
+          "vizLine1": "Good afternoon everyone, today we will walk through",
+          "vizLine2": "our quarterly highlights and upcoming milestones",
+          "vizLine3": "without cables or cloud dependencies."
+        },
+        "monitor": {
+          "audience": "Gamers, Devs & Power Users",
+          "title": "CPU/RAM monitor & custom macros",
+          "summary": "Keep an eye on PC CPU, memory usage, and uptime on your phone while gaming or rendering — with zero background load when closed — plus up to 8 custom keyboard shortcut buttons.",
+          "steps": {
+            "1": "Create up to 8 custom keyboard shortcuts on Windows (like record or mute).",
+            "2": "Your buttons sync automatically to the Android Tools tab.",
+            "3": "Open PC Monitor only when you want live gauges with zero idle overhead."
+          },
+          "vizBadge": "0% load when closed"
+        }
+      }
+    },
     "comparisonEyebrow": "Local network vs. Cloud",
     "comparison": "Why Zero-Cloud matters",
     "comparisonDescription": "When your phone and PC are sitting a meter apart in the same room, bouncing your files and messages through remote servers makes no sense.",
@@ -209,6 +387,11 @@
       "label": "Data privacy",
       "local": "100% encrypted directly over your Wi-Fi",
       "cloud": "Messages and files pass through third-party servers"
+    },
+    "direction": {
+      "label": "Two-way control & tools",
+      "local": "Full two-way PC & Phone control + 5 built-in tools at zero extra cost",
+      "cloud": "Usually one-way only or locked behind paid tiers"
     },
     "account": {
       "label": "Account required",
@@ -278,6 +461,14 @@
         "6": {
           "q": "Can I connect to more than one computer?",
           "a": "Yes. You can pair your phone with multiple PCs and choose which one to connect to anytime. You can also revoke any device in one tap, similar to WhatsApp Web."
+        },
+        "7": {
+          "q": "Can I control my phone from my PC too?",
+          "a": "Yes. VaultLAN works both ways: right from Windows you can control media playing on your phone, switch between Normal, Vibrate, and Silent, toggle Do Not Disturb, turn on the flashlight, adjust screen brightness, send a phone number to the dialer, or ring Find My Phone."
+        },
+        "8": {
+          "q": "Do these advanced tools slow down the app?",
+          "a": "No. Every specialist tool stays tucked away in the Tools tab and runs strictly on demand when you open it — camera, microphone, and CPU/RAM monitoring use zero resources while closed."
         }
       }
     },
@@ -362,8 +553,18 @@
     "viewWindows": "See Windows version",
     "windowsVersion": "Windows 10 and 11",
     "windowsRequirements": "A PC running Windows 10 or 11 with access to your local network.",
+    "windowsHighlights": {
+      "1": "Expandable notification center with real icons, separate chats, and manual-only 2FA copy",
+      "2": "Control your phone from Windows: sound profile, flashlight, brightness, media, and quick dial",
+      "3": "Receive scanned documents straight to Ctrl+V, decoded barcodes, and custom keyboard macros"
+    },
     "androidVersion": "Android 8.0 or newer",
     "androidRequirements": "An Android phone on the same Wi-Fi as your PC. Camera access is optional.",
+    "androidHighlights": {
+      "1": "Automatic context-aware shortcuts for slides, meetings, video, browser, and PC sleep timer",
+      "2": "PC media player, two-finger trackpad, and uncompressed local Wi-Fi file transfers",
+      "3": "5 on-demand tools: scanner, barcode reader, voice dictation, teleprompter, and PC monitor"
+    },
     "sources": {
       "store": "Microsoft Store (recommended)",
       "installer": "Direct installer (.exe)",
