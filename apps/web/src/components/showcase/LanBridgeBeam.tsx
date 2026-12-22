@@ -10,12 +10,18 @@ import {
 } from "lucide-react";
 import type { ShowcaseActIndex } from "./showcase-data";
 
+export type BridgeDirection = "idle" | "rtl" | "ltr";
+
 export function LanBridgeBeam({
   badgeLabel,
   activeAct,
+  signalDir,
+  signalKey,
 }: {
   badgeLabel: string;
   activeAct: ShowcaseActIndex;
+  signalDir: BridgeDirection;
+  signalKey: number;
 }) {
   // Act 1 (index 0): Phone -> PC | Act 2 (index 1): PC -> Phone
   // Act 3 (index 2): Bidirectional PC <-> Phone | Act 4 (index 3): Phone -> PC
@@ -23,21 +29,25 @@ export function LanBridgeBeam({
   const isBidirectional = activeAct === 2;
 
   return (
-    <div className="stage-bridge" aria-hidden>
-      {/* Desktop Horizontal Beam (>= 1024px) */}
+    <div className="stage-bridge" aria-hidden="true">
+      {/* Desktop Horizontal Hairline Bridge (>= 1024px) */}
       <div className="stage-bridge-horizontal">
         <div className="stage-beam-track">
-          <span className="stage-beam-pulse stage-beam-pulse-rtl" data-beam-pulse-rtl />
-          <span className="stage-beam-pulse stage-beam-pulse-ltr" data-beam-pulse-ltr />
+          {signalDir !== "idle" && (
+            <span
+              key={`h-${signalDir}-${signalKey}`}
+              className={`stage-beam-pulse stage-beam-pulse-${signalDir}`}
+            />
+          )}
         </div>
-        <div className="stage-bridge-pill" data-beam-badge>
+        <div className="stage-bridge-pill">
           <span className="stage-bridge-dir">
             {isBidirectional ? (
-              <ArrowLeftRight size={12} strokeWidth={2.2} color="#F97316" />
+              <ArrowLeftRight size={12} strokeWidth={2} />
             ) : isPcToPhone ? (
-              <ChevronRight size={12} strokeWidth={2.2} color="#F97316" />
+              <ChevronRight size={12} strokeWidth={2} />
             ) : (
-              <ChevronLeft size={12} strokeWidth={2.2} color="#F97316" />
+              <ChevronLeft size={12} strokeWidth={2} />
             )}
           </span>
           <span className="status-led" />
@@ -45,20 +55,24 @@ export function LanBridgeBeam({
         </div>
       </div>
 
-      {/* Mobile / Tablet Compact Vertical Beam (< 1024px) */}
+      {/* Mobile / Tablet Compact Vertical Hairline Bridge (< 1024px) */}
       <div className="stage-bridge-vertical">
         <div className="stage-beam-track-v">
-          <span className="stage-beam-pulse-v stage-beam-pulse-v-up" data-beam-pulse-v-up />
-          <span className="stage-beam-pulse-v stage-beam-pulse-v-down" data-beam-pulse-v-down />
+          {signalDir !== "idle" && (
+            <span
+              key={`v-${signalDir}-${signalKey}`}
+              className={`stage-beam-pulse-v stage-beam-pulse-v-${signalDir === "ltr" ? "down" : "up"}`}
+            />
+          )}
         </div>
         <div className="stage-bridge-pill">
           <span className="stage-bridge-dir">
             {isBidirectional ? (
-              <ArrowUpDown size={12} strokeWidth={2.2} color="#F97316" />
+              <ArrowUpDown size={12} strokeWidth={2} />
             ) : isPcToPhone ? (
-              <ChevronDown size={12} strokeWidth={2.2} color="#F97316" />
+              <ChevronDown size={12} strokeWidth={2} />
             ) : (
-              <ChevronUp size={12} strokeWidth={2.2} color="#F97316" />
+              <ChevronUp size={12} strokeWidth={2} />
             )}
           </span>
           <span className="status-led" />

@@ -9,6 +9,7 @@ import { SmoothScrollProvider } from "@/components/motion/SmoothScrollProvider";
 import { routing } from "@/i18n/routing";
 import { site } from "@/config/site";
 import "../globals.css";
+import "../showcase.css";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],

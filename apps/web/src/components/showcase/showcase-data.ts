@@ -5,10 +5,11 @@ export const SHOWCASE_CONSTANTS = {
   latencyMs: "3 ms",
   batteryPct: "78%",
   twoFaCodeRaw: "849201",
+  twoFaCodeSpaced: "849 201",
   twoFaCodeFormatted: "849-201",
   volumeStart: 42,
   volumeEnd: 78,
-  actDurationSeconds: 4.8,
+  actDurationMs: 6400,
 } as const;
 
 export type ShowcaseCopy = {

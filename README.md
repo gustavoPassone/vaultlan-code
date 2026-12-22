@@ -2,6 +2,20 @@
 
 VaultLAN is a zero-cloud, local-network (LAN) phone-to-PC bridge for Windows and Android, paired with a multilingual web platform, public documentation, and blog CMS.
 
+## What Is VaultLAN?
+
+VaultLAN connects your Android phone and Windows PC directly over your local Wi-Fi — **without accounts, cloud servers, cables, or tracking**. Everything stays inside your own network.
+
+Use it to turn both devices into one seamless workspace:
+
+- **Encrypted local pairing:** Connect via QR code (or manually without a camera) and verify a matching 6-digit confirmation code on both screens.
+- **Notifications & 2FA codes:** Mirror phone notifications with real app icons and thumbnails, keep chat threads organized by contact/group, open links in one click, and copy detected 2FA verification codes manually only when you click (never overwriting your clipboard automatically).
+- **Clipboard, history & quick links:** Share copied text between devices, revisit your last 10 session snippets, and send web links straight to the other device's browser.
+- **Wireless file transfer:** Move photos, videos, documents, and large files directly over Wi-Fi without compression.
+- **Media, trackpad & two-way shortcuts:** Control media playback, volume, and shortcuts in both directions, use your phone as a remote trackpad, or schedule a PC sleep timer.
+- **Specialist tools:** Turn your phone into a document scanner (sent straight to clipboard), physical barcode reader, voice dictation microphone, teleprompter, live PC monitor, and custom macro deck.
+- **Privacy controls:** Manage paired devices, approve unfamiliar Wi-Fi networks with biometrics, and enable automatic PC screen lock.
+
 ## Architecture
 
 This repository is a monorepo with three applications and shared specifications:

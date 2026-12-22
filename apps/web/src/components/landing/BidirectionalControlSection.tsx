@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   Moon,
   MousePointerClick,
   Music,
+  Pause,
   Phone,
   Play,
   Presentation,
@@ -19,339 +20,67 @@ import {
   Smartphone,
   Sparkles,
   Sun,
+  Vibrate,
   Volume2,
+  VolumeX,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
-
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+import { useInViewport, useReducedMotionPref } from "@/components/motion/useShowcaseLifecycle";
 
 type DirectionTab = "phoneToPc" | "pcToPhone";
+type RingerMode = "normal" | "vibrate" | "silent";
+
+const SLEEP_OPTIONS = [15, 30, 60] as const;
 
 export function BidirectionalControlSection() {
   const t = useTranslations("Home.bidirectional");
-  const [tab, setTab] = useState<DirectionTab>("phoneToPc");
   const panelRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotionPref();
+  const { hasEntered } = useInViewport(panelRef, { rootMargin: "0px 0px -8% 0px", threshold: 0.15 });
 
-  // Direct DOM refs for 60fps numeric updates (zero React re-renders per frame)
-  const slideCounterRef = useRef<HTMLSpanElement>(null);
-  const brightnessValRef = useRef<HTMLSpanElement>(null);
+  const [tab, setTab] = useState<DirectionTab>("phoneToPc");
+
+  // Interactive Phone -> PC preview state (mirrors Android Contextual Shortcuts + Sleep Timer)
+  const [slideNum, setSlideNum] = useState(3);
+  const [sleepIdx, setSleepIdx] = useState<0 | 1 | 2>(0);
+
+  // Interactive PC -> Phone preview state (mirrors Desktop ShortcutsScreen + AndroidMediaCard)
+  const [ringer, setRinger] = useState<RingerMode>("normal");
+  const [torchOn, setTorchOn] = useState(false);
+  const [brightness, setBrightness] = useState(45);
+  const [ringing, setRinging] = useState(false);
+  const [mediaPlaying, setMediaPlaying] = useState(true);
+
+  const demoRanRef = useRef<{ phoneToPc: boolean; pcToPhone: boolean }>({
+    phoneToPc: false,
+    pcToPhone: false,
+  });
+
+  // Gentle single-pass preview once per tab when visible (settles cleanly; user can also interact!)
+  useEffect(() => {
+    if (!hasEntered || reducedMotion) return;
+
+    if (tab === "phoneToPc" && !demoRanRef.current.phoneToPc) {
+      demoRanRef.current.phoneToPc = true;
+      const timers = [
+        window.setTimeout(() => setSlideNum(4), 650),
+        window.setTimeout(() => setSleepIdx(1), 1350),
+      ];
+      return () => timers.forEach((id) => window.clearTimeout(id));
+    }
+
+    if (tab === "pcToPhone" && !demoRanRef.current.pcToPhone) {
+      demoRanRef.current.pcToPhone = true;
+      const timers = [
+        window.setTimeout(() => setRinger("vibrate"), 500),
+        window.setTimeout(() => setTorchOn(true), 1050),
+        window.setTimeout(() => setBrightness(76), 1600),
+      ];
+      return () => timers.forEach((id) => window.clearTimeout(id));
+    }
+  }, [hasEntered, tab, reducedMotion]);
 
   const slideWord = t("phoneToPc.mockSlideWord");
-
-  useGSAP(
-    () => {
-      const panel = panelRef.current;
-      if (!panel) return;
-
-      const mm = gsap.matchMedia();
-      mm.add(
-        {
-          all: "(min-width: 0px)",
-          reduceMotion: "(prefers-reduced-motion: reduce)",
-        },
-        (context) => {
-          const reduceMotion = Boolean(context.conditions?.reduceMotion);
-
-          // Subtle tab switch entrance (GPU transform + opacity only)
-          if (!reduceMotion) {
-            gsap.fromTo(
-              panel,
-              { opacity: 0, y: 8 },
-              { opacity: 1, y: 0, duration: 0.2, ease: "power3.out", clearProps: "transform,opacity" },
-            );
-          }
-
-          if (tab === "phoneToPc") {
-            const setSlide = (num: number) => {
-              if (slideCounterRef.current) {
-                slideCounterRef.current.textContent = `${slideWord} ${num} / 18`;
-              }
-            };
-            setSlide(3);
-
-            gsap.set("[data-bidir-slide-bar]", { scaleX: 3 / 18, transformOrigin: "left center" });
-            gsap.set("[data-bidir-signal]", { autoAlpha: 0, xPercent: -100 });
-            gsap.set("[data-bidir-sleep-bar]", { scaleX: 0.35, transformOrigin: "left center" });
-            gsap.set("[data-bidir-sleep-pill]", { xPercent: 0 });
-            gsap.set("[data-bidir-ring-ripple]", { autoAlpha: 0, scale: 0.8 });
-
-            const tl = gsap.timeline({
-              repeat: reduceMotion ? 0 : -1,
-              paused: true,
-              defaults: { ease: "power3.out" },
-            });
-
-            // 1. Tap Next Slide -> pulse travels -> PC advances Slide 3 -> 4
-            tl.call(() => setSlide(3), undefined, 0);
-            tl.set("[data-bidir-slide-bar]", { scaleX: 3 / 18 }, 0);
-            tl.set("[data-bidir-sleep-pill]", { xPercent: 0 }, 0);
-            tl.set("[data-bidir-sleep-bar]", { scaleX: 0.25 }, 0);
-
-            tl.to("[data-bidir-btn-next]", { scale: 0.94, duration: 0.11, ease: "power2.out" }, 0.45);
-            tl.fromTo(
-              "[data-bidir-ring-ripple]",
-              { autoAlpha: 0.75, scale: 0.86 },
-              { autoAlpha: 0, scale: 1.14, duration: 0.45, ease: "power2.out", immediateRender: false },
-              0.52,
-            );
-            tl.to("[data-bidir-btn-next]", { scale: 1, duration: 0.16 }, 0.56);
-            tl.fromTo(
-              "[data-bidir-signal]",
-              { autoAlpha: 0, xPercent: -110 },
-              { autoAlpha: 1, xPercent: 110, duration: 0.55, ease: "power2.inOut", immediateRender: false },
-              0.55,
-            );
-            tl.set("[data-bidir-signal]", { autoAlpha: 0 }, 1.12);
-            tl.to("[data-bidir-slide-card]", { x: -10, autoAlpha: 0.25, duration: 0.14, ease: "power2.in" }, 0.82);
-            tl.call(() => setSlide(4), undefined, 0.96);
-            tl.fromTo(
-              "[data-bidir-slide-card]",
-              { x: 14, autoAlpha: 0.25 },
-              { x: 0, autoAlpha: 1, duration: 0.28, immediateRender: false },
-              0.96,
-            );
-            tl.to("[data-bidir-slide-bar]", { scaleX: 6 / 18, duration: 0.35 }, 0.96);
-
-            // 2. Sleep timer glides 15m -> 30m
-            tl.to("[data-bidir-sleep-pill]", { xPercent: 100, duration: 0.36, ease: "power2.inOut" }, 1.55);
-            tl.to("[data-bidir-sleep-bar]", { scaleX: 0.62, duration: 0.45, ease: "power2.inOut" }, 1.55);
-
-            // 3. Second tap Next Slide -> Slide 4 -> 5
-            tl.to("[data-bidir-btn-next]", { scale: 0.94, duration: 0.11, ease: "power2.out" }, 2.35);
-            tl.fromTo(
-              "[data-bidir-ring-ripple]",
-              { autoAlpha: 0.75, scale: 0.86 },
-              { autoAlpha: 0, scale: 1.14, duration: 0.45, ease: "power2.out", immediateRender: false },
-              2.42,
-            );
-            tl.to("[data-bidir-btn-next]", { scale: 1, duration: 0.16 }, 2.46);
-            tl.fromTo(
-              "[data-bidir-signal]",
-              { autoAlpha: 0, xPercent: -110 },
-              { autoAlpha: 1, xPercent: 110, duration: 0.55, ease: "power2.inOut", immediateRender: false },
-              2.45,
-            );
-            tl.set("[data-bidir-signal]", { autoAlpha: 0 }, 3.02);
-            tl.to("[data-bidir-slide-card]", { x: -10, autoAlpha: 0.25, duration: 0.14, ease: "power2.in" }, 2.72);
-            tl.call(() => setSlide(5), undefined, 2.86);
-            tl.fromTo(
-              "[data-bidir-slide-card]",
-              { x: 14, autoAlpha: 0.25 },
-              { x: 0, autoAlpha: 1, duration: 0.28, immediateRender: false },
-              2.86,
-            );
-            tl.to("[data-bidir-slide-bar]", { scaleX: 10 / 18, duration: 0.35 }, 2.86);
-
-            // 4. Sleep timer glides 30m -> 60m, then Previous tap loops cleanly back to Slide 3 & 15m
-            tl.to("[data-bidir-sleep-pill]", { xPercent: 200, duration: 0.36, ease: "power2.inOut" }, 3.45);
-            tl.to("[data-bidir-sleep-bar]", { scaleX: 0.95, duration: 0.45, ease: "power2.inOut" }, 3.45);
-
-            tl.addLabel("peak", 3.6);
-
-            tl.to("[data-bidir-btn-prev]", { scale: 0.94, duration: 0.11, ease: "power2.out" }, 4.25);
-            tl.to("[data-bidir-btn-prev]", { scale: 1, duration: 0.16 }, 4.36);
-            tl.to("[data-bidir-slide-card]", { x: 10, autoAlpha: 0.25, duration: 0.14, ease: "power2.in" }, 4.42);
-            tl.call(() => setSlide(3), undefined, 4.56);
-            tl.fromTo(
-              "[data-bidir-slide-card]",
-              { x: -12, autoAlpha: 0.25 },
-              { x: 0, autoAlpha: 1, duration: 0.28, immediateRender: false },
-              4.56,
-            );
-            tl.to("[data-bidir-slide-bar]", { scaleX: 3 / 18, duration: 0.35 }, 4.56);
-            tl.to("[data-bidir-sleep-pill]", { xPercent: 0, duration: 0.4, ease: "power2.inOut" }, 4.65);
-            tl.to("[data-bidir-sleep-bar]", { scaleX: 0.25, duration: 0.4, ease: "power2.inOut" }, 4.65);
-            tl.to({}, { duration: 0.45 });
-
-            if (reduceMotion) {
-              tl.seek("peak");
-              tl.pause();
-            } else {
-              const st = ScrollTrigger.create({
-                trigger: panel,
-                start: "top bottom",
-                end: "bottom top",
-                onEnter: () => tl.play(),
-                onEnterBack: () => tl.play(),
-                onLeave: () => tl.pause(),
-                onLeaveBack: () => tl.pause(),
-              });
-              if (ScrollTrigger.isInViewport(panel)) tl.play();
-              return () => {
-                st.kill();
-                tl.kill();
-              };
-            }
-            return () => tl.kill();
-          }
-
-          // ==========================================================
-          // TAB 2 (pcToPhone): Sound Profile + Torch + Brightness + Ring + Eq
-          // ==========================================================
-          const setBrightness = (val: number) => {
-            if (brightnessValRef.current) {
-              brightnessValRef.current.textContent = `${Math.round(val)}%`;
-            }
-          };
-          const brightProxy = { v: 45 };
-          setBrightness(45);
-
-          gsap.set("[data-pc-ringer-pill]", { xPercent: 0 });
-          gsap.set("[data-pc-torch-thumb]", { x: 0 });
-          gsap.set("[data-pc-torch-glow]", { autoAlpha: 0, scale: 0.7 });
-          gsap.set("[data-pc-bright-fill]", { scaleX: 0.45, transformOrigin: "left center" });
-          gsap.set("[data-pc-bright-thumb]", { xPercent: 45 });
-          gsap.set("[data-pc-ring-wave]", { autoAlpha: 0, scale: 0.75 });
-
-          // Lightweight ambient media equalizer bars (GPU scaleY only)
-          const eqTl = gsap.timeline({ repeat: reduceMotion ? 0 : -1, paused: true });
-          eqTl
-            .to("[data-pc-eq='0']", { scaleY: 1, duration: 0.34, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0)
-            .to("[data-pc-eq='1']", { scaleY: 0.35, duration: 0.28, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0.1)
-            .to("[data-pc-eq='2']", { scaleY: 0.92, duration: 0.38, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0.18);
-
-          const tl = gsap.timeline({
-            repeat: reduceMotion ? 0 : -1,
-            paused: true,
-            defaults: { ease: "power3.out" },
-          });
-
-          // 1. Ringer pill glides Normal -> Vibrate
-          tl.to("[data-pc-ringer-pill]", { xPercent: 100, duration: 0.38, ease: "power2.inOut" }, 0.4);
-
-          // 2. Flashlight toggles ON + subtle radial pulse
-          tl.to("[data-pc-torch-track]", { backgroundColor: "#F97316", borderColor: "#F97316", duration: 0.2 }, 1.05);
-          tl.to("[data-pc-torch-thumb]", { x: 13, duration: 0.2, ease: "power2.out" }, 1.05);
-          tl.fromTo(
-            "[data-pc-torch-glow]",
-            { autoAlpha: 0.8, scale: 0.7 },
-            { autoAlpha: 0, scale: 1.55, duration: 0.65, ease: "power2.out", immediateRender: false },
-            1.1,
-          );
-
-          // 3. Brightness slides smoothly 45% -> 86%
-          tl.fromTo(
-            brightProxy,
-            { v: 45 },
-            {
-              v: 86,
-              duration: 1.15,
-              ease: "power2.inOut",
-              immediateRender: false,
-              onUpdate: () => setBrightness(brightProxy.v),
-            },
-            1.75,
-          );
-          tl.fromTo(
-            "[data-pc-bright-fill]",
-            { scaleX: 0.45 },
-            { scaleX: 0.86, duration: 1.15, ease: "power2.inOut", immediateRender: false },
-            1.75,
-          );
-          tl.fromTo(
-            "[data-pc-bright-thumb]",
-            { xPercent: 45 },
-            { xPercent: 86, duration: 1.15, ease: "power2.inOut", immediateRender: false },
-            1.75,
-          );
-
-          // 4. Ringer moves Vibrate -> Silent, Find My Phone rings with micro-wiggle + pulse wave
-          tl.to("[data-pc-ringer-pill]", { xPercent: 200, duration: 0.38, ease: "power2.inOut" }, 3.05);
-          tl.to("[data-pc-ring-btn]", { scale: 0.94, duration: 0.1 }, 3.45);
-          tl.to("[data-pc-ring-btn]", { scale: 1, duration: 0.16 }, 3.56);
-          tl.to(
-            "[data-pc-bell-icon]",
-            {
-              keyframes: [
-                { rotation: -16, duration: 0.08 },
-                { rotation: 16, duration: 0.08 },
-                { rotation: -12, duration: 0.08 },
-                { rotation: 10, duration: 0.08 },
-                { rotation: 0, duration: 0.1 },
-              ],
-              ease: "power1.inOut",
-            },
-            3.52,
-          );
-          tl.fromTo(
-            "[data-pc-ring-wave]",
-            { autoAlpha: 0.75, scale: 0.8 },
-            { autoAlpha: 0, scale: 1.75, duration: 0.65, ease: "power2.out", immediateRender: false },
-            3.52,
-          );
-
-          tl.addLabel("peak", 3.7);
-
-          // 5. Smooth reset for seamless loop
-          tl.to("[data-pc-torch-track]", { backgroundColor: "#232732", borderColor: "rgba(255,255,255,0.12)", duration: 0.22 }, 4.65);
-          tl.to("[data-pc-torch-thumb]", { x: 0, duration: 0.22 }, 4.65);
-          tl.to(
-            brightProxy,
-            {
-              v: 45,
-              duration: 0.65,
-              ease: "power2.inOut",
-              onUpdate: () => setBrightness(brightProxy.v),
-            },
-            4.7,
-          );
-          tl.to("[data-pc-bright-fill]", { scaleX: 0.45, duration: 0.65, ease: "power2.inOut" }, 4.7);
-          tl.to("[data-pc-bright-thumb]", { xPercent: 45, duration: 0.65, ease: "power2.inOut" }, 4.7);
-          tl.to("[data-pc-ringer-pill]", { xPercent: 0, duration: 0.42, ease: "power2.inOut" }, 4.85);
-          tl.to({}, { duration: 0.35 });
-
-          if (reduceMotion) {
-            tl.seek("peak");
-            tl.pause();
-            eqTl.pause();
-          } else {
-            const st = ScrollTrigger.create({
-              trigger: panel,
-              start: "top bottom",
-              end: "bottom top",
-              onEnter: () => {
-                tl.play();
-                eqTl.play();
-              },
-              onEnterBack: () => {
-                tl.play();
-                eqTl.play();
-              },
-              onLeave: () => {
-                tl.pause();
-                eqTl.pause();
-              },
-              onLeaveBack: () => {
-                tl.pause();
-                eqTl.pause();
-              },
-            });
-            if (ScrollTrigger.isInViewport(panel)) {
-              tl.play();
-              eqTl.play();
-            }
-            return () => {
-              st.kill();
-              tl.kill();
-              eqTl.kill();
-            };
-          }
-
-          return () => {
-            tl.kill();
-            eqTl.kill();
-          };
-        },
-        panel,
-      );
-
-      return () => mm.revert();
-    },
-    { scope: panelRef, dependencies: [tab, slideWord] },
-  );
 
   const contextTags = [
     t("phoneToPc.tags.1"),
@@ -368,6 +97,9 @@ export function BidirectionalControlSection() {
     t("pcToPhone.tags.4"),
     t("pcToPhone.tags.5"),
   ];
+
+  const ringerIndex = ringer === "normal" ? 0 : ringer === "vibrate" ? 1 : 2;
+  const sleepProgress = sleepIdx === 0 ? 0.28 : sleepIdx === 1 ? 0.56 : 0.92;
 
   return (
     <div className="bidir-shell">
@@ -391,10 +123,10 @@ export function BidirectionalControlSection() {
             className={tab === "phoneToPc" ? "bidir-tab active" : "bidir-tab"}
             onClick={() => setTab("phoneToPc")}
           >
-            <Smartphone size={15} strokeWidth={1.75} aria-hidden />
+            <Smartphone size={15} strokeWidth={1.75} aria-hidden="true" />
             <span>{t("tabPhoneToPc")}</span>
-            <ArrowRight size={13} strokeWidth={2} className="bidir-tab-arrow" aria-hidden />
-            <Laptop size={15} strokeWidth={1.75} aria-hidden />
+            <ArrowRight size={13} strokeWidth={2} className="bidir-tab-arrow" aria-hidden="true" />
+            <Laptop size={15} strokeWidth={1.75} aria-hidden="true" />
           </button>
 
           <button
@@ -404,22 +136,22 @@ export function BidirectionalControlSection() {
             className={tab === "pcToPhone" ? "bidir-tab active" : "bidir-tab"}
             onClick={() => setTab("pcToPhone")}
           >
-            <Laptop size={15} strokeWidth={1.75} aria-hidden />
+            <Laptop size={15} strokeWidth={1.75} aria-hidden="true" />
             <span>{t("tabPcToPhone")}</span>
-            <ArrowRight size={13} strokeWidth={2} className="bidir-tab-arrow" aria-hidden />
-            <Smartphone size={15} strokeWidth={1.75} aria-hidden />
+            <ArrowRight size={13} strokeWidth={2} className="bidir-tab-arrow" aria-hidden="true" />
+            <Smartphone size={15} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Editorial 2-Column Panel (Hairline Rows Left + Live Animated Control Card Right) */}
+      {/* Editorial 2-Column Panel (Hairline Rows Left + App-Faithful Interactive Preview Right) */}
       <div ref={panelRef} className="bidir-panel" role="tabpanel">
         {tab === "phoneToPc" ? (
           <>
             <div className="bidir-list">
               <div className="bidir-row">
                 <div className="bidir-row-head">
-                  <span className="bidir-icon" aria-hidden>
+                  <span className="bidir-icon" aria-hidden="true">
                     <Sparkles size={16} strokeWidth={1.75} />
                   </span>
                   <h3>{t("phoneToPc.context.title")}</h3>
@@ -436,7 +168,7 @@ export function BidirectionalControlSection() {
 
               <div className="bidir-row">
                 <div className="bidir-row-head">
-                  <span className="bidir-icon" aria-hidden>
+                  <span className="bidir-icon" aria-hidden="true">
                     <MousePointerClick size={16} strokeWidth={1.75} />
                   </span>
                   <h3>{t("phoneToPc.trackpad.title")}</h3>
@@ -446,7 +178,7 @@ export function BidirectionalControlSection() {
 
               <div className="bidir-row">
                 <div className="bidir-row-head">
-                  <span className="bidir-icon" aria-hidden>
+                  <span className="bidir-icon" aria-hidden="true">
                     <Clock size={16} strokeWidth={1.75} />
                   </span>
                   <h3>{t("phoneToPc.power.title")}</h3>
@@ -455,66 +187,88 @@ export function BidirectionalControlSection() {
               </div>
             </div>
 
-            <div className="bidir-visual" aria-hidden>
+            <div className="bidir-visual">
               <div className="bidir-mock-surface">
                 <div className="bidir-mock-top">
                   <span className="bidir-mock-eyebrow">
-                    <Presentation size={13} strokeWidth={1.8} color="#F97316" />
+                    <Presentation size={14} strokeWidth={1.8} className="stage-icon-accent" aria-hidden="true" />
                     <span>{t("phoneToPc.mockFocus")}</span>
                   </span>
                   <span className="bidir-mock-pill mono-data">{t("phoneToPc.mockAuto")}</span>
                 </div>
 
-                {/* Live PC Slide Screen Preview receiving taps */}
+                {/* Clean PC Slide Preview */}
                 <div className="bidir-slide-preview">
-                  <div className="bidir-slide-screen" data-bidir-slide-card>
-                    <span ref={slideCounterRef} className="mono-data bidir-slide-counter">
-                      {`${slideWord} 3 / 18`}
+                  <div className="bidir-slide-screen">
+                    <span className="mono-data bidir-slide-counter">
+                      {`${slideWord} ${slideNum} / 18`}
                     </span>
-                    <div className="bidir-slide-lines">
-                      <span style={{ width: "74%" }} />
-                      <span style={{ width: "48%" }} />
+                    <div className="bidir-slide-lines" aria-hidden="true">
+                      <span style={{ width: `${64 + ((slideNum * 7) % 24)}%` }} />
+                      <span style={{ width: `${42 + ((slideNum * 11) % 28)}%` }} />
                     </div>
                   </div>
-                  <div className="bidir-signal-rail">
-                    <span className="bidir-signal-pulse" data-bidir-signal />
-                  </div>
-                  <div className="bidir-progress-track">
-                    <span className="bidir-progress-fill" data-bidir-slide-bar />
+                  <div className="bidir-progress-track" aria-hidden="true">
+                    <span
+                      className="bidir-progress-fill"
+                      style={{ transform: `scaleX(${slideNum / 18})` }}
+                    />
                   </div>
                 </div>
 
-                {/* Paired Android Presentation Clicker */}
+                {/* Real Android PresentationButton Asymmetric Pair (35% / 65%) */}
                 <div className="bidir-slide-controls">
-                  <span className="bidir-slide-btn secondary" data-bidir-btn-prev>
-                    <ArrowLeft size={14} strokeWidth={2} />
+                  <button
+                    type="button"
+                    className="bidir-slide-btn secondary"
+                    onClick={() => setSlideNum((n) => (n <= 1 ? 18 : n - 1))}
+                  >
+                    <ArrowLeft size={14} strokeWidth={2} aria-hidden="true" />
                     <span>{t("phoneToPc.mockPrev")}</span>
-                  </span>
-                  <span className="bidir-slide-btn primary" data-bidir-btn-next>
-                    <span className="bidir-btn-ripple" data-bidir-ring-ripple />
+                  </button>
+                  <button
+                    type="button"
+                    className="bidir-slide-btn primary"
+                    onClick={() => setSlideNum((n) => (n >= 18 ? 1 : n + 1))}
+                  >
                     <span>{t("phoneToPc.mockNext")}</span>
-                    <ArrowRight size={14} strokeWidth={2.2} />
-                  </span>
+                    <ArrowRight size={14} strokeWidth={2.2} aria-hidden="true" />
+                  </button>
                 </div>
 
-                <div className="bidir-mock-divider" />
+                <div className="bidir-mock-divider" aria-hidden="true" />
 
-                {/* Animated Sleep Timer Selector (15m / 30m / 60m) */}
+                {/* Real Sleep Timer Selector (15m / 30m / 60m) */}
                 <div className="bidir-sleep-block">
                   <div className="bidir-sleep-strip">
                     <div className="bidir-sleep-label">
-                      <Moon size={13} strokeWidth={1.8} color="#F97316" />
+                      <Moon size={13} strokeWidth={1.8} className="stage-icon-accent" aria-hidden="true" />
                       <span>{t("phoneToPc.mockSleepTitle")}</span>
                     </div>
-                    <div className="bidir-sleep-chips-track mono-data">
-                      <span className="bidir-sleep-active-bg" data-bidir-sleep-pill />
-                      <span>15m</span>
-                      <span>30m</span>
-                      <span>60m</span>
+                    <div className="bidir-sleep-chips-track mono-data" role="group" aria-label={t("phoneToPc.mockSleepTitle")}>
+                      <span
+                        className="bidir-sleep-active-bg"
+                        style={{ transform: `translateX(${sleepIdx * 100}%)` }}
+                        aria-hidden="true"
+                      />
+                      {SLEEP_OPTIONS.map((mins, idx) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          className={sleepIdx === idx ? "active" : ""}
+                          aria-pressed={sleepIdx === idx}
+                          onClick={() => setSleepIdx(idx as 0 | 1 | 2)}
+                        >
+                          {`${mins}m`}
+                        </button>
+                      ))}
                     </div>
                   </div>
-                  <div className="bidir-progress-track subtle">
-                    <span className="bidir-progress-fill" data-bidir-sleep-bar />
+                  <div className="bidir-progress-track subtle" aria-hidden="true">
+                    <span
+                      className="bidir-progress-fill"
+                      style={{ transform: `scaleX(${sleepProgress})` }}
+                    />
                   </div>
                 </div>
               </div>
@@ -525,7 +279,7 @@ export function BidirectionalControlSection() {
             <div className="bidir-list">
               <div className="bidir-row">
                 <div className="bidir-row-head">
-                  <span className="bidir-icon" aria-hidden>
+                  <span className="bidir-icon" aria-hidden="true">
                     <Flashlight size={16} strokeWidth={1.75} />
                   </span>
                   <h3>{t("pcToPhone.hardware.title")}</h3>
@@ -542,7 +296,7 @@ export function BidirectionalControlSection() {
 
               <div className="bidir-row">
                 <div className="bidir-row-head">
-                  <span className="bidir-icon" aria-hidden>
+                  <span className="bidir-icon" aria-hidden="true">
                     <Music size={16} strokeWidth={1.75} />
                   </span>
                   <h3>{t("pcToPhone.media.title")}</h3>
@@ -552,7 +306,7 @@ export function BidirectionalControlSection() {
 
               <div className="bidir-row">
                 <div className="bidir-row-head">
-                  <span className="bidir-icon" aria-hidden>
+                  <span className="bidir-icon" aria-hidden="true">
                     <Phone size={16} strokeWidth={1.75} />
                   </span>
                   <h3>{t("pcToPhone.dial.title")}</h3>
@@ -561,87 +315,126 @@ export function BidirectionalControlSection() {
               </div>
             </div>
 
-            <div className="bidir-visual" aria-hidden>
+            <div className="bidir-visual">
               <div className="bidir-mock-surface">
                 <div className="bidir-mock-top">
                   <span className="bidir-mock-eyebrow">
-                    <Smartphone size={13} strokeWidth={1.8} color="#F97316" />
+                    <Smartphone size={14} strokeWidth={1.8} className="stage-icon-accent" aria-hidden="true" />
                     <span>{t("pcToPhone.mockHeading")}</span>
                   </span>
                   <span className="bidir-mock-live">
-                    <span className="status-led" />
+                    <span className="status-led" aria-hidden="true" />
                     <span>{t("pcToPhone.mockLive")}</span>
                   </span>
                 </div>
 
-                {/* Animated Sliding Sound Profile Bar */}
-                <div className="bidir-ringer-mock">
-                  <span className="bidir-ringer-active-bg" data-pc-ringer-pill />
-                  <span>{t("pcToPhone.mockNormal")}</span>
-                  <span>{t("pcToPhone.mockVibrate")}</span>
-                  <span>{t("pcToPhone.mockSilent")}</span>
+                {/* Real Desktop ShortcutsScreen Sound Profile Segmented Bar */}
+                <div className="bidir-ringer-mock" role="radiogroup" aria-label={t("pcToPhone.mockHeading")}>
+                  <span
+                    className="bidir-ringer-active-bg"
+                    style={{ transform: `translateX(${ringerIndex * 100}%)` }}
+                    aria-hidden="true"
+                  />
+                  {(
+                    [
+                      { id: "normal", label: t("pcToPhone.mockNormal"), Icon: Volume2 },
+                      { id: "vibrate", label: t("pcToPhone.mockVibrate"), Icon: Vibrate },
+                      { id: "silent", label: t("pcToPhone.mockSilent"), Icon: VolumeX },
+                    ] as const
+                  ).map(({ id, label, Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={ringer === id}
+                      className={ringer === id ? "active" : ""}
+                      onClick={() => setRinger(id)}
+                    >
+                      <Icon size={12} strokeWidth={1.75} aria-hidden="true" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
                 </div>
 
+                {/* Inset Grouped Hardware Rows with 1px Hairline Dividers */}
                 <div className="bidir-mini-rows">
-                  {/* Animated Flashlight Switch + Light Pulse */}
                   <div className="bidir-mini-row">
-                    <span className="bidir-torch-label">
-                      <span className="bidir-icon-pulse-wrap">
-                        <span className="bidir-icon-pulse" data-pc-torch-glow />
-                        <Flashlight size={13} strokeWidth={1.8} color="#F97316" />
-                      </span>
+                    <span>
+                      <Flashlight
+                        size={14}
+                        strokeWidth={1.75}
+                        className={torchOn ? "stage-icon-accent" : "stage-icon-muted"}
+                        aria-hidden="true"
+                      />
                       {t("pcToPhone.mockTorch")}
                     </span>
-                    <span className="stage-mini-switch" data-pc-torch-track>
-                      <span className="stage-mini-switch-thumb" data-pc-torch-thumb />
-                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={torchOn}
+                      aria-label={t("pcToPhone.mockTorch")}
+                      className={torchOn ? "stage-mini-switch on" : "stage-mini-switch"}
+                      onClick={() => setTorchOn((v) => !v)}
+                    >
+                      <span className="stage-mini-switch-thumb" aria-hidden="true" />
+                    </button>
                   </div>
 
-                  {/* Animated Screen Brightness Slider */}
                   <div className="bidir-mini-row bidir-bright-row">
                     <span>
-                      <Sun size={13} strokeWidth={1.8} color="#F97316" />
+                      <Sun size={14} strokeWidth={1.75} className="stage-icon-accent" aria-hidden="true" />
                       {t("pcToPhone.mockBrightness")}
                     </span>
-                    <div className="bidir-bright-slider-wrap">
-                      <div className="stage-slider-track">
-                        <div className="stage-slider-fill" data-pc-bright-fill />
-                        <div className="stage-slider-thumb-rail" data-pc-bright-thumb>
+                    <button
+                      type="button"
+                      className="bidir-bright-slider-wrap"
+                      aria-label={t("pcToPhone.mockBrightness")}
+                      onClick={() => setBrightness((v) => (v < 60 ? 76 : v < 90 ? 100 : 35))}
+                    >
+                      <span className="stage-slider-track" aria-hidden="true">
+                        <span
+                          className="stage-slider-fill"
+                          style={{ transform: `scaleX(${brightness / 100})` }}
+                        />
+                        <span
+                          className="stage-slider-thumb-rail"
+                          style={{ transform: `translateX(${brightness}%)` }}
+                        >
                           <span className="stage-slider-thumb" />
-                        </div>
-                      </div>
-                      <span ref={brightnessValRef} className="mono-data bidir-bright-val">
-                        45%
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Animated Find My Phone Ring Action */}
-                  <div className="bidir-mini-row">
-                    <span>
-                      <span className="bidir-icon-pulse-wrap">
-                        <span className="bidir-icon-pulse" data-pc-ring-wave />
-                        <span className="bidir-bell-wrap" data-pc-bell-icon>
-                          <BellRing size={13} strokeWidth={1.8} color="#9CA3AF" />
                         </span>
                       </span>
+                      <span className="mono-data bidir-bright-val">{`${brightness}%`}</span>
+                    </button>
+                  </div>
+
+                  <div className="bidir-mini-row">
+                    <span>
+                      <BellRing
+                        size={14}
+                        strokeWidth={1.75}
+                        className={ringing ? "stage-icon-accent" : "stage-icon-muted"}
+                        aria-hidden="true"
+                      />
                       {t("pcToPhone.mockFindPhone")}
                     </span>
-                    <span className="bidir-mini-btn" data-pc-ring-btn>
+                    <button
+                      type="button"
+                      className={ringing ? "bidir-mini-btn active" : "bidir-mini-btn"}
+                      aria-pressed={ringing}
+                      onClick={() => setRinging((v) => !v)}
+                    >
                       {t("pcToPhone.mockRing")}
-                    </span>
+                    </button>
                   </div>
                 </div>
 
-                <div className="bidir-mock-divider" />
+                <div className="bidir-mock-divider" aria-hidden="true" />
 
-                {/* Live Phone Media Strip with Animated Equalizer */}
+                {/* Real AndroidMediaCard Strip (clean icon badge — zero bouncing equalizer!) */}
                 <div className="bidir-phone-media-strip">
                   <div className="bidir-phone-media-info">
-                    <span className="bidir-eq-badge">
-                      <span className="bidir-eq-bar" data-pc-eq="0" style={{ transform: "scaleY(0.45)" }} />
-                      <span className="bidir-eq-bar" data-pc-eq="1" style={{ transform: "scaleY(0.85)" }} />
-                      <span className="bidir-eq-bar" data-pc-eq="2" style={{ transform: "scaleY(0.55)" }} />
+                    <span className={mediaPlaying ? "bidir-media-badge active" : "bidir-media-badge"} aria-hidden="true">
+                      <Music size={14} strokeWidth={1.75} />
                     </span>
                     <div>
                       <strong>{t("pcToPhone.mockMediaTrack")}</strong>
@@ -649,12 +442,21 @@ export function BidirectionalControlSection() {
                     </div>
                   </div>
                   <div className="bidir-phone-media-btns">
-                    <SkipBack size={12} strokeWidth={1.9} />
-                    <span className="bidir-play-dot">
-                      <Play size={11} strokeWidth={2.2} fill="currentColor" />
-                    </span>
-                    <SkipForward size={12} strokeWidth={1.9} />
-                    <Volume2 size={12} strokeWidth={1.9} />
+                    <SkipBack size={13} strokeWidth={1.8} aria-hidden="true" />
+                    <button
+                      type="button"
+                      className="bidir-play-dot"
+                      aria-label={t("pcToPhone.mockMediaTrack")}
+                      aria-pressed={mediaPlaying}
+                      onClick={() => setMediaPlaying((v) => !v)}
+                    >
+                      {mediaPlaying ? (
+                        <Pause size={11} strokeWidth={2.2} fill="currentColor" aria-hidden="true" />
+                      ) : (
+                        <Play size={11} strokeWidth={2.2} fill="currentColor" aria-hidden="true" />
+                      )}
+                    </button>
+                    <SkipForward size={13} strokeWidth={1.8} aria-hidden="true" />
                   </div>
                 </div>
               </div>
