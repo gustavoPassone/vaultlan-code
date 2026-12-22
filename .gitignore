@@ -21,6 +21,8 @@ pnpm-debug.log*
 .dev.vars*
 !.env.example
 !.dev.vars.example
+apps/web/wrangler.jsonc
+apps/web/wrangler.toml
 *.jks
 *.keystore
 
@@ -53,3 +55,4 @@ apps/web/src/config/user-docs.generated.json
 .DS_Store
 Thumbs.db
 .impeccable/
+.agents/
